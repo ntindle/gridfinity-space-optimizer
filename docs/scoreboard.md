@@ -372,37 +372,21 @@ Verdict: no credible regression. The pair 1–2 load gap (Lighthouse −5 in bot
 
 Fix round, same PR (2026-11-16): Lane B found the app crashes to the error boundary when the IKEA ALEX preset's own displayed dims (292.1 × 523.2 mm) are typed with bins placed — `planPlates` threw "spacer:252x19.2 and bin:42:42x42x3 are closer than 3 mm". Root cause is a pre-existing trunk bug, not the approxEqual fold-in (trunk build crashes identically on the same steps): the mm→inch→mm round-trip leaves the drawer remainder strip at 19.1999999999999 mm instead of 19.2, and after `center()` shifts the plate the exactly-3 mm gap between that strip and the next bin reads one ulp short, so the exact `<=` check in `findPlateProblems` rejects a placement the packer itself produced. Fix: `findPlateProblems` now forgives a 1e-9 mm (sub-nanometre) shortfall, `PLATE_GAP_EPSILON_MM`, in the gap check — a real shortfall (the existing 1 mm test case still reports) still throws, and the "21 of 42 bins need attention" state after the resize is legitimate (bins that no longer fit are flagged off-grid, not planned). The approxEqual fold-in is kept: the preset matches in mm mode (picker shows "IKEA ALEX" for 292.1 × 523.2 mm, no crash, verified in headless Chromium against the local build). Two regression tests in `src/utils/printPlan.test.ts` fail without the fix and pass with it. Confirmatory perf pair 4 (same box, back-to-back): branch LH 73 / TTI 3639 ms / input-to-preview 56.3 ms / layout 528 ms / share 78 ms vs trunk LH 75 / TTI 3598 ms / 55.7 ms / 530 ms / 74 ms — no credible regression (both sides' input-to-preview is elevated vs pairs 1–3, box warmth; the branch–trunk gap is 0.6 ms). Bundle after the fix round: index chunk 268,742 B (+72 B vs the pre-fix head), export chunk unchanged at 36,418 B.
 
-## 2026-11-24, PR #189 (baseplate connectors, F22)
+## 2026-11-29, PR #194 (offline / PWA, F47)
 
-Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed; re-measured after the review fix round moved registration to idle time and made the precache build-generated).
 
 | Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
 | --- | --- | --- |
-| Parity | 72.0% (36 ✅ + 0 🟡 / 50) | 70.0% |
-| Lighthouse perf | 67 / 78 | 72 / 76 |
-| TTI | 4105 / 3640 ms | 3715 / 3547 ms |
-| Input-to-preview (median) | 39.2 / 37.5 ms | 34.7 / 35.6 ms |
-| Layout task | 4 steps, 529 / 501 ms | 4 steps, 523 / 531 ms |
+| Parity | 81.0% (40 ✅ + 1 🟡 / 50) | 79.0% |
+| Lighthouse perf | 76 / 71 | 77 / 73 |
+| TTI | 3631 / 3831 ms | 3630 / 3672 ms |
+| Input-to-preview (median) | 35.4 / 52.5 ms | 51.8 / 44 ms |
+| Layout task | 4 steps, 495 / 528 ms | 4 steps, 501 / 526 ms |
 | Export task | supported | supported |
-| Share task | 1 click, 70 / 77 ms | 1 click, 71 / 76 ms |
+| Share task | 1 click, 79 / 80 ms | 1 click, 79 / 74 ms |
 
-Verdict: no credible regression — the pair-1 load gap reverses in pair 2 (Lighthouse 67 → 78 branch vs 72 → 76 trunk; TTI gap 390 ms → 93 ms, inside trunk's own 168 ms swing), and layout/share overlap across all four runs (layout 501–529 vs 523–531 ms; share 70–77 vs 71–76 ms). Input-to-preview reads ~2–4 ms slower on the branch in both pairs (39.2/37.5 vs 34.7/35.6 ms), but trunk alone swung 0.9 ms between its own pairs and the drawer-width-edit → preview path is untouched by this diff — the new work is a Bin options switch plus baseplate-mesh generation that runs in the lazy export chunk on download — so the gap is box noise, not a branch effect. Parity +2.0pp (F22 ❌→✅); the new work is a "Connectors between baseplates" switch in Bin options — where the grid is split for the print bed, each split seam gets a dovetail tab on one side and a matching recess on the other, 2.5 mm tall at the base of the 5 mm frame, 2 mm deep with 0.4 mm clearance, so the printed pieces slide together and lock; mesh, estimates, print plan, STL stems, and the download README follow it; persisted as `gridfinity_connectors`, local-only; saved-layout snapshots carry it; no conflicts with bin switches. The connector mesh is verified closed in tests (nine configurations, 42 + 21 mm, 1×1 to 4×3) with mesh volume matching the analytic trapezoid-prism volume to 1e-6. Bundle delta: index chunk 270,455 → 272,648 B (+0.81%) for the switch, settings, and snapshot plumbing; the lazy export chunk 36,763 → 40,813 B (+11.0%) for the connector mesh, seam signatures, and volume.
-
-## 2026-11-27, PR #192 (layout JSON import/export, F40)
-
-Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed, plus a third pair to check an input-to-preview outlier).
-
-| Metric | Branch (pair 1 / pair 2 / pair 3) | Trunk (pair 1 / pair 2 / pair 3) |
-| --- | --- | --- |
-| Parity | 77.0% (38 ✅ + 1 🟡 / 50) | 75.0% |
-| Lighthouse perf | 74 / 79 / 74 | 74 / 72 / 77 |
-| TTI | 3725 / 3527 / 3729 ms | 3748 / 3719 / 3581 ms |
-| Input-to-preview (median) | 39.1 / 48.0 / 36.8 ms | 38.8 / 32.7 / 43.2 ms |
-| Layout task | 4 steps, 505 / 496 / 504 ms | 4 steps, 506 / 502 / 504 ms |
-| Export task | supported | supported |
-| Share task | 1 click, 76 / 76 / 75 ms | 1 click, 78 / 77 / 76 ms |
-
-Verdict: no credible regression past noise. Load metrics overlap (Lighthouse 74–79 vs 72–77, TTI 3527–3729 vs 3581–3748 ms), and layout/share are level or branch-favoring in every pair. Input-to-preview pair 2 read 48.0 vs 32.7 ms, but the branch itself swung 39.1 → 48.0 → 36.8 ms across pairs while trunk swung 38.8 → 32.7 → 43.2 ms, and pair 3 reversed the gap (36.8 vs 43.2 ms); the drawer-width-edit → preview path is untouched by this diff — the new work is a download button and file input in the collapsed Saved layouts card plus JSON serialize/parse on click — so the pair-2 gap is box noise, not a branch effect. Parity +2.0pp (F40 ❌→✅); the new work is layout JSON import/export in Saved layouts — Download layout JSON saves the current layout as a versioned .json file with a slugified filename, and Import layout file loads one back through the saved-layout snapshot, sanitized on import (legacy defaults, tampered bins/obstacles cleaned, scoop+vase resolves to scoop), upserting it into the saved list; files over 1 MB are rejected before reading and a bad file leaves the layout and saved list untouched; no new localStorage key and no share-format change; CSV and STL import remain open. Bundle delta: index chunk 284,506 → 286,968 B (+0.87%) for the layout-file utils, Saved layouts controls, and the import-sanitization bounds added in the review fix round; the lazy export and ThreeDPreview chunks unchanged.
+Verdict: no credible regression past noise. Load metrics are level in pair 1 (Lighthouse 76 vs 77, TTI 3631 vs 3630 ms) and the pair-2 gap (71 vs 73, TTI +159 ms) sits inside the branch's own 200 ms pair-to-pair TTI swing — the consistent load gap from the pre-fix measurement is gone now that registration is idle-deferred after load. Interaction metrics overlap or flip across pairs (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout level; share within 6 ms). Parity +2.0pp (F47 ❌→✅); the planner is now an installable PWA — web app manifest with 192/512/maskable icons plus a build-generated service worker that precaches every built asset (app shell, hashed JS/CSS, lazy export and 3D chunks, fonts, manifest, icons) under a build-derived cache name, with network-first navigations so deploys land immediately and the full planner works offline after first load. Bundle delta: index chunk 286,968 → 287,375 B (+0.14%); PWA static assets (manifest, generated service worker, icons) total ~16 KB.
 
 ## 2026-11-28, PR #193 (STEP export, F26)
 
@@ -419,6 +403,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 79 / 76 / 78 ms | 1 click, 75 / 71 / 84 ms |
 
 Verdict: no credible regression past noise. Load metrics favor trunk in all three pairs (Lighthouse −5 to −6, TTI +91 to +305 ms), but both sides drift down together across the session (trunk 80 → 78 → 74, branch 74 → 72 → 69) and the served load code is identical — the index chunk is byte-identical modulo chunk-hash names and the CSS is byte-identical — so the gap is box noise, not a branch effect; the new work sits in the lazy export chunk and only runs on download. Interaction metrics overlap or flip across pairs (input-to-preview branch-favoring in pairs 1 and 3, layout and share flipping to branch-favoring in pair 3). Parity +2.0pp (F26 ❌→✅); the Download files zip gains one .step per distinct part beside its STL, mirroring the STL name and quantity — an AP214 faceted B-rep in millimetres generated from the same closed meshes, one planar face per triangle over deduped vertices and edges, structurally validated (closed shell, edge-loop chaining, positive signed volume); no CAD-kernel validation claimed; faceted, not parametric, and the README says so. Bundle delta: index chunk unchanged at 286,968 B; the lazy export chunk 43,980 → 48,170 B (+9.5%) for the STEP writer; the lazy ThreeDPreview chunk unchanged at 913,126 B.
+
+## 2026-11-27, PR #192 (layout JSON import/export, F40)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed, plus a third pair to check an input-to-preview outlier).
+
+| Metric | Branch (pair 1 / pair 2 / pair 3) | Trunk (pair 1 / pair 2 / pair 3) |
+| --- | --- | --- |
+| Parity | 77.0% (38 ✅ + 1 🟡 / 50) | 75.0% |
+| Lighthouse perf | 74 / 79 / 74 | 74 / 72 / 77 |
+| TTI | 3725 / 3527 / 3729 ms | 3748 / 3719 / 3581 ms |
+| Input-to-preview (median) | 39.1 / 48.0 / 36.8 ms | 38.8 / 32.7 / 43.2 ms |
+| Layout task | 4 steps, 505 / 496 / 504 ms | 4 steps, 506 / 502 / 504 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 76 / 76 / 75 ms | 1 click, 78 / 77 / 76 ms |
+
+Verdict: no credible regression past noise. Load metrics overlap (Lighthouse 74–79 vs 72–77, TTI 3527–3729 vs 3581–3748 ms), and layout/share are level or branch-favoring in every pair. Input-to-preview pair 2 read 48.0 vs 32.7 ms, but the branch itself swung 39.1 → 48.0 → 36.8 ms across pairs while trunk swung 38.8 → 32.7 → 43.2 ms, and pair 3 reversed the gap (36.8 vs 43.2 ms); the drawer-width-edit → preview path is untouched by this diff — the new work is a download button and file input in the collapsed Saved layouts card plus JSON serialize/parse on click — so the pair-2 gap is box noise, not a branch effect. Parity +2.0pp (F40 ❌→✅); the new work is layout JSON import/export in Saved layouts — Download layout JSON saves the current layout as a versioned .json file with a slugified filename, and Import layout file loads one back through the saved-layout snapshot, sanitized on import (legacy defaults, tampered bins/obstacles cleaned, scoop+vase resolves to scoop), upserting it into the saved list; files over 1 MB are rejected before reading and a bad file leaves the layout and saved list untouched; no new localStorage key and no share-format change; CSV and STL import remain open. Bundle delta: index chunk 284,506 → 286,968 B (+0.87%) for the layout-file utils, Saved layouts controls, and the import-sanitization bounds added in the review fix round; the lazy export and ThreeDPreview chunks unchanged.
 
 ## 2026-11-26, PR #191 (spacerless fitting, F21)
 
@@ -451,6 +451,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 75 / 78 ms | 1 click, 69 / 80 ms |
 
 Verdict: no credible regression past noise. Load metrics are level in pair 1 (Lighthouse 78 vs 79, TTI 3586 ms both) and trunk-favoring in pair 2 (Lighthouse 72 vs 74, TTI 3814 vs 3643 ms), but the branch itself swung 228 ms of TTI between pairs and trunk swung 5 Lighthouse points, so the pair-2 load gap sits inside box variation. Interaction metrics overlap across all four runs (input-to-preview 35.9–38.7 vs 38–38.2 ms; layout 532–549 vs 539–541 ms; share 75–78 vs 69–80 ms). With no obstacles set, the measured drawer-width-edit path returns the calculated layout unchanged; the new work is the Drawer obstacles form, the obstacle post-process when zones exist, preview/3D rendering, and plan export. Parity +1.0pp (F8 ❌→🟡); the new work is a Drawer obstacles section in the Drawer card — up to 8 rectangular keep-out zones by distance from the left and top edges plus obstacle width and depth in the active unit. Blocked cells snap outward to the 42/21 mm grid and are subtracted from baseplate, half-size, and spacer pieces with counts recomputed from the transformed layout; bins cannot be placed into blocked cells and existing overlapping bins surface through the off-grid issue UI; baseplate connectors require the centered tab span to engage the matching recess span, so no tab or recess lands on an obstacle-facing or misaligned partial seam. Zones render hatched in the 2D preview, as blocks in the 3D view, and as rects in the SVG/DXF plans; persisted as `gridfinity_obstacles`, local-only, not in share links; saved-layout snapshots carry them with a legacy empty default. Custom perimeters and cutouts remain open. Bundle delta: index chunk 273,114 → 280,641 B (+2.76%) for the obstacles form, settings, post-process, and preview wiring; the lazy export chunk 40,973 → 41,660 B (+1.68%) for plan rects and README notes; the lazy ThreeDPreview chunk 912,794 → 913,126 B (+0.04%) for obstacle blocks.
+
+## 2026-11-24, PR #189 (baseplate connectors, F22)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 72.0% (36 ✅ + 0 🟡 / 50) | 70.0% |
+| Lighthouse perf | 67 / 78 | 72 / 76 |
+| TTI | 4105 / 3640 ms | 3715 / 3547 ms |
+| Input-to-preview (median) | 39.2 / 37.5 ms | 34.7 / 35.6 ms |
+| Layout task | 4 steps, 529 / 501 ms | 4 steps, 523 / 531 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 70 / 77 ms | 1 click, 71 / 76 ms |
+
+Verdict: no credible regression — the pair-1 load gap reverses in pair 2 (Lighthouse 67 → 78 branch vs 72 → 76 trunk; TTI gap 390 ms → 93 ms, inside trunk's own 168 ms swing), and layout/share overlap across all four runs (layout 501–529 vs 523–531 ms; share 70–77 vs 71–76 ms). Input-to-preview reads ~2–4 ms slower on the branch in both pairs (39.2/37.5 vs 34.7/35.6 ms), but trunk alone swung 0.9 ms between its own pairs and the drawer-width-edit → preview path is untouched by this diff — the new work is a Bin options switch plus baseplate-mesh generation that runs in the lazy export chunk on download — so the gap is box noise, not a branch effect. Parity +2.0pp (F22 ❌→✅); the new work is a "Connectors between baseplates" switch in Bin options — where the grid is split for the print bed, each split seam gets a dovetail tab on one side and a matching recess on the other, 2.5 mm tall at the base of the 5 mm frame, 2 mm deep with 0.4 mm clearance, so the printed pieces slide together and lock; mesh, estimates, print plan, STL stems, and the download README follow it; persisted as `gridfinity_connectors`, local-only; saved-layout snapshots carry it; no conflicts with bin switches. The connector mesh is verified closed in tests (nine configurations, 42 + 21 mm, 1×1 to 4×3) with mesh volume matching the analytic trapezoid-prism volume to 1e-6. Bundle delta: index chunk 270,455 → 272,648 B (+0.81%) for the switch, settings, and snapshot plumbing; the lazy export chunk 36,763 → 40,813 B (+11.0%) for the connector mesh, seam signatures, and volume.
 
 ## 2026-11-23, PR #188 (vase-mode bins, F20)
 
