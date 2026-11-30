@@ -248,7 +248,7 @@ const subtractObstaclesFromItem = (
     .filter((piece): piece is LayoutItem => piece !== null);
 };
 
-const countByKey = (
+export const countByKey = (
   layout: LayoutItem[],
   type: LayoutItem["type"],
   keyFor: (item: LayoutItem) => string

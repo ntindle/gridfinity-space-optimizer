@@ -38,16 +38,18 @@ import {
   type Rect,
 } from "@/utils/bins";
 import { usableBed } from "@/utils/printPlan";
+import { clampCornerCutouts, drawerOutlinePoints } from "@/utils/cornerCutouts";
 import { useBinHistory } from "@/hooks/useBinHistory";
 import BinDetails from "./BinDetails";
 import BinToolbar, { type PreviewView } from "./BinToolbar";
 import PieceSwatch from "./PieceSwatch";
 import { PIECE_TYPE_CLASS } from "@/utils/pieceStyles";
-import type { Bin, DrawerSize, GridCell, LayoutItem, Obstacle, PrinterSize } from "@/types";
+import type { Bin, CornerCutout, DrawerSize, GridCell, LayoutItem, Obstacle, PrinterSize } from "@/types";
 
 interface GridfinityVisualPreviewProps {
   layout: LayoutItem[];
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
   drawerSize: DrawerSize;
   useMm: boolean;
   numDrawers?: number;
@@ -121,6 +123,7 @@ const useFreeSpace = (
 const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   layout,
   obstacles = [],
+  cornerCutouts = [],
   drawerSize,
   useMm,
   numDrawers = 1,
@@ -163,6 +166,15 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
     groups.some((group) => group.item.type === type)
   );
   const drawerMm = useMemo(() => drawerSizeMm(drawerSize), [drawerSize]);
+  const effectiveCutouts = useMemo(
+    () => clampCornerCutouts(cornerCutouts, drawerMm),
+    [cornerCutouts, drawerMm]
+  );
+  const outlinePoints = useMemo(
+    () =>
+      effectiveCutouts.length > 0 ? drawerOutlinePoints(drawerMm, effectiveCutouts) : null,
+    [drawerMm, effectiveCutouts]
+  );
   const cells = useMemo(() => gridCells(layout), [layout]);
   const index = useMemo(() => indexCells(cells), [cells]);
   const maxHeight = maxBinHeight(printerSize.z);
@@ -561,6 +573,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                   layout={layout}
                   bins={bins}
                   obstacles={obstacles}
+                  cornerCutouts={effectiveCutouts}
                   drawerMm={drawerMm}
                   binGroupKey={binGroupKey}
                   selectedBinId={selectedBinId}
@@ -579,7 +592,19 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
               <div
                 ref={floorRef}
                 className="drawer-floor relative min-w-0 flex-1 touch-manipulation select-none rounded-[3px]"
-                style={{ aspectRatio: `${drawerSize.width} / ${drawerSize.height}` }}
+                style={{
+                  aspectRatio: `${drawerSize.width} / ${drawerSize.height}`,
+                  ...(outlinePoints
+                    ? {
+                        clipPath: `polygon(${outlinePoints
+                          .map(
+                            (point) =>
+                              `${percent(point.x, drawerMm.width)} ${percent(point.y, drawerMm.height)}`
+                          )
+                          .join(", ")})`,
+                      }
+                    : {}),
+                }}
                 onPointerDown={handleFloorPointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
@@ -623,6 +648,22 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                       />
                     ))}
                   </div>
+                ) : null}
+                {outlinePoints ? (
+                  <svg
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 h-full w-full"
+                    viewBox={`0 0 ${drawerMm.width} ${drawerMm.height}`}
+                    preserveAspectRatio="none"
+                  >
+                    <polygon
+                      points={outlinePoints.map((point) => `${point.x},${point.y}`).join(" ")}
+                      fill="none"
+                      stroke="var(--drawer-wall)"
+                      strokeWidth={1.5}
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  </svg>
                 ) : null}
                 <div
                   role="group"
@@ -716,6 +757,12 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                 <li className="flex items-center gap-1.5">
                   <span aria-hidden="true" className="obstacle-swatch size-3" />
                   Obstacle
+                </li>
+              ) : null}
+              {effectiveCutouts.length > 0 ? (
+                <li className="flex items-center gap-1.5">
+                  <span aria-hidden="true" className="cutout-swatch size-3" />
+                  Corner cutout
                 </li>
               ) : null}
             </ul>

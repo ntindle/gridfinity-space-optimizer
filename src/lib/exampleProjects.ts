@@ -27,6 +27,7 @@ const baseSnapshot = (drawerSize: SavedLayoutSnapshot["drawerSize"]): SavedLayou
   customPrinterSize: { x: 200, y: 200, z: 200 },
   bins: [],
   obstacles: [],
+  cornerCutouts: [],
   testFit: false,
   labelTabs: false,
   dividerCount: 0,

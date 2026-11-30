@@ -1,12 +1,13 @@
 import { unitMath } from "@/services/unitMath";
 import { sanitizeBins, sanitizeDividerCount } from "@/utils/bins";
-import { formatDrawerSize } from "@/utils/format";
+import { drawerSizeMm, formatDrawerSize } from "@/utils/format";
 import { sanitizeObstacles } from "@/utils/obstacles";
+import { clampCornerCutouts, sanitizeCornerCutouts } from "@/utils/cornerCutouts";
 import {
   sanitizeEstimateSettings,
   type EstimateSettings,
 } from "@/utils/partVolumes";
-import type { Bin, DrawerSize, Obstacle, PrinterSize } from "@/types";
+import type { Bin, CornerCutout, DrawerSize, Obstacle, PrinterSize } from "@/types";
 
 export const SAVED_LAYOUTS_KEY = "gridfinity_savedLayouts";
 
@@ -21,6 +22,7 @@ export interface SavedLayoutSnapshot {
   customPrinterSize: PrinterSize;
   bins: Bin[];
   obstacles: Obstacle[];
+  cornerCutouts: CornerCutout[];
   testFit: boolean;
   labelTabs: boolean;
   dividerCount: number;
@@ -148,6 +150,10 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
     bins: sanitizeBins(value.bins),
     obstacles: sanitizeObstacles(
       (value as unknown as Record<string, unknown>).obstacles
+    ),
+    cornerCutouts: clampCornerCutouts(
+      sanitizeCornerCutouts((value as unknown as Record<string, unknown>).cornerCutouts),
+      drawerSizeMm(drawerSize)
     ),
     testFit: value.testFit,
     labelTabs: value.labelTabs,

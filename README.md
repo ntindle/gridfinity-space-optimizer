@@ -134,7 +134,7 @@ The variables are deliberately not `VITE_`-prefixed. The build writes them into 
 | Event | Sent when | Properties |
 | --- | --- | --- |
 | `$pageview`, `$pageleave` | The page opens or closes | PostHog's standard browser, screen, and referrer properties |
-| `layout_created` | The first change to the layout in a visit | `change`: `drawer_size`, `printer`, `grid`, `drawer_count`, `bin_options`, or `bins` |
+| `layout_created` | The first change to the layout in a visit | `change`: `drawer_size`, `printer`, `grid`, `drawer_count`, `bin_options`, `bins`, `obstacles`, or `corner_cutouts` |
 | `layout_edited` | Each later change, at most once per 2 seconds for each kind of change | `change` |
 | `bins_added` | Bins are drawn, added, filled, or duplicated | `count` (bins added), `total` |
 | `preview_3d_opened` | The 3D preview opens | none |

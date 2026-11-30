@@ -21,6 +21,7 @@ const snapshot = (): SavedLayoutSnapshot => ({
   customPrinterSize: { x: 256, y: 256, z: 256 },
   bins: [{ id: "b1", x: 0, y: 0, width: 2, depth: 1, height: 3, label: "Screws" }],
   obstacles: [],
+  cornerCutouts: [],
   testFit: false,
   labelTabs: false,
   dividerCount: 0,
@@ -304,6 +305,35 @@ describe("parseSavedLayouts obstacles", () => {
     const parsed = parseSavedLayouts(JSON.stringify([withObstacles]));
     expect(parsed[0].snapshot.obstacles).toEqual([
       { id: "o1", x: 42, y: 0, width: 84, depth: 42 },
+    ]);
+  });
+});
+
+describe("parseSavedLayouts corner cutouts", () => {
+  it("defaults corner cutouts to empty for legacy snapshots", () => {
+    const legacy = entry({
+      snapshot: { ...snapshot(), cornerCutouts: undefined } as unknown as SavedLayoutSnapshot,
+    });
+    const parsed = parseSavedLayouts(JSON.stringify([legacy]));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].snapshot.cornerCutouts).toEqual([]);
+  });
+
+  it("keeps valid cutouts and clamps hostile ones to the drawer", () => {
+    const hostile = entry({
+      snapshot: {
+        ...snapshot(),
+        cornerCutouts: [
+          { corner: "top-left", width: 9999, depth: 9999 },
+          { corner: "top-right", width: 9999, depth: 42 },
+          { corner: "middle", width: 42, depth: 42 },
+          { corner: "bottom-left", width: -5, depth: 42 },
+        ],
+      } as unknown as SavedLayoutSnapshot,
+    });
+    const parsed = parseSavedLayouts(JSON.stringify([hostile]));
+    expect(parsed[0].snapshot.cornerCutouts).toEqual([
+      { corner: "top-left", width: 380, depth: 303.8 },
     ]);
   });
 });

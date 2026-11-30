@@ -1,6 +1,6 @@
 # Drawer shape (F8, F12, F11, F21)
 
-**Status:** not started. **Demand:** D2 (obstacles), D3 (presets, pitch, spacerless). **Slots:** S1, S3.
+**Status:** F8 shipped (obstacles 2026-11-25, corner cutouts 2026-11-30), F12 shipped, F21 shipped; F11 custom pitch remains open. **Demand:** D2 (obstacles), D3 (presets, pitch, spacerless). **Slots:** S1, S3.
 
 The job: fit real drawers, not just clean rectangles, and get to the first layout without calipers.
 

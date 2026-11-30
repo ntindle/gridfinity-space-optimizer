@@ -426,3 +426,32 @@ describe("GridfinityVisualPreview obstacles", () => {
     expect(screen.queryByText("Obstacle")).toBeNull();
   });
 });
+
+describe("GridfinityVisualPreview corner cutouts", () => {
+  it("clips the floor to the notched outline and adds a legend entry", () => {
+    const { container } = render(
+      <GridfinityVisualPreview
+        layout={layout}
+        cornerCutouts={[{ corner: "top-left", width: 30, depth: 42 }]}
+        drawerSize={DRAWER}
+        useMm={false}
+        bins={[]}
+        onBinsChange={() => {}}
+        printerSize={A1}
+      />
+    );
+    const floor = container.querySelector(".drawer-floor") as HTMLElement;
+    expect(floor.style.clipPath).toContain("polygon(");
+    const polygon = container.querySelector("polygon");
+    expect(polygon?.getAttribute("points")).toContain("30,42");
+    expect(screen.getByText("Corner cutout")).toBeTruthy();
+  });
+
+  it("draws no notch without cutouts", () => {
+    const { container } = render(<Harness />);
+    const floor = container.querySelector(".drawer-floor") as HTMLElement;
+    expect(floor.style.clipPath).toBe("");
+    expect(container.querySelector("polygon")).toBeNull();
+    expect(screen.queryByText("Corner cutout")).toBeNull();
+  });
+});

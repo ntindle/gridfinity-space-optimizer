@@ -71,6 +71,7 @@ const snapshot = (): SavedLayoutSnapshot => ({
   customPrinterSize: { x: 256, y: 256, z: 256 },
   bins: [bin("b1", "Screws")],
   obstacles: [],
+  cornerCutouts: [],
   testFit: false,
   labelTabs: false,
   dividerCount: 0,

@@ -582,6 +582,20 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
   });
 });
 
+describe('createPrintFiles corner cutouts', { timeout: HEAVY_TIMEOUT }, () => {
+  it('shows the notch in the plans and notes it in the README', () => {
+    const bundle = createPrintFiles(
+      request({
+        cornerCutouts: [{ corner: 'top-left', width: 30, depth: 42 }],
+      })
+    );
+    const entries = files(bundle);
+    expect(strFromU8(entries['layout.svg'])).toContain('<polygon points="0,42 30,42 30,0');
+    expect(strFromU8(entries['layout.dxf'])).toContain('  8\nDRAWER\n 90\n6');
+    expect(strFromU8(entries['README.txt'])).toContain('Drawer corner cutouts: 1 corner');
+  });
+});
+
 describe('createPrintFiles obstacles', { timeout: HEAVY_TIMEOUT }, () => {
   it('shows obstacles in the plans and notes them in the README', () => {
     const bundle = createPrintFiles(

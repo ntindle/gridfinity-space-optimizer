@@ -6,12 +6,13 @@ import { trackFilesDownloaded } from "@/services/analytics";
 import { nextPaint, saveFile } from "@/utils/download";
 import { pluralize } from "@/utils/format";
 import type { ExportRequest } from "@/utils/export/exportFiles";
-import type { Bin, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
+import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
 
 interface DownloadButtonProps {
   layout: LayoutItem[];
   bins: Bin[];
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
   numDrawers: number;
   drawerSize: DrawerSize;
   useMm: boolean;
@@ -33,6 +34,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
   layout,
   bins,
   obstacles,
+  cornerCutouts,
   numDrawers,
   drawerSize,
   useMm,
@@ -63,6 +65,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         layout,
         bins,
         obstacles,
+        cornerCutouts,
         numDrawers,
         drawerSize,
         useMm,

@@ -3,12 +3,13 @@ import { usePersistedState } from './usePersistedState';
 import { migrateLegacySettings } from './useLegacyMigration';
 import { sanitizeBins, sanitizeDividerCount } from '@/utils/bins';
 import { sanitizeObstacles } from '@/utils/obstacles';
+import { sanitizeCornerCutouts } from '@/utils/cornerCutouts';
 import {
   DEFAULT_ESTIMATE_SETTINGS,
   sanitizeEstimateSettings,
   type EstimateSettings,
 } from '@/utils/partVolumes';
-import type { Bin, DrawerSize, Obstacle, PrinterSize } from '@/types';
+import type { Bin, CornerCutout, DrawerSize, Obstacle, PrinterSize } from '@/types';
 
 export const TEST_FIT_STORAGE_KEY = 'gridfinity_testFit';
 export const ESTIMATE_SETTINGS_STORAGE_KEY = 'gridfinity_estimateSettings';
@@ -23,6 +24,7 @@ export const CONNECTORS_STORAGE_KEY = 'gridfinity_connectors';
 export const STACK_BINS_STORAGE_KEY = 'gridfinity_stackBins';
 export const SPACERLESS_STORAGE_KEY = 'gridfinity_spacerless';
 export const OBSTACLES_STORAGE_KEY = 'gridfinity_obstacles';
+export const CORNER_CUTOUTS_STORAGE_KEY = 'gridfinity_cornerCutouts';
 
 const estimateSettingsStorage = {
   deserialize: (value: string): EstimateSettings =>
@@ -35,6 +37,10 @@ const binStorage = {
 
 const obstacleStorage = {
   deserialize: (value: string): Obstacle[] => sanitizeObstacles(JSON.parse(value)),
+};
+
+const cornerCutoutStorage = {
+  deserialize: (value: string): CornerCutout[] => sanitizeCornerCutouts(JSON.parse(value)),
 };
 
 export interface GridfinitySettings {
@@ -65,6 +71,9 @@ export interface GridfinitySettings {
 
   obstacles: Obstacle[];
   setObstacles: Dispatch<SetStateAction<Obstacle[]>>;
+
+  cornerCutouts: CornerCutout[];
+  setCornerCutouts: Dispatch<SetStateAction<CornerCutout[]>>;
 
   testFit: boolean;
   setTestFit: (value: boolean) => void;
@@ -154,6 +163,12 @@ export const useGridfinitySettings = (): GridfinitySettings => {
     OBSTACLES_STORAGE_KEY,
     [],
     obstacleStorage
+  );
+
+  const [cornerCutouts, setCornerCutouts] = usePersistedState<CornerCutout[]>(
+    CORNER_CUTOUTS_STORAGE_KEY,
+    [],
+    cornerCutoutStorage
   );
 
   const [testFit, setTestFit] = usePersistedState<boolean>(TEST_FIT_STORAGE_KEY, false);
@@ -252,6 +267,9 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
     obstacles,
     setObstacles,
+
+    cornerCutouts,
+    setCornerCutouts,
 
     testFit,
     setTestFit,
