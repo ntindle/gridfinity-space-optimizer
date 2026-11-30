@@ -22,21 +22,27 @@ const layerName = (layer: PlanRect["layer"]): string =>
             : "BIN";
 
 const polyline = (item: PlanRect, drawerHeight: number): string => {
-  const yLow = unitMath.subtract(unitMath.subtract(drawerHeight, item.y), item.height);
-  const yHigh = unitMath.subtract(drawerHeight, item.y);
-  const xLow = item.x;
-  const xHigh = unitMath.add(item.x, item.width);
   const vertex = (vx: number, vy: number): string =>
     [group(10, trim(vx)), group(20, trim(vy))].join("\n");
+  const vertices = item.points
+    ? item.points.map((point) =>
+        vertex(point.x, unitMath.subtract(drawerHeight, point.y))
+      )
+    : [
+        vertex(item.x, unitMath.subtract(unitMath.subtract(drawerHeight, item.y), item.height)),
+        vertex(
+          unitMath.add(item.x, item.width),
+          unitMath.subtract(unitMath.subtract(drawerHeight, item.y), item.height)
+        ),
+        vertex(unitMath.add(item.x, item.width), unitMath.subtract(drawerHeight, item.y)),
+        vertex(item.x, unitMath.subtract(drawerHeight, item.y)),
+      ];
   return [
     group(0, "LWPOLYLINE"),
     group(8, layerName(item.layer)),
-    group(90, "4"),
+    group(90, String(vertices.length)),
     group(70, "1"),
-    vertex(xLow, yLow),
-    vertex(xHigh, yLow),
-    vertex(xHigh, yHigh),
-    vertex(xLow, yHigh),
+    ...vertices,
   ].join("\n");
 };
 
@@ -70,8 +76,8 @@ const layerEntry = (name: string): string =>
     group(6, "Continuous"),
   ].join("\n");
 
-export const layoutDxfPlan = ({ drawerWidth, drawerHeight, layout, bins, obstacles }: LayoutPlanInput): string => {
-  const items = layoutPlanRects({ drawerWidth, drawerHeight, layout, bins, obstacles });
+export const layoutDxfPlan = ({ drawerWidth, drawerHeight, layout, bins, obstacles, cornerCutouts }: LayoutPlanInput): string => {
+  const items = layoutPlanRects({ drawerWidth, drawerHeight, layout, bins, obstacles, cornerCutouts });
   const entities = items
     .flatMap((item) => [polyline(item, drawerHeight), text(item, drawerHeight)])
     .filter((entry) => entry.length > 0);

@@ -1,7 +1,8 @@
 import { unitMath } from "@/services/unitMath";
-import type { Bin, LayoutItem, Obstacle } from "@/types";
+import type { Bin, CornerCutout, LayoutItem, Obstacle } from "@/types";
 import { binSizeLabel } from "@/utils/bins";
 import { HALF_GRID_SIZE } from "@/utils/gridfinityUtils";
+import { clampCornerCutouts, drawerOutlinePoints, type OutlinePoint } from "@/utils/cornerCutouts";
 
 export interface LayoutPlanInput {
   drawerWidth: number;
@@ -9,6 +10,7 @@ export interface LayoutPlanInput {
   layout: LayoutItem[];
   bins: Bin[];
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
 }
 
 export type PlanLayer = "drawer" | "baseplate" | "spacer" | "half" | "bin" | "obstacle";
@@ -21,6 +23,7 @@ export interface PlanRect {
   height: number;
   text: string | null;
   textHeight: number | null;
+  points?: OutlinePoint[];
 }
 
 const trim = (value: number): string => String(unitMath.round(value, 2));
@@ -30,7 +33,9 @@ const labelFor = (width: number, height: number, text: string): PlanRect["text"]
 
 const textHeightFor = (width: number): number => unitMath.min(6, unitMath.divide(width, 5));
 
-export const layoutPlanRects = ({ drawerWidth, drawerHeight, layout, bins, obstacles = [] }: LayoutPlanInput): PlanRect[] => {
+export const layoutPlanRects = ({ drawerWidth, drawerHeight, layout, bins, obstacles = [], cornerCutouts = [] }: LayoutPlanInput): PlanRect[] => {
+  const drawerMm = { width: drawerWidth, height: drawerHeight };
+  const effectiveCutouts = clampCornerCutouts(cornerCutouts, drawerMm);
   const drawer: PlanRect = {
     layer: "drawer",
     x: 0,
@@ -39,6 +44,9 @@ export const layoutPlanRects = ({ drawerWidth, drawerHeight, layout, bins, obsta
     height: drawerHeight,
     text: null,
     textHeight: null,
+    ...(effectiveCutouts.length > 0
+      ? { points: drawerOutlinePoints(drawerMm, effectiveCutouts) }
+      : {}),
   };
   const pieces = layout.map((item) => {
     const layer: PlanLayer = item.type === "spacer" ? "spacer" : item.type === "half-size" ? "half" : "baseplate";

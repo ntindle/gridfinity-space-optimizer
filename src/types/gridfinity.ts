@@ -49,6 +49,14 @@ export interface Obstacle {
   depth: number;
 }
 
+export type DrawerCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+export interface CornerCutout {
+  corner: DrawerCorner;
+  width: number;
+  depth: number;
+}
+
 export interface GridCell {
   x: number;
   y: number;

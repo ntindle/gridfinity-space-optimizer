@@ -9,7 +9,7 @@ import {
   testFitParts,
   type PrintPartSummary,
 } from "@/utils/printParts";
-import type { Bin, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
+import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
 import { baseplateMesh, spacerMesh } from "./gridfinityMesh";
 import { layoutDxfPlan } from "./layoutDxf";
 import { layoutSvgPlan } from "./layoutSvg";
@@ -25,6 +25,7 @@ export interface ExportRequest {
   layout: LayoutItem[];
   bins: Bin[];
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
   numDrawers: number;
   drawerSize: DrawerSize;
   useMm: boolean;
@@ -260,6 +261,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       `- Test fit first: print the test-fit plate first (${describePlate(testPlate, labels)}) to check the fit before the rest.`,
     (request.obstacles?.length ?? 0) > 0 &&
       `- Drawer obstacles: ${pluralize(request.obstacles?.length ?? 0, "keep-out area")} marked in the drawer ${request.obstacles?.length === 1 ? "is" : "are"} left empty — no baseplate, spacer, or bin is printed for that space, and the layout plan shows it.`,
+    (request.cornerCutouts?.length ?? 0) > 0 &&
+      `- Drawer corner cutouts: ${pluralize(request.cornerCutouts?.length ?? 0, "corner")} of the drawer ${request.cornerCutouts?.length === 1 ? "is" : "are"} cut away — baseplates and spacers are trimmed to the notched outline, no bin is printed for the cut cells, and the layout plan shows the notch.`,
     `- Layout plan: layout.svg and layout.dxf are to-scale top views of this drawer (baseplates${grid.some((part) => part.kind === "spacer") ? ", spacers," : ""} and bins, including any bins left out of the print files) in millimetres, for laser or cutting workflows.`,
     "- STEP files: the step/ folder holds one .step file per distinct part next to its STL, an AP214 faceted solid in millimetres made from the same closed mesh; the faces are flat triangles, not editable parametric features.",
     "- Print the bin labels from the Bin labels section of the page.",
@@ -295,6 +298,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       layout: request.layout,
       bins: request.bins,
       obstacles: request.obstacles,
+      cornerCutouts: request.cornerCutouts,
     }),
   ]);
 
@@ -306,6 +310,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       layout: request.layout,
       bins: request.bins,
       obstacles: request.obstacles,
+      cornerCutouts: request.cornerCutouts,
     }),
   ]);
 

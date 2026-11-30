@@ -1,8 +1,10 @@
 import { useState, useMemo } from 'react';
 import { calculateGrids, FULL_GRID_SIZE, HALF_GRID_SIZE } from '@/utils/gridfinityUtils';
 import { applyObstacles } from '@/utils/obstacles';
+import { applyCornerCutouts } from '@/utils/cornerCutouts';
+import { drawerSizeMm } from '@/utils/format';
 import { printerSizes } from '@/lib/utils';
-import type { DrawerSize, Obstacle, PrinterSize, GridfinityResult, LayoutItem } from '@/types';
+import type { CornerCutout, DrawerSize, Obstacle, PrinterSize, GridfinityResult, LayoutItem } from '@/types';
 
 export interface CalculationInput {
   drawerSize: DrawerSize | null;
@@ -13,6 +15,7 @@ export interface CalculationInput {
   preferUniformBaseplates: boolean;
   numDrawers: number;
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
   spacerless?: boolean;
 }
 
@@ -36,6 +39,7 @@ export const useGridfinityCalculation = ({
   preferUniformBaseplates,
   numDrawers,
   obstacles,
+  cornerCutouts,
   spacerless,
 }: CalculationInput): CalculationOutput => {
   const [result, setResult] = useState<CalculationResultWithDrawers | null>(null);
@@ -53,19 +57,25 @@ export const useGridfinityCalculation = ({
   const calculationResult = useMemo<GridfinityResult | null>(() => {
     if (!drawerSize || !printerSize) return null;
 
+    const gridSize = useHalfSize ? HALF_GRID_SIZE : FULL_GRID_SIZE;
     return applyObstacles(
-      calculateGrids(
-        drawerSize,
-        printerSize,
-        useHalfSize,
-        preferHalfSize,
-        preferUniformBaseplates,
-        spacerless === true
+      applyCornerCutouts(
+        calculateGrids(
+          drawerSize,
+          printerSize,
+          useHalfSize,
+          preferHalfSize,
+          preferUniformBaseplates,
+          spacerless === true
+        ),
+        cornerCutouts ?? [],
+        drawerSizeMm(drawerSize),
+        gridSize
       ),
       obstacles ?? [],
-      useHalfSize ? HALF_GRID_SIZE : FULL_GRID_SIZE
+      gridSize
     );
-  }, [drawerSize, printerSize, useHalfSize, preferHalfSize, preferUniformBaseplates, obstacles, spacerless]);
+  }, [drawerSize, printerSize, useHalfSize, preferHalfSize, preferUniformBaseplates, obstacles, cornerCutouts, spacerless]);
 
   const [prevSynced, setPrevSynced] = useState<{
     calculationResult: GridfinityResult | null;

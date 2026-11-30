@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import DrawerDimensions from "./GridfinityCalculator/DrawerDimensions";
 import DrawerObstacles from "./GridfinityCalculator/DrawerObstacles";
+import DrawerCornerCutouts from "./GridfinityCalculator/DrawerCornerCutouts";
 import PrinterSettings from "./GridfinityCalculator/PrinterSettings";
 import BinOptions from "./GridfinityCalculator/BinOptions";
 import DrawerOptions from "./GridfinityCalculator/DrawerOptions";
@@ -44,6 +45,7 @@ const GridfinityCalculator: React.FC = () => {
     preferUniformBaseplates: settings.preferUniformBaseplates,
     numDrawers: settings.numDrawers,
     obstacles: settings.obstacles,
+    cornerCutouts: settings.cornerCutouts,
     spacerless: settings.spacerless,
   });
 
@@ -140,6 +142,7 @@ const GridfinityCalculator: React.FC = () => {
     settings.setCustomPrinterSize(snapshot.customPrinterSize);
     settings.setBins(snapshot.bins);
     settings.setObstacles(snapshot.obstacles);
+    settings.setCornerCutouts(snapshot.cornerCutouts);
     settings.setTestFit(snapshot.testFit);
     settings.setLabelTabs(snapshot.labelTabs);
     settings.setDividerCount(snapshot.dividerCount);
@@ -165,6 +168,7 @@ const GridfinityCalculator: React.FC = () => {
     customPrinterSize: settings.customPrinterSize,
     bins: settings.bins,
     obstacles: settings.obstacles,
+    cornerCutouts: settings.cornerCutouts,
     testFit: settings.testFit,
     labelTabs: settings.labelTabs,
     dividerCount: settings.dividerCount,
@@ -231,6 +235,14 @@ const GridfinityCalculator: React.FC = () => {
                 <DrawerObstacles
                   obstacles={settings.obstacles}
                   setObstacles={settings.setObstacles}
+                  drawerSize={settings.drawerSize}
+                  useMm={settings.useMm}
+                />
+              </div>
+              <div className="mt-4 border-t border-border/70 pt-4">
+                <DrawerCornerCutouts
+                  cornerCutouts={settings.cornerCutouts}
+                  setCornerCutouts={settings.setCornerCutouts}
                   drawerSize={settings.drawerSize}
                   useMm={settings.useMm}
                 />
@@ -326,6 +338,7 @@ const GridfinityCalculator: React.FC = () => {
                       layout={layout}
                       bins={settings.bins}
                       obstacles={settings.obstacles}
+                      cornerCutouts={settings.cornerCutouts}
                       numDrawers={settings.numDrawers}
                       drawerSize={settings.drawerSize}
                       useMm={settings.useMm}
@@ -354,6 +367,7 @@ const GridfinityCalculator: React.FC = () => {
                 <GridfinityVisualPreview
                   layout={layout}
                   obstacles={settings.obstacles}
+                  cornerCutouts={settings.cornerCutouts}
                   drawerSize={settings.drawerSize}
                   useMm={settings.useMm}
                   numDrawers={settings.numDrawers}

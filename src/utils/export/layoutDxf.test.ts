@@ -104,6 +104,19 @@ describe("layoutDxfPlan", () => {
   });
 });
 
+describe("layoutDxfPlan corner cutouts", () => {
+  it("draws the notched drawer outline on the DRAWER layer", () => {
+    const dxf = layoutDxfPlan({
+      drawerWidth: 381,
+      drawerHeight: 304.8,
+      layout: [],
+      bins: [],
+      cornerCutouts: [{ corner: "top-left", width: 30, depth: 42 }],
+    });
+    expect(dxf).toContain("  8\nDRAWER\n 90\n6\n 70\n1\n 10\n0\n 20\n262.8\n 10\n30\n 20\n262.8\n 10\n30\n 20\n304.8");
+  });
+});
+
 describe("layoutDxfPlan obstacles", () => {
   it("draws obstacle rects on the OBSTACLE layer", () => {
     const dxf = layoutDxfPlan({

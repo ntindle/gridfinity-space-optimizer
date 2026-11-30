@@ -20,7 +20,8 @@ export type LayoutChange =
   | "drawer_count"
   | "bin_options"
   | "bins"
-  | "obstacles";
+  | "obstacles"
+  | "corner_cutouts";
 
 export type LayoutSource = "saved" | "share_link" | "example" | "import";
 
@@ -272,6 +273,7 @@ export const withLayoutTracking = (settings: GridfinitySettings): GridfinitySett
     ),
     setNumDrawers: trackedSetter(settings.setNumDrawers, settings.numDrawers, "drawer_count"),
     setObstacles: trackedSetter(settings.setObstacles, settings.obstacles, "obstacles"),
+    setCornerCutouts: trackedSetter(settings.setCornerCutouts, settings.cornerCutouts, "corner_cutouts"),
     setLabelTabs: trackedSetter(settings.setLabelTabs, settings.labelTabs, "bin_options"),
     setDividerCount: trackedSetter(settings.setDividerCount, settings.dividerCount, "bin_options"),
     setLids: trackedSetter(settings.setLids, settings.lids, "bin_options"),

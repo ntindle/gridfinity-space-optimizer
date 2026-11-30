@@ -106,6 +106,30 @@ describe("layoutSvgPlan", () => {
   });
 });
 
+describe("layoutSvgPlan corner cutouts", () => {
+  it("draws the drawer outline as a notched polygon", () => {
+    const svg = layoutSvgPlan({
+      drawerWidth: 381,
+      drawerHeight: 304.8,
+      layout: [],
+      bins: [],
+      cornerCutouts: [{ corner: "top-left", width: 30, depth: 42 }],
+    });
+    expect(svg).toContain('<polygon points="0,42 30,42 30,0 381,0 381,304.8 0,304.8"');
+  });
+
+  it("keeps the plain drawer rect without cutouts", () => {
+    const svg = layoutSvgPlan({
+      drawerWidth: 381,
+      drawerHeight: 304.8,
+      layout: [],
+      bins: [],
+    });
+    expect(svg).toContain('<rect x="0" y="0" width="381" height="304.8"');
+    expect(svg).not.toContain("<polygon");
+  });
+});
+
 describe("layoutSvgPlan obstacles", () => {
   it("draws obstacle rects with the obstacle label", () => {
     const svg = layoutSvgPlan({

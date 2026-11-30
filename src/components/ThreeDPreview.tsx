@@ -20,12 +20,14 @@ import {
   type PreviewColors,
 } from "@/utils/threeDColors";
 import { Button } from "@/components/ui/button";
-import type { Bin, DrawerSize, LayoutItem, Obstacle } from "@/types";
+import { drawerOutlinePoints } from "@/utils/cornerCutouts";
+import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle } from "@/types";
 
 export interface ThreeDPreviewProps {
   layout: LayoutItem[];
   bins: Bin[];
   obstacles?: Obstacle[];
+  cornerCutouts?: CornerCutout[];
   drawerMm: DrawerSize;
   binGroupKey: Map<string, string>;
   selectedBinId: string | null;
@@ -139,6 +141,7 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
   layout,
   bins,
   obstacles = [],
+  cornerCutouts = [],
   drawerMm,
   binGroupKey,
   selectedBinId,
@@ -165,6 +168,20 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
     () => buildThreeDBoxes(layout, bins, drawerMm, binGroupKey, obstacles),
     [layout, bins, drawerMm, binGroupKey, obstacles]
   );
+  const floorGeometry = useMemo(() => {
+    if (cornerCutouts.length === 0) return null;
+    const points = drawerOutlinePoints(drawerMm, cornerCutouts);
+    const shape = new THREE.Shape();
+    points.forEach((point, index) => {
+      const x = unitMath.subtract(point.x, unitMath.divide(drawerMm.width, 2));
+      const y = unitMath.subtract(unitMath.divide(drawerMm.height, 2), point.y);
+      if (index === 0) shape.moveTo(x, y);
+      else shape.lineTo(x, y);
+    });
+    shape.closePath();
+    return new THREE.ShapeGeometry(shape);
+  }, [cornerCutouts, drawerMm]);
+  useEffect(() => () => floorGeometry?.dispose(), [floorGeometry]);
   const home = useMemo(() => {
     const maxSide = unitMath.max(drawerMm.width, drawerMm.height);
     const distance = unitMath.multiply(maxSide, 1.5);
@@ -243,6 +260,16 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
             />
             <meshLambertMaterial color={colors.floor} />
           </mesh>
+          {floorGeometry ? (
+            <mesh
+              geometry={floorGeometry}
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, -0.25, 0]}
+              receiveShadow
+            >
+              <meshLambertMaterial color={colors.spacer} side={THREE.DoubleSide} />
+            </mesh>
+          ) : null}
           {KIND_ORDER.map((kind) => (
             <KindMesh
               key={kind}
