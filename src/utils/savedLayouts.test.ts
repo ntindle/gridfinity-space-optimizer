@@ -33,6 +33,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   connectors: false,
   stackBins: false,
     spacerless: false,
+    laserCut: false,
+    laserThickness: 3,
   estimateSettings: { material: "PLA", priceUsdPerKg: 20, flowMm3PerS: 8 },
 });
 
@@ -69,6 +71,31 @@ describe("parseSavedLayouts", () => {
   it("round-trips a snapshot with magnets on", () => {
     const layouts = [entry({ snapshot: { ...snapshot(), magnets: true } })];
     expect(parseSavedLayouts(serializeSavedLayouts(layouts))).toEqual(layouts);
+  });
+
+  it("defaults laser-cut settings for a legacy snapshot without the fields", () => {
+    const legacy = entry({
+      snapshot: {
+        ...snapshot(),
+        laserCut: undefined,
+        laserThickness: undefined,
+      } as unknown as SavedLayoutSnapshot,
+    });
+    const parsed = parseSavedLayouts(JSON.stringify([legacy]));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].snapshot.laserCut).toBe(false);
+    expect(parsed[0].snapshot.laserThickness).toBe(3);
+  });
+
+  it("round-trips a snapshot with laser-cut bins on and clamps hostile thickness", () => {
+    const layouts = [
+      entry({ snapshot: { ...snapshot(), laserCut: true, laserThickness: 5 } }),
+    ];
+    expect(parseSavedLayouts(serializeSavedLayouts(layouts))).toEqual(layouts);
+    const hostile = entry({
+      snapshot: { ...snapshot(), laserThickness: 99 } as unknown as SavedLayoutSnapshot,
+    });
+    expect(parseSavedLayouts(JSON.stringify([hostile]))[0].snapshot.laserThickness).toBe(6);
   });
 
   it("defaults screws to false for a legacy snapshot without the field", () => {

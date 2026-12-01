@@ -45,6 +45,34 @@ const model = (plate: Uint8Array) =>
   );
 
 describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
+  it('adds laser-cut panels and a README laser section only when laser-cut bins are on', () => {
+    const bins = [bin({ id: 'a' }), bin({ id: 'b', x: 84 })];
+    const off = createPrintFiles(request({ bins }));
+    const offNames = Object.keys(files(off));
+    expect(offNames).not.toContain('laser/laser-cut-bins.dxf');
+    expect(offNames).not.toContain('laser/laser-cut-bins.svg');
+    expect(strFromU8(files(off)['README.txt'])).not.toContain('Laser-cut bins');
+
+    const on = createPrintFiles(
+      request({ bins, laserCut: true, laserThickness: 4, numDrawers: 2 })
+    );
+    const onFiles = files(on);
+    expect(Object.keys(onFiles)).toContain('laser/laser-cut-bins.dxf');
+    expect(Object.keys(onFiles)).toContain('laser/laser-cut-bins.svg');
+    const dxf = strFromU8(onFiles['laser/laser-cut-bins.dxf']);
+    expect(dxf).toContain('Bin 2 x 1 - 6u floor x4');
+    expect(dxf).toContain('Bin 2 x 1 - 6u long wall x8');
+    const svg = strFromU8(onFiles['laser/laser-cut-bins.svg']);
+    expect(svg).toContain('4 mm sheet');
+    const readme = strFromU8(onFiles['README.txt']);
+    expect(readme).toContain('Laser-cut bins');
+    expect(readme).toContain('laser/laser-cut-bins.dxf');
+    expect(readme).toContain('4 mm sheet');
+    expect(readme).toContain('no stacking lip');
+    expect(readme).toContain('Test-cut one bin first');
+    expect(on.parts).toBe(off.parts);
+  });
+
   it('bundles an STL per part, 3MF plates, and a README for the example drawer', () => {
     const bundle = createPrintFiles(request({ drawerSize: exampleDrawer }));
     expect(bundle.filename).toBe('gridfinity-22.5x16.5in.zip');

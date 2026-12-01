@@ -13,6 +13,12 @@ import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle, PrinterSize }
 import { baseplateMesh, spacerMesh } from "./gridfinityMesh";
 import { layoutDxfPlan } from "./layoutDxf";
 import { layoutSvgPlan } from "./layoutSvg";
+import {
+  laserCutDxf,
+  laserCutSvg,
+  sanitizeLaserThickness,
+  type LaserBinSpec,
+} from "./laserCut";
 import { binMesh } from "./binMesh";
 import { lidMesh } from "./lidMesh";
 import { meshToStl } from "./stl";
@@ -41,6 +47,8 @@ export interface ExportRequest {
   vaseMode?: boolean;
   stackBins?: boolean;
   connectors?: boolean;
+  laserCut?: boolean;
+  laserThickness?: number;
 }
 
 export interface ExportBundle {
@@ -268,6 +276,23 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     "- Print the bin labels from the Bin labels section of the page.",
   ].filter(Boolean);
 
+  const laserThickness = sanitizeLaserThickness(request.laserThickness);
+  const laserSpecs: LaserBinSpec[] =
+    request.laserCut === true
+      ? bins.flatMap((part) =>
+          part.binGeometry
+            ? [
+                {
+                  widthMm: part.width,
+                  depthMm: part.depth,
+                  heightUnits: part.binGeometry.height,
+                  count: part.count,
+                },
+              ]
+            : []
+        )
+      : [];
+
   const readme = [
     "Gridfinity Layout: print files",
     "",
@@ -285,6 +310,16 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     "",
     "Notes",
     ...notes,
+    ...(laserSpecs.length > 0
+      ? [
+          "",
+          "Laser-cut bins",
+          `laser/laser-cut-bins.dxf and laser/laser-cut-bins.svg hold flat finger-jointed panels (a floor plus four walls per distinct bin size) at true millimetre scale for ${trim(laserThickness)} mm sheet; cut the CUT layer in the DXF, and cut each panel the number of times its label says (quantities include every drawer).`,
+          "Assembly: fit the floor tabs into the bottom of the four walls first, then finger the long and short walls together at the corners and glue the joints.",
+          "Laser bins are plain bins: they have no stacking lip and no baseplate foot, so they do not stack or lock into baseplates, and printed-bin options (dividers, lids, magnet or screw holes, scoop, label tabs, vase mode) do not apply to them.",
+          "Test-cut one bin first and adjust for your laser's kerf before cutting the whole set.",
+        ]
+      : []),
     "",
     "Made with Gridfinity Layout, https://gridfinitylayout.com/",
     "",
@@ -313,6 +348,11 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       cornerCutouts: request.cornerCutouts,
     }),
   ]);
+
+  if (laserSpecs.length > 0) {
+    entries.push(["laser/laser-cut-bins.dxf", laserCutDxf(laserSpecs, laserThickness)]);
+    entries.push(["laser/laser-cut-bins.svg", laserCutSvg(laserSpecs, laserThickness)]);
+  }
 
   const drawerSlug = slug(formatDrawerSize(request.drawerSize, request.useMm));
   return {

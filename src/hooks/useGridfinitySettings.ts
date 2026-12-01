@@ -9,6 +9,10 @@ import {
   sanitizeEstimateSettings,
   type EstimateSettings,
 } from '@/utils/partVolumes';
+import {
+  LASER_THICKNESS_DEFAULT_MM,
+  sanitizeLaserThickness,
+} from '@/utils/export/laserCut';
 import type { Bin, CornerCutout, DrawerSize, Obstacle, PrinterSize } from '@/types';
 
 export const TEST_FIT_STORAGE_KEY = 'gridfinity_testFit';
@@ -25,6 +29,8 @@ export const STACK_BINS_STORAGE_KEY = 'gridfinity_stackBins';
 export const SPACERLESS_STORAGE_KEY = 'gridfinity_spacerless';
 export const OBSTACLES_STORAGE_KEY = 'gridfinity_obstacles';
 export const CORNER_CUTOUTS_STORAGE_KEY = 'gridfinity_cornerCutouts';
+export const LASER_CUT_STORAGE_KEY = 'gridfinity_laserCut';
+export const LASER_THICKNESS_STORAGE_KEY = 'gridfinity_laserThickness';
 
 const estimateSettingsStorage = {
   deserialize: (value: string): EstimateSettings =>
@@ -107,6 +113,12 @@ export interface GridfinitySettings {
 
   spacerless: boolean;
   setSpacerless: (value: boolean) => void;
+
+  laserCut: boolean;
+  setLaserCut: (value: boolean) => void;
+
+  laserThickness: number;
+  setLaserThickness: (value: number) => void;
 
   estimateSettings: EstimateSettings;
   setEstimateSettings: (settings: EstimateSettings) => void;
@@ -196,6 +208,18 @@ export const useGridfinitySettings = (): GridfinitySettings => {
   const [stackBins, setStackBins] = usePersistedState<boolean>(STACK_BINS_STORAGE_KEY, false);
 
   const [spacerless, setSpacerless] = usePersistedState<boolean>(SPACERLESS_STORAGE_KEY, false);
+
+  const [laserCut, setLaserCut] = usePersistedState<boolean>(LASER_CUT_STORAGE_KEY, false);
+
+  const [laserThickness, setLaserThicknessState] = usePersistedState<number>(
+    LASER_THICKNESS_STORAGE_KEY,
+    LASER_THICKNESS_DEFAULT_MM,
+    { deserialize: (value: string): number => sanitizeLaserThickness(JSON.parse(value)) }
+  );
+
+  const setLaserThickness = (value: number) => {
+    setLaserThicknessState(sanitizeLaserThickness(value));
+  };
 
   const [estimateSettings, setEstimateSettings] = usePersistedState<EstimateSettings>(
     ESTIMATE_SETTINGS_STORAGE_KEY,
@@ -303,6 +327,12 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
     spacerless,
     setSpacerless,
+
+    laserCut,
+    setLaserCut,
+
+    laserThickness,
+    setLaserThickness,
 
     estimateSettings,
     setEstimateSettings,

@@ -28,6 +28,8 @@ interface DownloadButtonProps {
   vaseMode: boolean;
   connectors: boolean;
   stackBins: boolean;
+  laserCut: boolean;
+  laserThickness: number;
 }
 
 const DownloadButton: React.FC<DownloadButtonProps> = ({
@@ -50,6 +52,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
   vaseMode,
   connectors,
   stackBins,
+  laserCut,
+  laserThickness,
 }) => {
   const [busy, setBusy] = useState(false);
 
@@ -81,6 +85,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         vaseMode,
         connectors,
         stackBins,
+        laserCut,
+        laserThickness,
       };
       const bundle = createPrintFiles(request);
       saveFile(bundle.filename, bundle.data, "application/zip");
@@ -108,7 +114,11 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
       onClick={handleDownload}
       aria-busy={busy}
       data-tour="download"
-      title="Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer"
+      title={
+        laserCut
+          ? "Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer and laser-cut bin panels"
+          : "Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer"
+      }
     >
       {busy ? (
         <LoaderCircle className="animate-spin motion-reduce:animate-none" />
@@ -116,7 +126,11 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         <Download />
       )}
       Download files
-      <span className="sr-only"> (STL, 3MF, and SVG/DXF plans, zipped)</span>
+      <span className="sr-only">
+        {laserCut
+          ? " (STL, 3MF, SVG/DXF plans, and laser-cut panels, zipped)"
+          : " (STL, 3MF, and SVG/DXF plans, zipped)"}
+      </span>
     </Button>
   );
 };

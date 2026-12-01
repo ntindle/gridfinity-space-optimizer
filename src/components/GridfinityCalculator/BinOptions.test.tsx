@@ -34,6 +34,10 @@ const renderOptions = (overrides: Partial<ComponentProps<typeof BinOptions>> = {
     stackBins: false,
     spacerless: false,
     setSpacerless: vi.fn(),
+    laserCut: false,
+    setLaserCut: vi.fn(),
+    laserThickness: 3,
+    setLaserThickness: vi.fn(),
     ...overrides,
   };
   render(<BinOptions {...props} />);
@@ -69,6 +73,25 @@ describe('BinOptions', () => {
     expect(screen.getByRole('switch', { name: 'Spacerless fitting' })).toHaveAccessibleDescription(
       /instead of printing spacers/
     );
+  });
+
+  it('toggles laser-cut bins and steps the material thickness', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions({ laserCut: true });
+
+    expect(screen.getByRole('switch', { name: 'Laser-cut bins' })).toHaveAccessibleDescription(
+      /no stacking lip/
+    );
+    await user.click(screen.getByRole('button', { name: 'Thicker material' }));
+    expect(props.setLaserThickness).toHaveBeenCalledWith(4);
+    await user.click(screen.getByRole('button', { name: 'Thinner material' }));
+    expect(props.setLaserThickness).toHaveBeenCalledWith(2);
+  });
+
+  it('disables the thickness stepper while laser-cut bins are off', () => {
+    renderOptions();
+    expect(screen.getByRole('button', { name: 'Thicker material' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Thinner material' })).toBeDisabled();
   });
 
   it('disables the gap filler while spacerless fitting is on', () => {

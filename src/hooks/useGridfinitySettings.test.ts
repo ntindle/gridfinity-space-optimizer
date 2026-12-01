@@ -43,6 +43,26 @@ describe('useGridfinitySettings scoop/vase mode', () => {
     expect(result.current.vaseMode).toBe(false);
   });
 
+  it('persists laser-cut settings and clamps the thickness', () => {
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.laserCut).toBe(false);
+    expect(result.current.laserThickness).toBe(3);
+    act(() => {
+      result.current.setLaserCut(true);
+      result.current.setLaserThickness(99);
+    });
+    expect(result.current.laserCut).toBe(true);
+    expect(result.current.laserThickness).toBe(6);
+    expect(mockStorage['gridfinity_laserCut']).toBe('true');
+    expect(mockStorage['gridfinity_laserThickness']).toBe('6');
+  });
+
+  it('sanitizes a hostile persisted laser thickness on load', () => {
+    mockStorage['gridfinity_laserThickness'] = '"thick"';
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.laserThickness).toBe(3);
+  });
+
   it('turns scoop off when vase mode is switched on', () => {
     const { result } = renderHook(() => useGridfinitySettings());
     act(() => {
