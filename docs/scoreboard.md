@@ -372,6 +372,22 @@ Verdict: no credible regression. The pair 1–2 load gap (Lighthouse −5 in bot
 
 Fix round, same PR (2026-11-16): Lane B found the app crashes to the error boundary when the IKEA ALEX preset's own displayed dims (292.1 × 523.2 mm) are typed with bins placed — `planPlates` threw "spacer:252x19.2 and bin:42:42x42x3 are closer than 3 mm". Root cause is a pre-existing trunk bug, not the approxEqual fold-in (trunk build crashes identically on the same steps): the mm→inch→mm round-trip leaves the drawer remainder strip at 19.1999999999999 mm instead of 19.2, and after `center()` shifts the plate the exactly-3 mm gap between that strip and the next bin reads one ulp short, so the exact `<=` check in `findPlateProblems` rejects a placement the packer itself produced. Fix: `findPlateProblems` now forgives a 1e-9 mm (sub-nanometre) shortfall, `PLATE_GAP_EPSILON_MM`, in the gap check — a real shortfall (the existing 1 mm test case still reports) still throws, and the "21 of 42 bins need attention" state after the resize is legitimate (bins that no longer fit are flagged off-grid, not planned). The approxEqual fold-in is kept: the preset matches in mm mode (picker shows "IKEA ALEX" for 292.1 × 523.2 mm, no crash, verified in headless Chromium against the local build). Two regression tests in `src/utils/printPlan.test.ts` fail without the fix and pass with it. Confirmatory perf pair 4 (same box, back-to-back): branch LH 73 / TTI 3639 ms / input-to-preview 56.3 ms / layout 528 ms / share 78 ms vs trunk LH 75 / TTI 3598 ms / 55.7 ms / 530 ms / 74 ms — no credible regression (both sides' input-to-preview is elevated vs pairs 1–3, box warmth; the branch–trunk gap is 0.6 ms). Bundle after the fix round: index chunk 268,742 B (+72 B vs the pre-fix head), export chunk unchanged at 36,418 B.
 
+## 2026-12-01, PR #198 (laser-cut bins, F23)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 84.0% (42 ✅ + 0 🟡 / 50) | 82.0% |
+| Lighthouse perf | 73 / 71 | 74 / 71 |
+| TTI | 3696 / 3816 ms | 3682 / 3755 ms |
+| Input-to-preview (median) | 37.0 / 43.6 ms | 41.7 / 39.1 ms |
+| Layout task | 4 steps, 535 / 546 ms | 4 steps, 519 / 511 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 78 ms | 1 click, 84 / 75 ms |
+
+Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
+
 ## 2026-11-30, PR #197 (drawer corner cutouts, F8)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).

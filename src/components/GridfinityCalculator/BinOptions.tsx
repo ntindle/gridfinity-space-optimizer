@@ -2,6 +2,10 @@ import React, { useId } from "react";
 import { Switch } from "@/components/ui/switch";
 import Stepper from "@/components/Stepper";
 import { MAX_DIVIDER_COUNT } from "@/utils/bins";
+import {
+  LASER_THICKNESS_MAX_MM,
+  LASER_THICKNESS_MIN_MM,
+} from "@/utils/export/laserCut";
 import { cn } from "@/lib/utils";
 
 interface BinOptionsProps {
@@ -30,6 +34,10 @@ interface BinOptionsProps {
   stackBins: boolean;
   spacerless: boolean;
   setSpacerless: (value: boolean) => void;
+  laserCut: boolean;
+  setLaserCut: (value: boolean) => void;
+  laserThickness: number;
+  setLaserThickness: (value: number) => void;
 }
 
 const BinOptions: React.FC<BinOptionsProps> = ({
@@ -58,6 +66,10 @@ const BinOptions: React.FC<BinOptionsProps> = ({
   stackBins,
   spacerless,
   setSpacerless,
+  laserCut,
+  setLaserCut,
+  laserThickness,
+  setLaserThickness,
 }) => {
   return (
     <div className="-my-1 divide-y divide-border/70">
@@ -199,6 +211,33 @@ const BinOptions: React.FC<BinOptionsProps> = ({
         disabled={labelTabs || dividerCount > 0 || scoop}
         onCheckedChange={setVaseMode}
       />
+      <OptionRow
+        id="laser-cut-bins"
+        title="Laser-cut bins"
+        description="The download gains flat finger-jointed panels to laser-cut plain bins from sheet material instead of printing them. Laser bins have no stacking lip or baseplate foot."
+        checked={laserCut}
+        onCheckedChange={setLaserCut}
+      />
+      <div className="relative flex items-start justify-between gap-4 py-2.5">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Laser material thickness</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {laserCut
+              ? "The sheet thickness the finger joints are sized for. Test-cut one bin first and adjust for your laser's kerf."
+              : "Turn on laser-cut bins to set the sheet thickness."}
+          </p>
+        </div>
+        <Stepper
+          label="Laser material thickness"
+          value={`${laserThickness} mm`}
+          canDecrease={laserCut && laserThickness > LASER_THICKNESS_MIN_MM}
+          canIncrease={laserCut && laserThickness < LASER_THICKNESS_MAX_MM}
+          onDecrease={() => setLaserThickness(laserThickness - 1)}
+          onIncrease={() => setLaserThickness(laserThickness + 1)}
+          decreaseLabel="Thinner material"
+          increaseLabel="Thicker material"
+        />
+      </div>
     </div>
   );
 };

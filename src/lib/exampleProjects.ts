@@ -39,6 +39,8 @@ const baseSnapshot = (drawerSize: SavedLayoutSnapshot["drawerSize"]): SavedLayou
   connectors: false,
   stackBins: false,
     spacerless: false,
+    laserCut: false,
+    laserThickness: 3,
   estimateSettings: DEFAULT_ESTIMATE_SETTINGS,
 });
 

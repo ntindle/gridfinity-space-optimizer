@@ -141,7 +141,7 @@ The variables are deliberately not `VITE_`-prefixed. The build writes them into 
 | `layout_saved` | A layout is saved on the device | layout summary |
 | `layout_loaded` | A saved layout or a share link is opened | layout summary, `source` (`saved` or `share_link`) |
 | `layout_shared` | A share link is created | layout summary |
-| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop` |
+| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `stack_bins`, `laser_cut` |
 | `labels_printed` | Bin labels are sent to the printer | `labels`, `style` |
 
 The layout summary is `drawer_width_mm`, `drawer_depth_mm`, `units`, `printer`, `drawers`, and `bins` (a count). The events are defined in `src/services/analytics.ts`.

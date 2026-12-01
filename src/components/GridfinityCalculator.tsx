@@ -127,6 +127,7 @@ const GridfinityCalculator: React.FC = () => {
       settings.preferUniformBaseplates && !settings.useHalfSize && "Uniform",
       settings.spacerless && "Spacerless",
       settings.connectors && "Connectors",
+      settings.laserCut && "Laser-cut",
     ]
       .filter(Boolean)
       .join(" · ") || "Standard";
@@ -154,6 +155,8 @@ const GridfinityCalculator: React.FC = () => {
     settings.setConnectors(snapshot.connectors);
     settings.setStackBins(snapshot.stackBins);
     settings.setSpacerless(snapshot.spacerless);
+    settings.setLaserCut(snapshot.laserCut);
+    settings.setLaserThickness(snapshot.laserThickness);
     settings.setEstimateSettings(snapshot.estimateSettings);
   };
 
@@ -180,6 +183,8 @@ const GridfinityCalculator: React.FC = () => {
     connectors: settings.connectors,
     stackBins: settings.stackBins,
     spacerless: settings.spacerless,
+    laserCut: settings.laserCut,
+    laserThickness: settings.laserThickness,
     estimateSettings: settings.estimateSettings,
   };
 
@@ -306,6 +311,10 @@ const GridfinityCalculator: React.FC = () => {
                 stackBins={settings.stackBins}
                 spacerless={settings.spacerless}
                 setSpacerless={settings.setSpacerless}
+                laserCut={settings.laserCut}
+                setLaserCut={settings.setLaserCut}
+                laserThickness={settings.laserThickness}
+                setLaserThickness={settings.setLaserThickness}
               />
             </CollapsibleCard>
 
@@ -358,6 +367,8 @@ const GridfinityCalculator: React.FC = () => {
                       vaseMode={settings.vaseMode}
                       connectors={settings.connectors}
                       stackBins={settings.stackBins}
+                      laserCut={settings.laserCut}
+                      laserThickness={settings.laserThickness}
                     />
                     <ShareLayoutButton />
                   </div>
