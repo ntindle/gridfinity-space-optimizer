@@ -55,6 +55,22 @@ describe('shareLayout', () => {
     expect(decoded).toEqual(customSettings);
   });
 
+  it('leaves bin holders out of share links', () => {
+    const settings: ShareableSettings = {
+      ...presetSettings,
+      bins: [
+        { id: 'b1', x: 0, y: 0, width: 84, depth: 42, height: 3, label: 'Batteries', holder: 'aa' },
+      ],
+    };
+    const encoded = encodeShareSettings(settings);
+    const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+    expect(json).not.toContain('aa');
+    const decoded = decodeShareSettings(encoded);
+    expect(decoded?.bins).toHaveLength(1);
+    expect(decoded?.bins[0].holder).toBeUndefined();
+    expect(decoded?.bins[0].label).toBe('Batteries');
+  });
+
   it('produces URL-safe payloads with no + / = characters', () => {
     const encoded = encodeShareSettings(customSettings);
     expect(encoded).not.toMatch(/[+/=]/);

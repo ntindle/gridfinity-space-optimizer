@@ -9,15 +9,18 @@ import {
   DIVIDER_POSITION_MAX_FRACTION,
   DIVIDER_POSITION_MIN_FRACTION,
   DIVIDER_POSITION_MIN_GAP_FRACTION,
+  HOLDER_PRESETS,
   MIN_BIN_HEIGHT,
   binOuterSize,
   binSizeLabel,
   effectiveDividerPositions,
   formatUnits,
+  holderLayout,
   sanitizeDividerPositions,
+  sanitizeHolder,
   type BinIssue,
 } from "@/utils/bins";
-import type { Bin } from "@/types";
+import type { Bin, HolderKind } from "@/types";
 
 const ISSUE_TEXT: Record<BinIssue, string> = {
   "off-grid": "This bin no longer sits on whole grid cells. Move it or delete it.",
@@ -33,6 +36,7 @@ interface BinDetailsProps {
   maxHeight: number;
   useMm: boolean;
   dividerCount: number;
+  vaseMode?: boolean;
   canResize: (width: number, depth: number) => boolean;
   onChange: (bin: Bin) => void;
   onDuplicate: () => void;
@@ -47,6 +51,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   maxHeight,
   useMm,
   dividerCount,
+  vaseMode = false,
   canResize,
   onChange,
   onDuplicate,
@@ -68,6 +73,19 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     );
     const normalized = sanitizeDividerPositions(updated, dividerCount);
     if (normalized) onChange({ ...bin, dividerPositions: normalized });
+  };
+  const holder = sanitizeHolder(bin.holder);
+  const holderFit = holder
+    ? holderLayout(
+        unitMath.round(unitMath.divide(bin.width, step), 0),
+        unitMath.round(unitMath.divide(bin.depth, step), 0),
+        step,
+        holder
+      )
+    : undefined;
+  const setHolder = (value: string) => {
+    const next = sanitizeHolder(value) as HolderKind | undefined;
+    onChange(next ? { ...bin, holder: next } : { ...bin, holder: undefined });
   };
 
   return (
@@ -136,7 +154,37 @@ const BinDetails: React.FC<BinDetailsProps> = ({
           onCommit={(label) => onChange({ ...bin, label })}
         />
       </div>
-      {dividerCount > 0 ? (
+      <div className="mt-3">
+        <label htmlFor={`bin-holder-${bin.id}`} className="text-[13px] font-medium">
+          Holder
+        </label>
+        <select
+          id={`bin-holder-${bin.id}`}
+          value={holder ?? ""}
+          disabled={vaseMode}
+          onChange={(event) => setHolder(event.target.value)}
+          className="mt-1 flex h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 py-1 text-base shadow-xs transition-[border-color,box-shadow] duration-150 ease-out hover:border-foreground/25 focus-visible:border-ring focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50 pointer-coarse:h-11 md:pointer-fine:text-sm"
+        >
+          <option value="">None</option>
+          {HOLDER_PRESETS.map((preset) => (
+            <option key={preset.kind} value={preset.kind}>
+              {preset.label}
+            </option>
+          ))}
+        </select>
+        <p className="mt-0.5 text-xs text-muted-foreground">
+          {vaseMode
+            ? "Not used with vase-mode bins — a single-wall bin has no holder walls to print."
+            : holder && holderFit && !holderFit.fits
+              ? "This holder needs a larger bin — nothing fits this footprint, so it prints as a plain bin."
+              : holder && holderFit
+                ? holderFit.slots > 0
+                  ? `${holderFit.slots} slots print inside this bin, replacing its dividers. Pick a bin height at least the item length.`
+                  : `${holderFit.pocketsX} × ${holderFit.pocketsY} pockets print inside this bin, replacing its dividers. Pick a bin height at least the item length.`
+                : "Printed walls inside this bin form pockets or slots for batteries, bits, pens, or cards, replacing its dividers."}
+        </p>
+      </div>
+      {dividerCount > 0 && !holder ? (
         <div className="mt-3">
           <p className="text-[13px] font-medium">Divider positions</p>
           <p className="mt-0.5 text-xs text-muted-foreground">

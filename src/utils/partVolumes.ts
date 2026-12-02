@@ -14,9 +14,11 @@ import {
   MAGNET_HOLE_DEPTH_MM,
   SCOOP_SPAN_END_FRACTION,
   SCOOP_SPAN_START_FRACTION,
+  holderLayout,
   magnetHoleCount,
   screwHoleCount,
 } from "@/utils/bins";
+import type { HolderKind } from "@/types";
 import {
   ARC_SEGMENTS,
   BASEPLATE_CORNER_RADIUS,
@@ -330,6 +332,33 @@ export const dividerVolumeMm3 = (
     )
   );
 
+export const holderVolumeMm3 = (
+  columns: number,
+  rows: number,
+  cellSize: number,
+  height: number,
+  holder: HolderKind
+): number => {
+  const wallHeight = unitMath.subtract(
+    unitMath.multiply(height, BIN_HEIGHT_UNIT_MM),
+    BIN_BASE_HEIGHT
+  );
+  return holderLayout(columns, rows, cellSize, holder).walls.reduce(
+    (volume, wall) =>
+      unitMath.add(
+        volume,
+        unitMath.multiply(
+          unitMath.multiply(
+            unitMath.subtract(wall.x1, wall.x0),
+            unitMath.subtract(wall.y1, wall.y0)
+          ),
+          wallHeight
+        )
+      ),
+    0
+  );
+};
+
 export const ringAreaMm2 = (ring: Point[]): number => {
   let area = 0;
   ring.forEach((current, index) => {
@@ -469,7 +498,19 @@ export const partVolumeMm3 = (part: PrintPartSummary): number => {
         labelTabVolumeMm3(part.binGeometry.columns, part.binGeometry.cellSize)
       );
     }
-    if (part.binGeometry.dividerCount) {
+    if (part.binGeometry.holder && !part.binGeometry.vaseMode) {
+      bin = unitMath.add(
+        bin,
+        holderVolumeMm3(
+          part.binGeometry.columns,
+          part.binGeometry.rows,
+          part.binGeometry.cellSize,
+          part.binGeometry.height,
+          part.binGeometry.holder
+        )
+      );
+    }
+    if (part.binGeometry.dividerCount && !part.binGeometry.holder) {
       bin = unitMath.add(
         bin,
         unitMath.multiply(
