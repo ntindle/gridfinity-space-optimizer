@@ -21,7 +21,8 @@ import {
   indexCells,
 } from "@/utils/bins";
 import { usableBed } from "@/utils/printPlan";
-import type { Bin, LayoutItem, PrinterSize } from "@/types";
+import { holderPreset } from "@/utils/bins";
+import type { Bin, HolderKind, LayoutItem, PrinterSize } from "@/types";
 
 export { BASEPLATE_HEIGHT_MM };
 
@@ -49,6 +50,7 @@ export interface PrintPartSummary {
     screwHoles?: boolean;
     scoop?: boolean;
     vaseMode?: boolean;
+    holder?: HolderKind;
   };
   gridGeometry?: {
     columns: number;
@@ -119,9 +121,10 @@ const binParts = (
   const parts = groups.map((group): PrintPartSummary => {
     const half = group.cellSize === HALF_GRID_SIZE;
     const size = binSizeLabel(group);
+    const holder = group.holder ? holderPreset(group.holder) : undefined;
     const label = `Bin ${size} · ${group.height}u${half ? " · half-grid feet" : ""}${
-      group.dividerPositions ? ` · dividers at ${dividerPositionsText(group.dividerPositions)}` : ""
-    }${magnets ? " · magnet holes" : ""}${screws ? " · screw holes" : ""}${scoop ? " · scoop" : ""}${vaseMode ? " · vase mode" : ""}`;
+      group.dividerPositions && !holder ? ` · dividers at ${dividerPositionsText(group.dividerPositions)}` : ""
+    }${holder ? ` · ${holder.label}` : ""}${magnets ? " · magnet holes" : ""}${screws ? " · screw holes" : ""}${scoop ? " · scoop" : ""}${vaseMode ? " · vase mode" : ""}`;
     const outer = binOuterSize(group);
     return {
       key: group.key,
@@ -130,8 +133,8 @@ const binParts = (
       label,
       stem: slug(
         `bin ${size} ${group.height}u${half ? " half grid" : ""}${
-          group.dividerPositions ? ` dividers ${dividerPositionsText(group.dividerPositions)}` : ""
-        }${magnets ? " magnets" : ""}${screws ? " screws" : ""}${scoop ? " scoop" : ""}${vaseMode ? " vase-mode" : ""}`
+          group.dividerPositions && !holder ? ` dividers ${dividerPositionsText(group.dividerPositions)}` : ""
+        }${holder ? ` ${holder.stem}` : ""}${magnets ? " magnets" : ""}${screws ? " screws" : ""}${scoop ? " scoop" : ""}${vaseMode ? " vase-mode" : ""}`
       ),
       width: outer.width,
       depth: outer.depth,
@@ -143,12 +146,13 @@ const binParts = (
         cellSize: group.cellSize,
         height: group.height,
         ...(labelTabs ? { labelTab: true as const } : {}),
-        ...(dividerCount ? { dividerCount } : {}),
-        ...(group.dividerPositions ? { dividerPositions: group.dividerPositions } : {}),
+        ...(dividerCount && !holder ? { dividerCount } : {}),
+        ...(group.dividerPositions && !holder ? { dividerPositions: group.dividerPositions } : {}),
         ...(magnets ? { magnetHoles: true as const } : {}),
         ...(screws ? { screwHoles: true as const } : {}),
         ...(scoop ? { scoop: true as const } : {}),
         ...(vaseMode ? { vaseMode: true as const } : {}),
+        ...(holder ? { holder: holder.kind } : {}),
       },
     };
   });

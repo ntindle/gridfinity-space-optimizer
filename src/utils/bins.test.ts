@@ -16,6 +16,7 @@ import {
   findFreeSpot,
   gridCells,
   groupBins,
+  holderLayout,
   indexCells,
   isCustomDividerPositions,
   maxBinHeight,
@@ -216,6 +217,42 @@ describe('groupBins', () => {
     expect(groups[0].dividerPositions).toBeUndefined();
   });
 
+  it('splits same-footprint bins by holder and merges identical holders', () => {
+    const groups = groupBins(
+      [
+        bin({ id: 'a', width: 84 }),
+        bin({ id: 'b', x: 84, width: 84, holder: 'aa' }),
+        bin({ id: 'c', x: 168, width: 84, holder: 'aa' }),
+        bin({ id: 'd', x: 252, width: 84, holder: 'sd' }),
+      ],
+      index
+    );
+    expect(groups.map((group) => [group.key, group.bins.map((item) => item.id)])).toEqual([
+      ['bin:42:84x42x3', ['a']],
+      ['bin:42:84x42x3:holder-aa', ['b', 'c']],
+      ['bin:42:84x42x3:holder-sd', ['d']],
+    ]);
+    expect(groups[1].holder).toBe('aa');
+    expect(groups[0].holder).toBeUndefined();
+  });
+
+  it('ignores custom divider positions on holder bins when grouping', () => {
+    const groups = groupBins(
+      [
+        bin({ id: 'a', width: 84, holder: 'aa', dividerPositions: [0.25] }),
+        bin({ id: 'b', x: 84, width: 84, holder: 'aa' }),
+      ],
+      index,
+      undefined,
+      1
+    );
+    expect(groups).toHaveLength(1);
+    expect(groups[0].key).toBe('bin:42:84x42x3:holder-aa');
+    expect(groups[0].bins.map((item) => item.id)).toEqual(['a', 'b']);
+    expect(groups[0].dividerPositions).toBeUndefined();
+    expect(groups[0].holder).toBe('aa');
+  });
+
   it('keeps default bins in one group when the count is zero', () => {
     const groups = groupBins(
       [
@@ -248,6 +285,23 @@ describe('sanitizeBins', () => {
     expect(sanitizeBins('nope')).toEqual([]);
   });
 
+  it('carries known holders and drops unknown ones', () => {
+    const bins = sanitizeBins([
+      bin({ id: 'a', holder: 'aa' }),
+      bin({ id: 'b', holder: 'cr2032' }),
+      bin({ id: 'c', holder: 'batteries' as Bin['holder'] }),
+      bin({ id: 'd', holder: 42 as unknown as Bin['holder'] }),
+      bin({ id: 'e' }),
+    ]);
+    expect(bins.map((item) => [item.id, item.holder])).toEqual([
+      ['a', 'aa'],
+      ['b', 'cr2032'],
+      ['c', undefined],
+      ['d', undefined],
+      ['e', undefined],
+    ]);
+  });
+
   it('carries valid divider positions and drops invalid ones', () => {
     const bins = sanitizeBins([
       bin({ id: 'a', dividerPositions: [0.25, 0.75] }),
@@ -263,6 +317,37 @@ describe('sanitizeBins', () => {
       ['d', undefined],
       ['e', undefined],
     ]);
+  });
+});
+
+describe('holderLayout', () => {
+  it('centers the pocket grid and keeps walls inside the bin interior', () => {
+    const layout = holderLayout(2, 1, 42, 'aa');
+    expect(layout.fits).toBe(true);
+    const verticals = layout.walls.filter(
+      (wall) => Math.abs(wall.x1 - wall.x0 - 1.2) < 1e-9 && wall.y1 - wall.y0 > 1.2
+    );
+    expect(verticals).toHaveLength(3);
+    expect(verticals[0].x0).toBeCloseTo(0.95 + (81.6 - (4 * 16 + 3 * 1.2)) / 2 + 16, 6);
+    for (const wall of layout.walls) {
+      expect(wall.x0).toBeGreaterThanOrEqual(0.95);
+      expect(wall.x1).toBeLessThanOrEqual(83.5 - 0.95 + 1e-9);
+      expect(wall.y0).toBeGreaterThanOrEqual(0.95);
+      expect(wall.y1).toBeLessThanOrEqual(41.5 - 0.95 + 1e-9);
+    }
+  });
+
+  it('needs the card length along the long side for slot holders', () => {
+    expect(holderLayout(2, 1, 42, 'cards').fits).toBe(false);
+    expect(holderLayout(3, 1, 42, 'cards').fits).toBe(true);
+    expect(holderLayout(1, 3, 42, 'cards').fits).toBe(true);
+  });
+
+  it('fits a single pocket with no interior walls', () => {
+    const layout = holderLayout(1, 1, 42, '21700');
+    expect(layout.fits).toBe(true);
+    expect(layout.pocketsX).toBe(1);
+    expect(layout.walls).toEqual([]);
   });
 });
 

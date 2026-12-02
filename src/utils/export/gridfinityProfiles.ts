@@ -1,6 +1,7 @@
 import { unitMath } from "@/services/unitMath";
 import {
   BIN_HEIGHT_UNIT_MM,
+  BIN_WALL_MM,
   STACKING_LIP_FILLET_RADIUS,
   VASE_MODE_WALL_MM,
 } from "@/utils/bins";
@@ -81,7 +82,7 @@ export const FOOT_PROFILE: readonly ProfilePoint[] = [
 ];
 export const BIN_GAP = 0.25;
 export const BIN_TOP_RADIUS = 3.75;
-export const BIN_WALL = 0.95;
+export const BIN_WALL = BIN_WALL_MM;
 
 const FOOT_TOP = FOOT_PROFILE[FOOT_PROFILE.length - 1].z;
 const FILLET_STEPS = 6;

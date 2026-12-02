@@ -7,6 +7,7 @@ import {
   testFitParts,
 } from './printParts';
 import type { PrintPartSummary } from './printParts';
+import { partVolumeMm3 } from './partVolumes';
 import type { Bin, DrawerSize, PrinterSize } from '@/types';
 
 const A1: PrinterSize = { x: 256, y: 256, z: 256 };
@@ -542,5 +543,67 @@ describe('mergeTestFitParts', () => {
   it('returns the layout parts unchanged when there are no test parts', () => {
     const parts = [layoutSpacer(2)];
     expect(mergeTestFitParts(parts, [])).toEqual(parts);
+  });
+});
+
+describe('collectPrintParts holders', () => {
+  it('splits holder bins into their own part with holder stem, label, and geometry', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a' }), bin({ id: 'b', x: 84, holder: 'aa' })],
+      numDrawers: 1,
+      printerSize: A1,
+      dividerCount: 1,
+    });
+    const bins = parts.filter((part) => part.kind === 'bin');
+    expect(bins).toHaveLength(2);
+    const holder = bins.find((part) => part.binGeometry?.holder === 'aa');
+    const plain = bins.find((part) => part.binGeometry?.holder === undefined);
+    expect(holder?.stem).toBe('bin-2x1-6u-aa-holder');
+    expect(holder?.label).toContain('AA holder');
+    expect(holder?.binGeometry?.dividerCount).toBeUndefined();
+    expect(plain?.binGeometry?.dividerCount).toBe(1);
+    expect(partVolumeMm3(holder as PrintPartSummary)).toBeGreaterThan(
+      partVolumeMm3({ ...(holder as PrintPartSummary), binGeometry: { ...(holder as PrintPartSummary).binGeometry, holder: undefined } })
+    );
+  });
+
+  it('merges holder bins with legacy divider positions into one part with a unique stem', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({ id: 'a', holder: 'aa', dividerPositions: [0.25] }),
+        bin({ id: 'b', x: 84, holder: 'aa' }),
+      ],
+      numDrawers: 1,
+      printerSize: A1,
+      dividerCount: 1,
+    });
+    const bins = parts.filter((part) => part.kind === 'bin');
+    expect(bins).toHaveLength(1);
+    expect(bins[0].stem).toBe('bin-2x1-6u-aa-holder');
+    expect(bins[0].count).toBe(2);
+    expect(bins[0].binGeometry?.dividerPositions).toBeUndefined();
+    const stems = parts.map((part) => part.stem);
+    expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  it('adds no holder volume in vase mode', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'b', holder: 'aa' })],
+      numDrawers: 1,
+      printerSize: A1,
+      vaseMode: true,
+    });
+    const holder = parts.find((part) => part.binGeometry?.holder === 'aa') as PrintPartSummary;
+    const plainVase = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a' })],
+      numDrawers: 1,
+      printerSize: A1,
+      vaseMode: true,
+    }).parts.find((part) => part.kind === 'bin') as PrintPartSummary;
+    expect(partVolumeMm3(holder)).toBeCloseTo(partVolumeMm3(plainVase), 6);
   });
 });

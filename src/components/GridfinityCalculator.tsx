@@ -386,6 +386,7 @@ const GridfinityCalculator: React.FC = () => {
                   onBinsChange={settings.setBins}
                   printerSize={printerSize}
                   dividerCount={settings.dividerCount}
+                  vaseMode={settings.vaseMode}
                 />
               </div>
             </Card>

@@ -30,6 +30,19 @@ export interface LayoutItem {
   extendBottomMm?: number;
 }
 
+export type HolderKind =
+  | 'aa'
+  | 'aaa'
+  | '18650'
+  | '21700'
+  | 'bits'
+  | 'pens'
+  | 'sd'
+  | 'microsd'
+  | 'cards'
+  | 'cr2032'
+  | 'usb';
+
 export interface Bin {
   id: string;
   x: number;
@@ -39,6 +52,7 @@ export interface Bin {
   height: number;
   label: string;
   dividerPositions?: number[];
+  holder?: HolderKind;
 }
 
 export interface Obstacle {

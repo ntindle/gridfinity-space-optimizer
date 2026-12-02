@@ -97,3 +97,31 @@ describe('BinDetails divider positions', () => {
     expect(props.onChange).toHaveBeenCalledWith({ ...tallBin, dividerPositions: [0.45] });
   });
 });
+
+describe('BinDetails holder', () => {
+  it('sets and clears the holder from the select', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails();
+    await user.selectOptions(screen.getByLabelText('Holder'), 'aa');
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, holder: 'aa' });
+    await user.selectOptions(screen.getByLabelText('Holder'), '');
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, holder: undefined });
+  });
+
+  it('shows the pocket count for a fitting holder and hides divider positions', () => {
+    renderDetails({ dividerCount: 1, bin: { ...bin, holder: 'aa' } });
+    expect(screen.getByText(/4 × 2 pockets print inside this bin/)).toBeInTheDocument();
+    expect(screen.queryByText('Divider positions')).toBeNull();
+  });
+
+  it('warns when the holder needs a larger bin', () => {
+    renderDetails({ bin: { ...bin, width: 21, depth: 21, holder: '21700' } });
+    expect(screen.getByText(/needs a larger bin/)).toBeInTheDocument();
+  });
+
+  it('disables the holder select in vase mode with the reason', () => {
+    renderDetails({ vaseMode: true, bin: { ...bin, holder: 'aa' } });
+    expect(screen.getByLabelText('Holder')).toBeDisabled();
+    expect(screen.getByText(/Not used with vase-mode bins/)).toBeInTheDocument();
+  });
+});

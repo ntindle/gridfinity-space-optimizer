@@ -259,6 +259,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       (customDividerPositions
         ? `- Dividers: every bin has ${request.dividerCount === 1 ? "one divider" : `${request.dividerCount} dividers`} down its long side, from the bin floor up to the top of the bin units, below the stacking lip so bins still stack; bins with custom positions print with the dividers at the positions set in the piece details panel.`
         : `- Dividers: every bin has ${request.dividerCount === 1 ? "one divider down the middle" : `${request.dividerCount} evenly spaced dividers`} of its long side, from the bin floor up to the top of the bin units, below the stacking lip so bins still stack.`),
+    bins.some((part) => part.binGeometry?.holder !== undefined) &&
+      "- Specialty holders: bins marked with a holder print with 1.2 mm interior walls forming pockets (AA, AAA, 18650, 21700, ¼ in bits, pens) or slots (SD, microSD, cards, CR2032, USB) from the bin floor up to the top of the bin units, below the stacking lip so bins still stack; a holder replaces dividers in that bin and is not printed in vase mode. Pick a bin height at least the item length so items sit below the lip, and note a holder wall can sit over a corner screw hole, so leave screw holes off for holder bins you plan to screw down.",
     lids.length > 0 &&
       "- Lids: every bin gets a flat 3 mm cover lid with a locating lip that nests inside the bin mouth so the lid stays put; print the lid lip-up and flip it onto the bin; lids have no hinge or handle.",
     bins.some((part) => part.label.includes("half-grid")) &&
@@ -316,7 +318,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
           "Laser-cut bins",
           `laser/laser-cut-bins.dxf and laser/laser-cut-bins.svg hold flat finger-jointed panels (a floor plus four walls per distinct bin size) at true millimetre scale for ${trim(laserThickness)} mm sheet; cut the CUT layer in the DXF, and cut each panel the number of times its label says (quantities include every drawer).`,
           "Assembly: fit the floor tabs into the bottom of the four walls first, then finger the long and short walls together at the corners and glue the joints.",
-          "Laser bins are plain bins: they have no stacking lip and no baseplate foot, so they do not stack or lock into baseplates, and printed-bin options (dividers, lids, magnet or screw holes, scoop, label tabs, vase mode) do not apply to them.",
+          "Laser bins are plain bins: they have no stacking lip and no baseplate foot, so they do not stack or lock into baseplates, and printed-bin options (dividers, holders, lids, magnet or screw holes, scoop, label tabs, vase mode) do not apply to them.",
           "Test-cut one bin first and adjust for your laser's kerf before cutting the whole set.",
         ]
       : []),

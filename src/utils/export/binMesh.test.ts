@@ -4,7 +4,8 @@ import {
   labelTabWidthMm,
 } from './binMesh';
 import { binWallProfile, BIN_BASE_HEIGHT, scoopTopZMm } from './gridfinityProfiles';
-import { binVolumeMm3, dividerVolumeMm3, labelTabVolumeMm3, magnetPocketVolumeMm3, scoopVolumeMm3, screwHoleVolumeMm3, vaseVolumeMm3 } from '@/utils/partVolumes';
+import { binVolumeMm3, dividerVolumeMm3, holderVolumeMm3, labelTabVolumeMm3, magnetPocketVolumeMm3, scoopVolumeMm3, screwHoleVolumeMm3, vaseVolumeMm3 } from '@/utils/partVolumes';
+import { holderLayout } from '@/utils/bins';
 import { meshBounds, meshVolume, type Mesh } from './mesh';
 import { binTotalHeight, MAGNET_HOLE_DEPTH_MM, MAGNET_HOLE_DIAMETER_MM, SCREW_HOLE_DIAMETER_MM, magnetHoleCount, screwHoleCount } from '@/utils/bins';
 import { HOLE_SEGMENTS } from './shapes';
@@ -608,6 +609,60 @@ describe('binMesh', () => {
       vaseVolumeMm3(2, 1, 42, 6) -
       magnetHoleCount(2, 1) * magnetPocketVolumeMm3() -
       screwHoleCount(2, 1) * screwHoleVolumeMm3(BIN_BASE_HEIGHT - MAGNET_HOLE_DEPTH_MM);
+    expect(Math.abs(volume - expected) / expected).toBeLessThan(1e-6);
+  });
+
+  it.each([
+    [2, 1, 42, 6, 'aa' as const],
+    [3, 1, 42, 6, 'cards' as const],
+    [1, 2, 42, 6, 'pens' as const],
+    [2, 2, 21, 4, 'bits' as const],
+  ])('builds a closed, outward-facing %i × %i holder bin on %i mm cells, %iu tall', (columns, rows, cellSize, height, holder) => {
+    const mesh = binMesh({ columns, rows, cellSize, height, holder });
+    expect(edgeProblems(mesh)).toEqual([]);
+    expect(meshVolume(mesh)).toBeGreaterThan(meshVolume(binMesh({ columns, rows, cellSize, height })));
+  });
+
+  it('fits exactly 4 × 2 AA pockets in a 2 × 1 bin and adds the analytic wall volume', () => {
+    const layout = holderLayout(2, 1, 42, 'aa');
+    expect(layout.fits).toBe(true);
+    expect(layout.pocketsX).toBe(4);
+    expect(layout.pocketsY).toBe(2);
+    expect(layout.walls).toHaveLength(7);
+    const wallArea = 3 * 1.2 * 39.6 + 1.2 * (81.6 - 3 * 1.2);
+    expect(holderVolumeMm3(2, 1, 42, 6, 'aa')).toBeCloseTo(wallArea * (42 - 7), 6);
+    const volume = meshVolume(binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, holder: 'aa' }));
+    const expected = binVolumeMm3(2, 1, 42, 6) + wallArea * (42 - 7);
+    expect(Math.abs(volume - expected) / expected).toBeLessThan(1e-6);
+  });
+
+  it('fits 13 card slots in a 3 × 1 bin and adds the analytic wall volume', () => {
+    const layout = holderLayout(3, 1, 42, 'cards');
+    expect(layout.fits).toBe(true);
+    expect(layout.slots).toBe(13);
+    expect(layout.walls).toHaveLength(12);
+    const volume = meshVolume(binMesh({ columns: 3, rows: 1, cellSize: 42, height: 6, holder: 'cards' }));
+    const expected = binVolumeMm3(3, 1, 42, 6) + 12 * 1.2 * 123.6 * (42 - 7);
+    expect(Math.abs(volume - expected) / expected).toBeLessThan(1e-6);
+  });
+
+  it('prints a plain bin when no pocket fits the footprint', () => {
+    expect(holderLayout(1, 1, 21, '21700').fits).toBe(false);
+    const holder = binMesh({ columns: 1, rows: 1, cellSize: 21, height: 3, holder: '21700' });
+    const plain = binMesh({ columns: 1, rows: 1, cellSize: 21, height: 3 });
+    expect(holder.triangles.length).toBe(plain.triangles.length);
+    expect(meshVolume(holder)).toBeCloseTo(meshVolume(plain), 6);
+  });
+
+  it('prints no holder walls in vase mode', () => {
+    const holder = binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, holder: 'aa', vaseMode: true });
+    const plain = binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, vaseMode: true });
+    expect(holder.triangles.length).toBe(plain.triangles.length);
+  });
+
+  it('replaces dividers with holder walls', () => {
+    const volume = meshVolume(binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, holder: 'aa', dividerCount: 2 }));
+    const expected = binVolumeMm3(2, 1, 42, 6) + holderVolumeMm3(2, 1, 42, 6, 'aa');
     expect(Math.abs(volume - expected) / expected).toBeLessThan(1e-6);
   });
 });

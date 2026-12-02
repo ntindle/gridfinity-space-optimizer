@@ -13,7 +13,10 @@ import {
   SCOOP_SPAN_END_FRACTION,
   SCOOP_SPAN_START_FRACTION,
   STACKING_LIP_HEIGHT_MM,
+  holderLayout,
+  type HolderWall,
 } from "@/utils/bins";
+import type { HolderKind } from "@/types";
 import { unitMath } from "@/services/unitMath";
 import { createMeshBuilder, type Mesh, type Vec3 } from "./mesh";
 import {
@@ -52,6 +55,7 @@ export interface BinShape {
   screwHoles?: boolean;
   scoop?: boolean;
   vaseMode?: boolean;
+  holder?: HolderKind;
 }
 
 export const labelTabWidthMm = (columns: number, cellSize: number): number => {
@@ -111,6 +115,22 @@ const dividerBox = (
   builder.quad(point(x1, y0, z0), point(x1, y1, z0), point(x1, y1, z1), point(x1, y0, z1), [1, 0, 0]);
   builder.quad(point(x0, y0, z0), point(x1, y0, z0), point(x1, y0, z1), point(x0, y0, z1), [0, -1, 0]);
   builder.quad(point(x0, y1, z0), point(x1, y1, z0), point(x1, y1, z1), point(x0, y1, z1), [0, 1, 0]);
+};
+
+const holderWallBox = (
+  builder: ReturnType<typeof createMeshBuilder>,
+  wall: HolderWall,
+  height: number
+): void => {
+  const z0 = BIN_BASE_HEIGHT;
+  const z1 = height * BIN_HEIGHT_UNIT_MM;
+  const point = (x: number, y: number, z: number): Vec3 => [x, y, z];
+  builder.quad(point(wall.x0, wall.y0, z0), point(wall.x1, wall.y0, z0), point(wall.x1, wall.y1, z0), point(wall.x0, wall.y1, z0), DOWN);
+  builder.quad(point(wall.x0, wall.y0, z1), point(wall.x1, wall.y0, z1), point(wall.x1, wall.y1, z1), point(wall.x0, wall.y1, z1), UP);
+  builder.quad(point(wall.x0, wall.y0, z0), point(wall.x0, wall.y1, z0), point(wall.x0, wall.y1, z1), point(wall.x0, wall.y0, z1), [-1, 0, 0]);
+  builder.quad(point(wall.x1, wall.y0, z0), point(wall.x1, wall.y1, z0), point(wall.x1, wall.y1, z1), point(wall.x1, wall.y0, z1), [1, 0, 0]);
+  builder.quad(point(wall.x0, wall.y0, z0), point(wall.x1, wall.y0, z0), point(wall.x1, wall.y0, z1), point(wall.x0, wall.y0, z1), [0, -1, 0]);
+  builder.quad(point(wall.x0, wall.y1, z0), point(wall.x1, wall.y1, z0), point(wall.x1, wall.y1, z1), point(wall.x0, wall.y1, z1), [0, 1, 0]);
 };
 
 type MeshBuilder = ReturnType<typeof createMeshBuilder>;
@@ -531,7 +551,7 @@ const outwardFacing = (center: Point, a: Point, b: Point, lower: ProfilePoint, u
   ];
 };
 
-export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCount, dividerPositions, magnetHoles, screwHoles, scoop, vaseMode }: BinShape): Mesh => {
+export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCount, dividerPositions, magnetHoles, screwHoles, scoop, vaseMode, holder }: BinShape): Mesh => {
   if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns < 1 || rows < 1) {
     throw new Error("A bin needs a whole number of cells");
   }
@@ -832,7 +852,12 @@ export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCoun
   }
 
   if (labelTab) labelTabBox(builder, columns, cellSize, height);
-  if (dividerCount) {
+  if (holder && vaseMode !== true) {
+    for (const wall of holderLayout(columns, rows, cellSize, holder).walls) {
+      holderWallBox(builder, wall, height);
+    }
+  }
+  if (dividerCount && !holder) {
     const alongX = columns >= rows;
     const span = (alongX ? depth : width) - 2 * BIN_GAP;
     const positions =

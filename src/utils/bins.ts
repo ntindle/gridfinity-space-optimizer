@@ -1,6 +1,6 @@
 import { unitMath } from "@/services/unitMath";
 import { FULL_GRID_SIZE, HALF_GRID_SIZE } from "@/utils/gridfinityUtils";
-import type { Bin, GridCell, LayoutItem } from "@/types";
+import type { Bin, GridCell, HolderKind, LayoutItem } from "@/types";
 
 export const BIN_HEIGHT_UNIT_MM = 7;
 export const LABEL_TAB_THICKNESS_MM = 1.2;
@@ -19,6 +19,155 @@ export const SCREW_HOLE_DIAMETER_MM = 3.2;
 export const SCOOP_SPAN_START_FRACTION = 0.25;
 export const SCOOP_SPAN_END_FRACTION = 0.75;
 export const VASE_MODE_WALL_MM = 0.45;
+export const BIN_WALL_MM = 0.95;
+export const HOLDER_WALL_MM = 1.2;
+
+export interface HolderPreset {
+  kind: HolderKind;
+  label: string;
+  stem: string;
+  pocketMm?: number;
+  slotMm?: number;
+  minLengthMm?: number;
+}
+
+export const HOLDER_PRESETS: HolderPreset[] = [
+  { kind: "aa", label: "AA holder", stem: "aa-holder", pocketMm: 16 },
+  { kind: "aaa", label: "AAA holder", stem: "aaa-holder", pocketMm: 12 },
+  { kind: "18650", label: "18650 holder", stem: "18650-holder", pocketMm: 20 },
+  { kind: "21700", label: "21700 holder", stem: "21700-holder", pocketMm: 23 },
+  { kind: "bits", label: "¼ in bit holder", stem: "bits-holder", pocketMm: 8 },
+  { kind: "pens", label: "Pen holder", stem: "pens-holder", pocketMm: 13.5 },
+  { kind: "sd", label: "SD holder", stem: "sd-holder", slotMm: 3.1, minLengthMm: 32 },
+  { kind: "microsd", label: "microSD holder", stem: "microsd-holder", slotMm: 2, minLengthMm: 15 },
+  { kind: "cards", label: "Card holder", stem: "cards-holder", slotMm: 1.8, minLengthMm: 87 },
+  { kind: "cr2032", label: "CR2032 holder", stem: "cr2032-holder", slotMm: 4.2, minLengthMm: 20 },
+  { kind: "usb", label: "USB holder", stem: "usb-holder", slotMm: 10, minLengthMm: 25 },
+];
+
+export const HOLDER_KINDS: HolderKind[] = HOLDER_PRESETS.map((preset) => preset.kind);
+
+export const holderPreset = (kind: HolderKind): HolderPreset =>
+  HOLDER_PRESETS.find((preset) => preset.kind === kind) ?? HOLDER_PRESETS[0];
+
+export const sanitizeHolder = (value: unknown): HolderKind | undefined =>
+  typeof value === "string" && HOLDER_KINDS.includes(value as HolderKind)
+    ? (value as HolderKind)
+    : undefined;
+
+export interface HolderWall {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+export interface HolderLayout {
+  fits: boolean;
+  pocketsX: number;
+  pocketsY: number;
+  slots: number;
+  walls: HolderWall[];
+}
+
+const holderInnerSpan = (cells: number, cellSize: number): number =>
+  unitMath.subtract(
+    unitMath.subtract(unitMath.multiply(cells, cellSize), BIN_CLEARANCE_MM),
+    unitMath.multiply(2, BIN_WALL_MM)
+  );
+
+const holderCount = (innerSpan: number, openingMm: number): number =>
+  unitMath.max(
+    0,
+    unitMath.floor(
+      unitMath.divide(
+        unitMath.add(innerSpan, HOLDER_WALL_MM),
+        unitMath.add(openingMm, HOLDER_WALL_MM)
+      )
+    )
+  );
+
+const holderWallStarts = (innerSpan: number, openingMm: number, count: number): number[] => {
+  const extent = unitMath.subtract(
+    unitMath.add(
+      unitMath.multiply(count, openingMm),
+      unitMath.multiply(count, HOLDER_WALL_MM)
+    ),
+    HOLDER_WALL_MM
+  );
+  const start = unitMath.add(
+    BIN_WALL_MM,
+    unitMath.divide(unitMath.subtract(innerSpan, extent), 2)
+  );
+  return Array.from({ length: unitMath.max(0, unitMath.subtract(count, 1)) }, (_, index) =>
+    unitMath.add(
+      start,
+      unitMath.add(
+        unitMath.multiply(unitMath.add(index, 1), openingMm),
+        unitMath.multiply(index, HOLDER_WALL_MM)
+      )
+    )
+  );
+};
+
+export const holderLayout = (
+  columns: number,
+  rows: number,
+  cellSize: number,
+  holder: HolderKind
+): HolderLayout => {
+  const preset = holderPreset(holder);
+  const innerX = holderInnerSpan(columns, cellSize);
+  const innerY = holderInnerSpan(rows, cellSize);
+  const outerX = unitMath.subtract(unitMath.multiply(columns, cellSize), BIN_CLEARANCE_MM);
+  const outerY = unitMath.subtract(unitMath.multiply(rows, cellSize), BIN_CLEARANCE_MM);
+  const farX = unitMath.subtract(outerX, BIN_WALL_MM);
+  const farY = unitMath.subtract(outerY, BIN_WALL_MM);
+  if (preset.pocketMm !== undefined) {
+    const pocketsX = holderCount(innerX, preset.pocketMm);
+    const pocketsY = holderCount(innerY, preset.pocketMm);
+    const fits = pocketsX >= 1 && pocketsY >= 1;
+    if (!fits) return { fits, pocketsX, pocketsY, slots: 0, walls: [] };
+    const verticals = holderWallStarts(innerX, preset.pocketMm, pocketsX);
+    const horizontals = holderWallStarts(innerY, preset.pocketMm, pocketsY);
+    const walls: HolderWall[] = verticals.map((x0) => ({
+      x0,
+      x1: unitMath.add(x0, HOLDER_WALL_MM),
+      y0: BIN_WALL_MM,
+      y1: farY,
+    }));
+    const segmentEdges = [
+      BIN_WALL_MM,
+      ...verticals.flatMap((x0) => [x0, unitMath.add(x0, HOLDER_WALL_MM)]),
+      farX,
+    ];
+    for (const y0 of horizontals) {
+      for (let index = 0; index < segmentEdges.length; index += 2) {
+        walls.push({
+          x0: segmentEdges[index],
+          x1: segmentEdges[index + 1],
+          y0,
+          y1: unitMath.add(y0, HOLDER_WALL_MM),
+        });
+      }
+    }
+    return { fits, pocketsX, pocketsY, slots: 0, walls };
+  }
+  const slotMm = preset.slotMm ?? 0;
+  const alongX = columns >= rows;
+  const innerLong = alongX ? innerX : innerY;
+  const innerShort = alongX ? innerY : innerX;
+  const slots = holderCount(innerShort, slotMm);
+  const fits = slots >= 1 && innerLong >= (preset.minLengthMm ?? 0);
+  if (!fits) return { fits, pocketsX: 0, pocketsY: 0, slots, walls: [] };
+  const starts = holderWallStarts(innerShort, slotMm, slots);
+  const walls: HolderWall[] = starts.map((start) =>
+    alongX
+      ? { x0: BIN_WALL_MM, x1: farX, y0: start, y1: unitMath.add(start, HOLDER_WALL_MM) }
+      : { x0: start, x1: unitMath.add(start, HOLDER_WALL_MM), y0: BIN_WALL_MM, y1: farY }
+  );
+  return { fits, pocketsX: 0, pocketsY: 0, slots, walls };
+};
 
 export const cornerHoleCount = (columns: number, rows: number): number =>
   unitMath.multiply(columns > 1 ? 2 : 1, rows > 1 ? 2 : 1);
@@ -142,6 +291,7 @@ export interface BinGroup {
   cellSize: number;
   bins: Bin[];
   dividerPositions?: number[];
+  holder?: HolderKind;
 }
 
 const cellKey = (x: number, y: number): string => `${x},${y}`;
@@ -460,7 +610,8 @@ export const groupBins = (
     const cellSize = binTileSize(index, bin) ?? FULL_GRID_SIZE;
     const width = unitMath.max(bin.width, bin.depth);
     const depth = unitMath.min(bin.width, bin.depth);
-    const custom = isCustomDividerPositions(bin, dividerCount);
+    const holder = sanitizeHolder(bin.holder);
+    const custom = !holder && isCustomDividerPositions(bin, dividerCount);
     const positions = custom ? effectiveDividerPositions(bin, dividerCount) : undefined;
     const key = `bin:${cellSize}:${width}x${depth}x${bin.height}${
       positions
@@ -468,7 +619,7 @@ export const groupBins = (
             .map((position) => unitMath.round(unitMath.multiply(position, 100), 0))
             .join("-")}`
         : ""
-    }`;
+    }${holder ? `:holder-${holder}` : ""}`;
     const group = groups.get(key);
     if (group) {
       group.bins.push(bin);
@@ -481,6 +632,7 @@ export const groupBins = (
         cellSize,
         bins: [bin],
         ...(positions ? { dividerPositions: positions } : {}),
+        ...(holder ? { holder } : {}),
       });
     }
   }
@@ -535,6 +687,7 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       )
         ? { dividerPositions: [...(raw.dividerPositions as number[])] }
         : {}),
+      ...(sanitizeHolder(raw.holder) ? { holder: sanitizeHolder(raw.holder) } : {}),
     });
   }
   return bins;

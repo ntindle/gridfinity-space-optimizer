@@ -388,6 +388,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 
 Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
 
+## 2026-12-02, PR #199 (specialty holders, F24)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 86.0% (43 ✅ + 0 🟡 / 50) | 84.0% |
+| Lighthouse perf | 77 / 72 | 76 / 73 |
+| TTI | 3645 / 3757 ms | 3592 / 3691 ms |
+| Input-to-preview (median) | 34.3 / 36.1 ms | 38.1 / 40.7 ms |
+| Layout task | 4 steps, 529 / 535 ms | 4 steps, 516 / 494 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 79 / 79 ms | 1 click, 80 / 75 ms |
+
+Verdict: no credible regression past noise. Load metrics are close (Lighthouse within 1 point in both pairs and flipping sign; TTI gaps of 53 and 66 ms sit inside the branch's 112 ms pair-to-pair swing). Interaction metrics are mixed but small (input-to-preview favors the branch in both pairs; layout favors trunk by 13 and 41 ms; share within 4 ms). Parity +2.0pp (F24 ❌→✅); each placed bin can carry a specialty holder preset — pocket grids for AA, AAA, 18650, 21700, ¼ in bits, and pens, plus SD, microSD, card, CR2032, and USB slots — printed as 1.2 mm interior walls that replace dividers for that bin and are disabled under vase mode; the holder is stored on the bin, carried by snapshots and layout files, and excluded from share links. Bundle delta: index chunk 305,644 → 310,046 B (+1.44%); export chunk 50,335 → 51,502 B (+2.32%).
+
 ## 2026-11-30, PR #197 (drawer corner cutouts, F8)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
