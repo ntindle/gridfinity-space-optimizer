@@ -73,6 +73,47 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(on.parts).toBe(off.parts);
   });
 
+  it('adds foam insert files and a README foam section only when the foam sheet is on', () => {
+    const bins = [
+      bin({ id: 'a', label: 'Screws' }),
+      bin({ id: 'b', x: 84, width: 21, depth: 21, label: 'Bits' }),
+    ];
+    const off = createPrintFiles(request({ bins }));
+    const offNames = Object.keys(files(off));
+    expect(offNames).not.toContain('foam/foam-insert.dxf');
+    expect(offNames).not.toContain('foam/foam-insert.svg');
+    expect(strFromU8(files(off)['README.txt'])).not.toContain('Foam insert sheet');
+
+    const on = createPrintFiles(
+      request({
+        bins,
+        foamSheet: true,
+        foamThickness: 30,
+        obstacles: [{ id: 'o', x: 126, y: 42, width: 42, depth: 42 }],
+        cornerCutouts: [{ corner: 'top-right', width: 42, depth: 42 }],
+      })
+    );
+    const onFiles = files(on);
+    expect(Object.keys(onFiles)).toContain('foam/foam-insert.dxf');
+    expect(Object.keys(onFiles)).toContain('foam/foam-insert.svg');
+    const dxf = strFromU8(onFiles['foam/foam-insert.dxf']);
+    expect(dxf).toContain('POCKET');
+    expect(dxf).toContain('KEEPOUT');
+    expect(dxf).toContain('Screws');
+    expect(dxf).toContain('30 mm foam');
+    const svg = strFromU8(onFiles['foam/foam-insert.svg']);
+    expect(svg).toContain('>Bits</text>');
+    expect(svg).toContain('<rect x="86" y="2" width="17" height="17"');
+    const readme = strFromU8(onFiles['README.txt']);
+    expect(readme).toContain('Foam insert sheet');
+    expect(readme).toContain('foam/foam-insert.dxf');
+    expect(readme).toContain('30 mm foam');
+    expect(readme).toContain('glue layers');
+    expect(on.parts).toBe(off.parts);
+    expect(on.plates).toBe(off.plates);
+    expect(on.prints).toBe(off.prints);
+  });
+
   it('bundles an STL per part, 3MF plates, and a README for the example drawer', () => {
     const bundle = createPrintFiles(request({ drawerSize: exampleDrawer }));
     expect(bundle.filename).toBe('gridfinity-22.5x16.5in.zip');

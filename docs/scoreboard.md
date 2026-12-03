@@ -388,6 +388,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 
 Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
 
+## 2026-12-03, PR #200 (foam insert sheet, F13)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 87.0% (43 ✅ + 1 🟡 / 50) | 86.0% |
+| Lighthouse perf | 74 / 74 | 74 / 73 |
+| TTI | 3644 / 3680 ms | 3719 / 3685 ms |
+| Input-to-preview (median) | 34.8 / 44.7 ms | 33.6 / 36.2 ms |
+| Layout task | 4 steps, 515 / 523 ms | 4 steps, 514 / 512 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 78 / 77 ms | 1 click, 79 / 71 ms |
+
+Verdict: no credible regression past noise. Load metrics favor the branch or sit level (Lighthouse level in pair 1 and +1 in pair 2; TTI gaps of −75 and −5 ms both favor the branch). Interaction metrics are small and mixed (input-to-preview +1.2 and +8.5 ms sits inside the branch's own 9.9 ms pair-to-pair swing; layout within 11 ms; share flips sign). Parity +1.0pp (F13 ❌→🟡); a Foam insert sheet switch in Bin options adds `foam/foam-insert.dxf` and `.svg` to the Download files zip at true millimetre scale — drawer outline including corner cutouts, one closed pocket per placed bin inset 2 mm inside its footprint with the bin contents as a text label, obstacles as keep-outs — sized by a 10–50 mm foam-thickness stepper, with a README foam section on pocket depth and gluing layers; persisted as `gridfinity_foamSheet` and `gridfinity_foamThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/25, excluded from share links; the row stays partial with no foam-specific layout editor or per-pocket depth editing. Bundle delta: index chunk 310,050 → 315,814 B (+1.86%); export chunk 51,502 → 52,514 B (+1.97%).
+
 ## 2026-12-02, PR #199 (specialty holders, F24)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).

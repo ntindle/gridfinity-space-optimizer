@@ -68,6 +68,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
     spacerless: false,
     laserCut: false,
     laserThickness: 3,
+    foamSheet: false,
+    foamThickness: 25,
   estimateSettings: { material: "PLA", priceUsdPerKg: 20, flowMm3PerS: 8 },
 });
 
@@ -209,6 +211,8 @@ describe("events sent by each feature", () => {
         stackBins={false}
         laserCut={false}
         laserThickness={3}
+        foamSheet={false}
+        foamThickness={25}
       />
     );
     fireEvent.click(screen.getByRole("button", { name: /download files/i }));

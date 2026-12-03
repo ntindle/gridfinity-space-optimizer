@@ -63,6 +63,26 @@ describe('useGridfinitySettings scoop/vase mode', () => {
     expect(result.current.laserThickness).toBe(3);
   });
 
+  it('persists foam sheet settings and steps the thickness', () => {
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.foamSheet).toBe(false);
+    expect(result.current.foamThickness).toBe(25);
+    act(() => {
+      result.current.setFoamSheet(true);
+      result.current.setFoamThickness(99);
+    });
+    expect(result.current.foamSheet).toBe(true);
+    expect(result.current.foamThickness).toBe(50);
+    expect(mockStorage['gridfinity_foamSheet']).toBe('true');
+    expect(mockStorage['gridfinity_foamThickness']).toBe('50');
+  });
+
+  it('sanitizes a hostile persisted foam thickness on load', () => {
+    mockStorage['gridfinity_foamThickness'] = '"thick"';
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.foamThickness).toBe(25);
+  });
+
   it('turns scoop off when vase mode is switched on', () => {
     const { result } = renderHook(() => useGridfinitySettings());
     act(() => {

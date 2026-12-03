@@ -51,6 +51,7 @@ export type DownloadSummary = LayoutSummary & {
   connectors: boolean;
   stack_bins: boolean;
   laser_cut: boolean;
+  foam_sheet: boolean;
 };
 
 type NoProperties = Record<never, never>;
@@ -245,6 +246,7 @@ export const trackFilesDownloaded = (
     connectors: Boolean(request.connectors),
     stack_bins: Boolean(request.stackBins),
     laser_cut: Boolean(request.laserCut),
+    foam_sheet: Boolean(request.foamSheet),
   });
 };
 
@@ -288,6 +290,8 @@ export const withLayoutTracking = (settings: GridfinitySettings): GridfinitySett
     setSpacerless: trackedSetter(settings.setSpacerless, settings.spacerless, "bin_options"),
     setLaserCut: trackedSetter(settings.setLaserCut, settings.laserCut, "bin_options"),
     setLaserThickness: trackedSetter(settings.setLaserThickness, settings.laserThickness, "bin_options"),
+    setFoamSheet: trackedSetter(settings.setFoamSheet, settings.foamSheet, "bin_options"),
+    setFoamThickness: trackedSetter(settings.setFoamThickness, settings.foamThickness, "bin_options"),
   };
 };
 

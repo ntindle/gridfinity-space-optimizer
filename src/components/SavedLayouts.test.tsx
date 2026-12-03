@@ -38,6 +38,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
     spacerless: false,
     laserCut: false,
     laserThickness: 3,
+    foamSheet: false,
+    foamThickness: 25,
   estimateSettings: { material: "PLA", priceUsdPerKg: 20, flowMm3PerS: 8 },
 });
 

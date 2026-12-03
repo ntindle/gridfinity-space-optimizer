@@ -8,6 +8,7 @@ import {
   type EstimateSettings,
 } from "@/utils/partVolumes";
 import { sanitizeLaserThickness } from "@/utils/export/laserCut";
+import { sanitizeFoamThickness } from "@/utils/export/foamInsert";
 import type { Bin, CornerCutout, DrawerSize, Obstacle, PrinterSize } from "@/types";
 
 export const SAVED_LAYOUTS_KEY = "gridfinity_savedLayouts";
@@ -37,6 +38,8 @@ export interface SavedLayoutSnapshot {
   spacerless: boolean;
   laserCut: boolean;
   laserThickness: number;
+  foamSheet: boolean;
+  foamThickness: number;
   estimateSettings: EstimateSettings;
 }
 
@@ -175,6 +178,8 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
     spacerless: typeof value.spacerless === "boolean" ? value.spacerless : false,
     laserCut: typeof value.laserCut === "boolean" ? value.laserCut : false,
     laserThickness: sanitizeLaserThickness(value.laserThickness),
+    foamSheet: typeof value.foamSheet === "boolean" ? value.foamSheet : false,
+    foamThickness: sanitizeFoamThickness(value.foamThickness),
     estimateSettings: sanitizeEstimateSettings(value.estimateSettings),
   };
 };
