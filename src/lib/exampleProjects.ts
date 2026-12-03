@@ -41,6 +41,8 @@ const baseSnapshot = (drawerSize: SavedLayoutSnapshot["drawerSize"]): SavedLayou
     spacerless: false,
     laserCut: false,
     laserThickness: 3,
+    foamSheet: false,
+    foamThickness: 25,
   estimateSettings: DEFAULT_ESTIMATE_SETTINGS,
 });
 

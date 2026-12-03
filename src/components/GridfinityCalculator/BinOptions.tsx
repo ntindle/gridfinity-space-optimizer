@@ -6,6 +6,11 @@ import {
   LASER_THICKNESS_MAX_MM,
   LASER_THICKNESS_MIN_MM,
 } from "@/utils/export/laserCut";
+import {
+  FOAM_THICKNESS_MAX_MM,
+  FOAM_THICKNESS_MIN_MM,
+  FOAM_THICKNESS_STEP_MM,
+} from "@/utils/export/foamInsert";
 import { cn } from "@/lib/utils";
 
 interface BinOptionsProps {
@@ -38,6 +43,10 @@ interface BinOptionsProps {
   setLaserCut: (value: boolean) => void;
   laserThickness: number;
   setLaserThickness: (value: number) => void;
+  foamSheet: boolean;
+  setFoamSheet: (value: boolean) => void;
+  foamThickness: number;
+  setFoamThickness: (value: number) => void;
 }
 
 const BinOptions: React.FC<BinOptionsProps> = ({
@@ -70,6 +79,10 @@ const BinOptions: React.FC<BinOptionsProps> = ({
   setLaserCut,
   laserThickness,
   setLaserThickness,
+  foamSheet,
+  setFoamSheet,
+  foamThickness,
+  setFoamThickness,
 }) => {
   return (
     <div className="-my-1 divide-y divide-border/70">
@@ -236,6 +249,33 @@ const BinOptions: React.FC<BinOptionsProps> = ({
           onIncrease={() => setLaserThickness(laserThickness + 1)}
           decreaseLabel="Thinner material"
           increaseLabel="Thicker material"
+        />
+      </div>
+      <OptionRow
+        id="foam-insert-sheet"
+        title="Foam insert sheet"
+        description="The download gains a to-scale sheet to cut from foam: the drawer outline with a pocket for every bin, so bins sit snug in the foam instead of sliding around."
+        checked={foamSheet}
+        onCheckedChange={setFoamSheet}
+      />
+      <div className="relative flex items-start justify-between gap-4 py-2.5">
+        <div className="min-w-0">
+          <p className="text-sm font-medium">Foam thickness</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {foamSheet
+              ? "The foam sheet thickness the template is sized for. Glue layers together for pockets deeper than one sheet."
+              : "Turn on the foam insert sheet to set the foam thickness."}
+          </p>
+        </div>
+        <Stepper
+          label="Foam thickness"
+          value={`${foamThickness} mm`}
+          canDecrease={foamSheet && foamThickness > FOAM_THICKNESS_MIN_MM}
+          canIncrease={foamSheet && foamThickness < FOAM_THICKNESS_MAX_MM}
+          onDecrease={() => setFoamThickness(foamThickness - FOAM_THICKNESS_STEP_MM)}
+          onIncrease={() => setFoamThickness(foamThickness + FOAM_THICKNESS_STEP_MM)}
+          decreaseLabel="Thinner foam"
+          increaseLabel="Thicker foam"
         />
       </div>
     </div>

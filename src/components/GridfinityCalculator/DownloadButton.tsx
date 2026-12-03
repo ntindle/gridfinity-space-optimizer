@@ -30,6 +30,8 @@ interface DownloadButtonProps {
   stackBins: boolean;
   laserCut: boolean;
   laserThickness: number;
+  foamSheet: boolean;
+  foamThickness: number;
 }
 
 const DownloadButton: React.FC<DownloadButtonProps> = ({
@@ -54,6 +56,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
   stackBins,
   laserCut,
   laserThickness,
+  foamSheet,
+  foamThickness,
 }) => {
   const [busy, setBusy] = useState(false);
 
@@ -87,6 +91,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         stackBins,
         laserCut,
         laserThickness,
+        foamSheet,
+        foamThickness,
       };
       const bundle = createPrintFiles(request);
       saveFile(bundle.filename, bundle.data, "application/zip");
@@ -114,11 +120,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
       onClick={handleDownload}
       aria-busy={busy}
       data-tour="download"
-      title={
-        laserCut
-          ? "Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer and laser-cut bin panels"
-          : "Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer"
-      }
+      title={`Every bin, baseplate, and spacer as STL files and ready-to-slice 3MF plates, plus to-scale SVG and DXF plans of the drawer${laserCut ? " and laser-cut bin panels" : ""}${foamSheet ? " and a foam insert sheet template" : ""}`}
     >
       {busy ? (
         <LoaderCircle className="animate-spin motion-reduce:animate-none" />
@@ -127,9 +129,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
       )}
       Download files
       <span className="sr-only">
-        {laserCut
-          ? " (STL, 3MF, SVG/DXF plans, and laser-cut panels, zipped)"
-          : " (STL, 3MF, and SVG/DXF plans, zipped)"}
+        {` (STL, 3MF, SVG/DXF plans${laserCut ? ", laser-cut panels" : ""}${foamSheet ? ", and a foam insert sheet template" : ""}, zipped)`}
       </span>
     </Button>
   );

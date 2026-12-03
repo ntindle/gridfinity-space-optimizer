@@ -128,6 +128,7 @@ const GridfinityCalculator: React.FC = () => {
       settings.spacerless && "Spacerless",
       settings.connectors && "Connectors",
       settings.laserCut && "Laser-cut",
+      settings.foamSheet && "Foam sheet",
     ]
       .filter(Boolean)
       .join(" · ") || "Standard";
@@ -157,6 +158,8 @@ const GridfinityCalculator: React.FC = () => {
     settings.setSpacerless(snapshot.spacerless);
     settings.setLaserCut(snapshot.laserCut);
     settings.setLaserThickness(snapshot.laserThickness);
+    settings.setFoamSheet(snapshot.foamSheet);
+    settings.setFoamThickness(snapshot.foamThickness);
     settings.setEstimateSettings(snapshot.estimateSettings);
   };
 
@@ -185,6 +188,8 @@ const GridfinityCalculator: React.FC = () => {
     spacerless: settings.spacerless,
     laserCut: settings.laserCut,
     laserThickness: settings.laserThickness,
+    foamSheet: settings.foamSheet,
+    foamThickness: settings.foamThickness,
     estimateSettings: settings.estimateSettings,
   };
 
@@ -315,6 +320,10 @@ const GridfinityCalculator: React.FC = () => {
                 setLaserCut={settings.setLaserCut}
                 laserThickness={settings.laserThickness}
                 setLaserThickness={settings.setLaserThickness}
+                foamSheet={settings.foamSheet}
+                setFoamSheet={settings.setFoamSheet}
+                foamThickness={settings.foamThickness}
+                setFoamThickness={settings.setFoamThickness}
               />
             </CollapsibleCard>
 
@@ -369,6 +378,8 @@ const GridfinityCalculator: React.FC = () => {
                       stackBins={settings.stackBins}
                       laserCut={settings.laserCut}
                       laserThickness={settings.laserThickness}
+                      foamSheet={settings.foamSheet}
+                      foamThickness={settings.foamThickness}
                     />
                     <ShareLayoutButton />
                   </div>

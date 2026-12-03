@@ -13,6 +13,10 @@ import {
   LASER_THICKNESS_DEFAULT_MM,
   sanitizeLaserThickness,
 } from '@/utils/export/laserCut';
+import {
+  FOAM_THICKNESS_DEFAULT_MM,
+  sanitizeFoamThickness,
+} from '@/utils/export/foamInsert';
 import type { Bin, CornerCutout, DrawerSize, Obstacle, PrinterSize } from '@/types';
 
 export const TEST_FIT_STORAGE_KEY = 'gridfinity_testFit';
@@ -31,6 +35,8 @@ export const OBSTACLES_STORAGE_KEY = 'gridfinity_obstacles';
 export const CORNER_CUTOUTS_STORAGE_KEY = 'gridfinity_cornerCutouts';
 export const LASER_CUT_STORAGE_KEY = 'gridfinity_laserCut';
 export const LASER_THICKNESS_STORAGE_KEY = 'gridfinity_laserThickness';
+export const FOAM_SHEET_STORAGE_KEY = 'gridfinity_foamSheet';
+export const FOAM_THICKNESS_STORAGE_KEY = 'gridfinity_foamThickness';
 
 const estimateSettingsStorage = {
   deserialize: (value: string): EstimateSettings =>
@@ -119,6 +125,12 @@ export interface GridfinitySettings {
 
   laserThickness: number;
   setLaserThickness: (value: number) => void;
+
+  foamSheet: boolean;
+  setFoamSheet: (value: boolean) => void;
+
+  foamThickness: number;
+  setFoamThickness: (value: number) => void;
 
   estimateSettings: EstimateSettings;
   setEstimateSettings: (settings: EstimateSettings) => void;
@@ -219,6 +231,18 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
   const setLaserThickness = (value: number) => {
     setLaserThicknessState(sanitizeLaserThickness(value));
+  };
+
+  const [foamSheet, setFoamSheet] = usePersistedState<boolean>(FOAM_SHEET_STORAGE_KEY, false);
+
+  const [foamThickness, setFoamThicknessState] = usePersistedState<number>(
+    FOAM_THICKNESS_STORAGE_KEY,
+    FOAM_THICKNESS_DEFAULT_MM,
+    { deserialize: (value: string): number => sanitizeFoamThickness(JSON.parse(value)) }
+  );
+
+  const setFoamThickness = (value: number) => {
+    setFoamThicknessState(sanitizeFoamThickness(value));
   };
 
   const [estimateSettings, setEstimateSettings] = usePersistedState<EstimateSettings>(
@@ -333,6 +357,12 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
     laserThickness,
     setLaserThickness,
+
+    foamSheet,
+    setFoamSheet,
+
+    foamThickness,
+    setFoamThickness,
 
     estimateSettings,
     setEstimateSettings,

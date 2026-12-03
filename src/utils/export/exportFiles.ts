@@ -19,6 +19,11 @@ import {
   sanitizeLaserThickness,
   type LaserBinSpec,
 } from "./laserCut";
+import {
+  foamInsertDxf,
+  foamInsertSvg,
+  sanitizeFoamThickness,
+} from "./foamInsert";
 import { binMesh } from "./binMesh";
 import { lidMesh } from "./lidMesh";
 import { meshToStl } from "./stl";
@@ -49,6 +54,8 @@ export interface ExportRequest {
   connectors?: boolean;
   laserCut?: boolean;
   laserThickness?: number;
+  foamSheet?: boolean;
+  foamThickness?: number;
 }
 
 export interface ExportBundle {
@@ -278,6 +285,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     "- Print the bin labels from the Bin labels section of the page.",
   ].filter(Boolean);
 
+  const foamThickness = sanitizeFoamThickness(request.foamThickness);
+
   const laserThickness = sanitizeLaserThickness(request.laserThickness);
   const laserSpecs: LaserBinSpec[] =
     request.laserCut === true
@@ -322,6 +331,15 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
           "Test-cut one bin first and adjust for your laser's kerf before cutting the whole set.",
         ]
       : []),
+    ...(request.foamSheet === true
+      ? [
+          "",
+          "Foam insert sheet",
+          `foam/foam-insert.dxf and foam/foam-insert.svg hold a foam sheet template for this drawer at true millimetre scale, sized for ${trim(foamThickness)} mm foam; cut the sheet outline (including any corner cutouts) and one pocket per bin, each pocket inset 2 mm inside its bin footprint and labelled with the bin contents.`,
+          "Cut each pocket as deep as the bin that sits in it (7 mm per height unit, plus the stacking lip if you want the bin top flush with the foam); for pockets deeper than one foam sheet, glue layers of foam together and cut through the stack.",
+          "Marked obstacle areas are keep-outs: leave that foam uncut, or trim the sheet around the obstacle before cutting the pockets.",
+        ]
+      : []),
     "",
     "Made with Gridfinity Layout, https://gridfinitylayout.com/",
     "",
@@ -354,6 +372,19 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
   if (laserSpecs.length > 0) {
     entries.push(["laser/laser-cut-bins.dxf", laserCutDxf(laserSpecs, laserThickness)]);
     entries.push(["laser/laser-cut-bins.svg", laserCutSvg(laserSpecs, laserThickness)]);
+  }
+
+  if (request.foamSheet === true) {
+    const foamInput = {
+      drawerWidth: drawer.width,
+      drawerHeight: drawer.height,
+      bins: request.bins,
+      obstacles: request.obstacles,
+      cornerCutouts: request.cornerCutouts,
+      foamThickness,
+    };
+    entries.push(["foam/foam-insert.dxf", foamInsertDxf(foamInput)]);
+    entries.push(["foam/foam-insert.svg", foamInsertSvg(foamInput)]);
   }
 
   const drawerSlug = slug(formatDrawerSize(request.drawerSize, request.useMm));

@@ -38,6 +38,10 @@ const renderOptions = (overrides: Partial<ComponentProps<typeof BinOptions>> = {
     setLaserCut: vi.fn(),
     laserThickness: 3,
     setLaserThickness: vi.fn(),
+    foamSheet: false,
+    setFoamSheet: vi.fn(),
+    foamThickness: 25,
+    setFoamThickness: vi.fn(),
     ...overrides,
   };
   render(<BinOptions {...props} />);
@@ -92,6 +96,25 @@ describe('BinOptions', () => {
     renderOptions();
     expect(screen.getByRole('button', { name: 'Thicker material' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Thinner material' })).toBeDisabled();
+  });
+
+  it('toggles the foam insert sheet and steps the foam thickness', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions({ foamSheet: true });
+
+    expect(screen.getByRole('switch', { name: 'Foam insert sheet' })).toHaveAccessibleDescription(
+      /cut from foam/
+    );
+    await user.click(screen.getByRole('button', { name: 'Thicker foam' }));
+    expect(props.setFoamThickness).toHaveBeenCalledWith(30);
+    await user.click(screen.getByRole('button', { name: 'Thinner foam' }));
+    expect(props.setFoamThickness).toHaveBeenCalledWith(20);
+  });
+
+  it('disables the foam stepper while the foam insert sheet is off', () => {
+    renderOptions();
+    expect(screen.getByRole('button', { name: 'Thicker foam' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Thinner foam' })).toBeDisabled();
   });
 
   it('disables the gap filler while spacerless fitting is on', () => {

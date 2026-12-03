@@ -35,6 +35,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
     spacerless: false,
     laserCut: false,
     laserThickness: 3,
+    foamSheet: false,
+    foamThickness: 25,
   estimateSettings: { material: "PLA", priceUsdPerKg: 20, flowMm3PerS: 8 },
 });
 
@@ -112,6 +114,35 @@ describe("parseSavedLayouts", () => {
       snapshot: { ...snapshot(), laserThickness: 99 } as unknown as SavedLayoutSnapshot,
     });
     expect(parseSavedLayouts(JSON.stringify([hostile]))[0].snapshot.laserThickness).toBe(6);
+  });
+
+  it("defaults foam sheet settings for a legacy snapshot without the fields", () => {
+    const legacy = entry({
+      snapshot: {
+        ...snapshot(),
+        foamSheet: undefined,
+        foamThickness: undefined,
+      } as unknown as SavedLayoutSnapshot,
+    });
+    const parsed = parseSavedLayouts(JSON.stringify([legacy]));
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].snapshot.foamSheet).toBe(false);
+    expect(parsed[0].snapshot.foamThickness).toBe(25);
+  });
+
+  it("round-trips a snapshot with the foam sheet on and sanitizes hostile thickness", () => {
+    const layouts = [
+      entry({ snapshot: { ...snapshot(), foamSheet: true, foamThickness: 35 } }),
+    ];
+    expect(parseSavedLayouts(serializeSavedLayouts(layouts))).toEqual(layouts);
+    const hostile = entry({
+      snapshot: { ...snapshot(), foamThickness: 99 } as unknown as SavedLayoutSnapshot,
+    });
+    expect(parseSavedLayouts(JSON.stringify([hostile]))[0].snapshot.foamThickness).toBe(50);
+    const stepped = entry({
+      snapshot: { ...snapshot(), foamThickness: 27 } as unknown as SavedLayoutSnapshot,
+    });
+    expect(parseSavedLayouts(JSON.stringify([stepped]))[0].snapshot.foamThickness).toBe(25);
   });
 
   it("defaults screws to false for a legacy snapshot without the field", () => {
