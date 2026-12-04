@@ -114,6 +114,43 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(on.prints).toBe(off.prints);
   });
 
+  it('exports per-pocket foam depths without changing the print parts', () => {
+    const plainBins = [
+      bin({ id: 'a', label: 'Screws' }),
+      bin({ id: 'b', x: 84, label: 'Tools' }),
+    ];
+    const depthBins = [
+      bin({ id: 'a', label: 'Screws', foamPocketDepthMm: 10 }),
+      bin({ id: 'b', x: 84, label: 'Tools', foamPocketDepthMm: 60 }),
+    ];
+    const plain = createPrintFiles(
+      request({ bins: plainBins, foamSheet: true, foamThickness: 25 })
+    );
+    const withDepths = createPrintFiles(
+      request({ bins: depthBins, foamSheet: true, foamThickness: 25 })
+    );
+    expect(withDepths.parts).toBe(plain.parts);
+    expect(withDepths.plates).toBe(plain.plates);
+    expect(withDepths.prints).toBe(plain.prints);
+    const plainNames = Object.keys(files(plain)).filter((name) => name.startsWith('stl/'));
+    const depthNames = Object.keys(files(withDepths)).filter((name) => name.startsWith('stl/'));
+    expect(depthNames).toEqual(plainNames);
+    const depthFiles = files(withDepths);
+    const dxf = strFromU8(depthFiles['foam/foam-insert.dxf']);
+    expect(dxf).toContain('POCKET_10MM');
+    expect(dxf).toContain('POCKET_60MM');
+    expect(dxf).not.toContain('POCKET_45MM');
+    const svg = strFromU8(depthFiles['foam/foam-insert.svg']);
+    expect(svg).toContain('data-depth-mm="10"');
+    expect(svg).toContain('data-depth-mm="60"');
+    expect(svg).toContain('10 mm deep');
+    expect(svg).toContain('60 mm deep');
+    const readme = strFromU8(depthFiles['README.txt']);
+    expect(readme).toContain('POCKET_<depth>MM');
+    expect(readme).toContain('partial cut');
+    expect(readme).toContain('glue layers');
+  });
+
   it('bundles an STL per part, 3MF plates, and a README for the example drawer', () => {
     const bundle = createPrintFiles(request({ drawerSize: exampleDrawer }));
     expect(bundle.filename).toBe('gridfinity-22.5x16.5in.zip');

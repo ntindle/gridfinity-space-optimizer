@@ -77,6 +77,22 @@ describe("parseSavedLayouts", () => {
     expect(parsed[0].snapshot.bins.map((item) => item.holder)).toEqual(["aa", undefined]);
   });
 
+  it("carries foam pocket depths through a snapshot round-trip and drops invalid ones", () => {
+    const layouts = [
+      entry({
+        snapshot: {
+          ...snapshot(),
+          bins: [
+            { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", foamPocketDepthMm: 60 },
+            { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "", foamPocketDepthMm: "deep" as never },
+          ],
+        },
+      }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.bins.map((item) => item.foamPocketDepthMm)).toEqual([60, undefined]);
+  });
+
   it("defaults magnets to false for a legacy snapshot without the field", () => {
     const legacy = entry({
       snapshot: { ...snapshot(), magnets: undefined } as unknown as SavedLayoutSnapshot,

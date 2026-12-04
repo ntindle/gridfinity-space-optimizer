@@ -1,6 +1,6 @@
 import { unitMath } from "@/services/unitMath";
 import type { Bin, CornerCutout, Obstacle } from "@/types";
-import { binSizeLabel } from "@/utils/bins";
+import { binSizeLabel, effectiveFoamPocketDepthMm } from "@/utils/bins";
 import {
   clampCornerCutouts,
   drawerOutlinePoints,
@@ -43,6 +43,7 @@ export interface FoamPocket {
   height: number;
   label: string;
   textHeight: number;
+  depthMm: number;
 }
 
 export interface FoamKeepOut {
@@ -99,6 +100,7 @@ export const foamPockets = (input: FoamInsertInput): FoamPocket[] =>
       height: unitMath.round(height, 2),
       label,
       textHeight: textHeightFor(width),
+      depthMm: effectiveFoamPocketDepthMm(bin),
     };
   });
 
@@ -133,6 +135,22 @@ const svgText = (
   return `<text x="${trim(centerX)}" y="${trim(centerY)}" font-family="sans-serif" font-size="${trim(textHeight)}" fill="#111827" text-anchor="middle" dominant-baseline="central">${escapeXml(label)}</text>`;
 };
 
+const svgDepthText = (pocket: FoamPocket): string => {
+  const centerX = unitMath.add(pocket.x, unitMath.divide(pocket.width, 2));
+  const centerY = unitMath.add(
+    pocket.y,
+    unitMath.add(unitMath.divide(pocket.height, 2), pocket.textHeight)
+  );
+  return `<text x="${trim(centerX)}" y="${trim(centerY)}" font-family="sans-serif" font-size="${trim(pocket.textHeight)}" fill="#111827" text-anchor="middle" dominant-baseline="central">${trim(pocket.depthMm)} mm deep</text>`;
+};
+
+const pocketDepths = (pockets: FoamPocket[]): number[] =>
+  [...new Set(pockets.map((pocket) => pocket.depthMm))].sort((a, b) =>
+    unitMath.subtract(a, b)
+  );
+
+const pocketLayer = (depthMm: number): string => `POCKET_${trim(depthMm)}MM`;
+
 export const foamInsertSvg = (input: FoamInsertInput): string => {
   const thickness = sanitizeFoamThickness(input.foamThickness);
   const outline = foamSheetOutline(input);
@@ -142,11 +160,19 @@ export const foamInsertSvg = (input: FoamInsertInput): string => {
       `<rect x="${trim(keepOut.x)}" y="${trim(keepOut.y)}" width="${trim(keepOut.width)}" height="${trim(keepOut.height)}" fill="#fee2e2" stroke="#b91c1c" stroke-width="1" stroke-dasharray="4 2" />` +
       svgText(keepOut.x, keepOut.y, keepOut.width, keepOut.height, keepOut.textHeight, keepOut.label)
   );
-  const pockets = foamPockets(input).map(
-    (pocket) =>
-      `<rect x="${trim(pocket.x)}" y="${trim(pocket.y)}" width="${trim(pocket.width)}" height="${trim(pocket.height)}" fill="#dbeafe" stroke="#111827" stroke-width="1" />` +
-      svgText(pocket.x, pocket.y, pocket.width, pocket.height, pocket.textHeight, pocket.label)
-  );
+  const allPockets = foamPockets(input);
+  const pockets = pocketDepths(allPockets).map((depthMm) => {
+    const groupPockets = allPockets
+      .filter((pocket) => pocket.depthMm === depthMm)
+      .map(
+        (pocket) =>
+          `<rect x="${trim(pocket.x)}" y="${trim(pocket.y)}" width="${trim(pocket.width)}" height="${trim(pocket.height)}" fill="#dbeafe" stroke="#111827" stroke-width="1" />` +
+          svgText(pocket.x, pocket.y, pocket.width, pocket.height, pocket.textHeight, pocket.label) +
+          svgDepthText(pocket)
+      )
+      .join("");
+    return `<g data-depth-mm="${trim(depthMm)}">${groupPockets}</g>`;
+  });
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${trim(input.drawerWidth)} ${trim(input.drawerHeight)}" width="${trim(input.drawerWidth)}mm" height="${trim(input.drawerHeight)}mm" role="img">`,
     `<title>Gridfinity foam insert sheet</title>`,
@@ -233,6 +259,13 @@ const layerEntry = (name: string): string =>
 
 export const foamInsertDxf = (input: FoamInsertInput): string => {
   const thickness = sanitizeFoamThickness(input.foamThickness);
+  const pockets = foamPockets(input);
+  const layerNames = [
+    "SHEET",
+    ...pocketDepths(pockets).map((depthMm) => pocketLayer(depthMm)),
+    "KEEPOUT",
+    "LABEL",
+  ];
   const entities = [
     dxfPolyline("SHEET", foamSheetOutline(input), input.drawerHeight),
     ...foamKeepOuts(input).flatMap((keepOut) => [
@@ -251,9 +284,9 @@ export const foamInsertDxf = (input: FoamInsertInput): string => {
         input.drawerHeight
       ),
     ]),
-    ...foamPockets(input).flatMap((pocket) => [
+    ...pockets.flatMap((pocket) => [
       dxfPolyline(
-        "POCKET",
+        pocketLayer(pocket.depthMm),
         rectPoints(pocket.x, pocket.y, pocket.width, pocket.height),
         input.drawerHeight
       ),
@@ -279,18 +312,15 @@ export const foamInsertDxf = (input: FoamInsertInput): string => {
     group(70, "4"),
     group(
       999,
-      `Gridfinity foam insert sheet: all coordinates and sizes are in millimetres, CAD Y-up; cut the SHEET outline and POCKET outlines from ${trim(thickness)} mm foam, KEEPOUT areas stay uncut`
+      `Gridfinity foam insert sheet: all coordinates and sizes are in millimetres, CAD Y-up; cut the SHEET outline from ${trim(thickness)} mm foam and cut each POCKET_<depth>MM layer to that depth in millimetres (a pocket shallower than the sheet is a partial cut, a deeper pocket needs glued foam layers), KEEPOUT areas stay uncut`
     ),
     group(0, "ENDSEC"),
     group(0, "SECTION"),
     group(2, "TABLES"),
     group(0, "TABLE"),
     group(2, "LAYER"),
-    group(70, "4"),
-    layerEntry("SHEET"),
-    layerEntry("POCKET"),
-    layerEntry("KEEPOUT"),
-    layerEntry("LABEL"),
+    group(70, String(layerNames.length)),
+    ...layerNames.map((name) => layerEntry(name)),
     group(0, "ENDTAB"),
     group(0, "ENDSEC"),
     group(0, "SECTION"),

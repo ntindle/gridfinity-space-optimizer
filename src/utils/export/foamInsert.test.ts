@@ -81,6 +81,19 @@ describe("foamPockets", () => {
     expect(pockets[0].x).toBe(1);
     expect(pockets[0].height).toBe(38);
   });
+
+  it("gives each pocket the bin depth, defaulting to the bin height rounded to 5 mm", () => {
+    const pockets = foamPockets(
+      input({
+        bins: [
+          bin({ id: "a", height: 3 }),
+          bin({ id: "b", x: 84, height: 6 }),
+          bin({ id: "c", x: 168, height: 6, foamPocketDepthMm: 10 }),
+        ],
+      })
+    );
+    expect(pockets.map((pocket) => pocket.depthMm)).toEqual([25, 45, 10]);
+  });
 });
 
 describe("foamSheetOutline", () => {
@@ -137,10 +150,30 @@ describe("foamInsertSvg", () => {
     expect(svg).toContain("Nuts &amp; bolts &lt;M3&gt;");
     expect(svg).not.toContain("Nuts & bolts");
   });
+
+  it("groups pockets by depth with a visible depth line per pocket", () => {
+    const svg = foamInsertSvg(
+      input({
+        bins: [
+          bin({ id: "a", height: 3, label: "Screws" }),
+          bin({ id: "b", x: 84, height: 6, label: "Tools" }),
+          bin({ id: "c", x: 168, height: 3, label: "Nuts" }),
+        ],
+      })
+    );
+    expect(svg).toContain('data-depth-mm="25"');
+    expect(svg).toContain('data-depth-mm="45"');
+    expect(svg).toContain("25 mm deep");
+    expect(svg).toContain("45 mm deep");
+    const depth25Group = svg.slice(svg.indexOf('data-depth-mm="25"'), svg.indexOf('data-depth-mm="45"'));
+    expect(depth25Group).toContain("Screws");
+    expect(depth25Group).toContain("Nuts");
+    expect(depth25Group).not.toContain("Tools");
+  });
 });
 
 describe("foamInsertDxf", () => {
-  it("writes closed SHEET, POCKET, and KEEPOUT polylines in millimetres, Y-up", () => {
+  it("writes closed SHEET, POCKET_<depth>MM, and KEEPOUT polylines in millimetres, Y-up", () => {
     const dxf = foamInsertDxf(
       input({
         bins: [bin({ id: "a", x: 42, y: 42, label: "Screws" })],
@@ -151,7 +184,8 @@ describe("foamInsertDxf", () => {
     );
     expect(dxf).toContain("AC1014");
     expect(dxf).toContain("SHEET");
-    expect(dxf).toContain("POCKET");
+    expect(dxf).toContain("POCKET_45MM");
+    expect(dxf).not.toContain("\nPOCKET\n");
     expect(dxf).toContain("KEEPOUT");
     expect(dxf).toContain("LABEL");
     expect(dxf).toContain("Screws");
@@ -161,5 +195,32 @@ describe("foamInsertDxf", () => {
     expect(dxf).toContain(" 20\n208");
     expect(dxf).toContain(" 10\n168");
     expect(dxf).toContain(" 20\n126");
+  });
+
+  it("writes one sorted POCKET_<depth>MM layer per depth with a matching layer count", () => {
+    const dxf = foamInsertDxf(
+      input({
+        bins: [
+          bin({ id: "a", height: 6, label: "Tools" }),
+          bin({ id: "b", x: 84, height: 3, label: "Screws" }),
+          bin({ id: "c", x: 168, height: 3, foamPocketDepthMm: 10, label: "Bits" }),
+        ],
+      })
+    );
+    expect(dxf).toContain("POCKET_10MM");
+    expect(dxf).toContain("POCKET_25MM");
+    expect(dxf).toContain("POCKET_45MM");
+    expect(dxf.indexOf("POCKET_10MM")).toBeLessThan(dxf.indexOf("POCKET_25MM"));
+    expect(dxf.indexOf("POCKET_25MM")).toBeLessThan(dxf.indexOf("POCKET_45MM"));
+    expect(dxf).toContain(" 70\n6");
+    expect(dxf).toContain("POCKET_<depth>MM layer to that depth");
+    expect(dxf).toContain("partial cut");
+  });
+
+  it("writes no pocket layers when there are no bins", () => {
+    const dxf = foamInsertDxf(input({ bins: [] }));
+    expect(dxf).not.toContain("  2\nPOCKET_");
+    expect(dxf).not.toContain("  8\nPOCKET_");
+    expect(dxf).toContain(" 70\n3");
   });
 });

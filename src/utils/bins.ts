@@ -21,6 +21,9 @@ export const SCOOP_SPAN_END_FRACTION = 0.75;
 export const VASE_MODE_WALL_MM = 0.45;
 export const BIN_WALL_MM = 0.95;
 export const HOLDER_WALL_MM = 1.2;
+export const FOAM_POCKET_DEPTH_MIN_MM = 5;
+export const FOAM_POCKET_DEPTH_MAX_MM = 150;
+export const FOAM_POCKET_DEPTH_STEP_MM = 5;
 
 export interface HolderPreset {
   kind: HolderKind;
@@ -597,6 +600,27 @@ export const maxBinHeight = (printerZ: number): number =>
     )
   );
 
+const roundFoamPocketDepthMm = (value: number): number =>
+  unitMath.min(
+    FOAM_POCKET_DEPTH_MAX_MM,
+    unitMath.max(
+      FOAM_POCKET_DEPTH_MIN_MM,
+      unitMath.multiply(
+        unitMath.round(unitMath.divide(value, FOAM_POCKET_DEPTH_STEP_MM), 0),
+        FOAM_POCKET_DEPTH_STEP_MM
+      )
+    )
+  );
+
+export const sanitizeFoamPocketDepthMm = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value)
+    ? roundFoamPocketDepthMm(value)
+    : undefined;
+
+export const effectiveFoamPocketDepthMm = (bin: Bin): number =>
+  sanitizeFoamPocketDepthMm(bin.foamPocketDepthMm) ??
+  roundFoamPocketDepthMm(binTotalHeight(bin.height));
+
 export const groupBins = (
   bins: Bin[],
   index: CellIndex,
@@ -671,6 +695,7 @@ export const sanitizeBins = (value: unknown): Bin[] => {
     let id = typeof raw.id === "string" && raw.id.length > 0 && raw.id.length <= 64 ? raw.id : createBinId();
     if (seen.has(id)) id = createBinId();
     seen.add(id);
+    const foamPocketDepthMm = sanitizeFoamPocketDepthMm(raw.foamPocketDepthMm);
     bins.push({
       id,
       x: raw.x,
@@ -688,6 +713,7 @@ export const sanitizeBins = (value: unknown): Bin[] => {
         ? { dividerPositions: [...(raw.dividerPositions as number[])] }
         : {}),
       ...(sanitizeHolder(raw.holder) ? { holder: sanitizeHolder(raw.holder) } : {}),
+      ...(foamPocketDepthMm !== undefined ? { foamPocketDepthMm } : {}),
     });
   }
   return bins;
