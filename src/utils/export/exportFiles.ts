@@ -336,7 +336,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
           "",
           "Foam insert sheet",
           `foam/foam-insert.dxf and foam/foam-insert.svg hold a foam sheet template for this drawer at true millimetre scale, sized for ${trim(foamThickness)} mm foam; cut the sheet outline (including any corner cutouts) and one pocket per bin, each pocket inset 2 mm inside its bin footprint and labelled with the bin contents.`,
-          "Cut each pocket as deep as the bin that sits in it (7 mm per height unit, plus the stacking lip if you want the bin top flush with the foam); for pockets deeper than one foam sheet, glue layers of foam together and cut through the stack.",
+          "Each pocket has its own depth, set per bin in the piece details while the foam sheet is on (by default the bin height rounded to 5 mm). In the DXF, cut each POCKET_<depth>MM layer to that depth in millimetres; in the SVG, every pocket is labelled with its depth.",
+          `A pocket shallower than the ${trim(foamThickness)} mm sheet is a partial cut that leaves foam under the bin; for pockets deeper than one foam sheet, glue layers of foam together and cut through the stack.`,
           "Marked obstacle areas are keep-outs: leave that foam uncut, or trim the sheet around the obstacle before cutting the pockets.",
         ]
       : []),

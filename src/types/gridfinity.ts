@@ -53,6 +53,7 @@ export interface Bin {
   label: string;
   dividerPositions?: number[];
   holder?: HolderKind;
+  foamPocketDepthMm?: number;
 }
 
 export interface Obstacle {

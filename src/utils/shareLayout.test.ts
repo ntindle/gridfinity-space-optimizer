@@ -71,6 +71,23 @@ describe('shareLayout', () => {
     expect(decoded?.bins[0].label).toBe('Batteries');
   });
 
+  it('leaves foam pocket depths out of share links', () => {
+    const settings: ShareableSettings = {
+      ...presetSettings,
+      bins: [
+        { id: 'b1', x: 0, y: 0, width: 84, depth: 42, height: 3, label: 'Screws', foamPocketDepthMm: 60 },
+      ],
+    };
+    const encoded = encodeShareSettings(settings);
+    const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
+    expect(json).not.toContain('foamPocketDepthMm');
+    expect(json).not.toContain('60');
+    const decoded = decodeShareSettings(encoded);
+    expect(decoded?.bins).toHaveLength(1);
+    expect(decoded?.bins[0].foamPocketDepthMm).toBeUndefined();
+    expect(decoded?.bins[0].label).toBe('Screws');
+  });
+
   it('produces URL-safe payloads with no + / = characters', () => {
     const encoded = encodeShareSettings(customSettings);
     expect(encoded).not.toMatch(/[+/=]/);

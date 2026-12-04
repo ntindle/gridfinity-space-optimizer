@@ -388,6 +388,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 
 Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
 
+## 2026-12-04, PR #201 (foam pocket depths, F13)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 88.0% (44 ✅ + 0 🟡 / 50) | 87.0% |
+| Lighthouse perf | 73 / 73 | 73 / 70 |
+| TTI | 3687 / 3744 ms | 3673 / 3879 ms |
+| Input-to-preview (median) | 49.1 / 34.0 ms | 38.7 / 52.0 ms |
+| Layout task | 4 steps, 549 / 544 ms | 4 steps, 509 / 515 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 73 ms | 1 click, 78 / 81 ms |
+
+Verdict: no credible regression past noise. Load metrics favor the branch or sit level (Lighthouse level in pair 1 and +3 in pair 2; TTI gaps of +14 and −135 ms flip sign). Interaction metrics are mixed (input-to-preview +10.4 ms in pair 1 and −18.0 ms in pair 2; share favors the branch in both pairs; layout favors trunk by 40 and 29 ms on the drawer-dims-to-baseplates path this diff does not touch — the new stepper renders only with a bin selected and the foam sheet on). Parity +1.0pp (F13 🟡→✅); each bin's foam pocket depth defaults to its total height rounded to 5 mm and can be edited per bin in 5 mm steps (5–150 mm) in the piece details while the foam sheet is on, with a sheet-relative hint (partial cut, through one sheet, or glued layers); the foam DXF writes sorted `POCKET_<depth>MM` layers and the SVG groups pockets by depth with a visible depth line, and the README foam section explains the depth layers; printed mesh, estimates, print plan, and STL/3MF stems are unchanged, and depths persist per bin (`foamPocketDepthMm`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links). Bundle delta: index chunk 315,814 → 317,633 B (+0.58%); export chunk 52,514 → 52,732 B (+0.42%).
+
 ## 2026-12-03, PR #200 (foam insert sheet, F13)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).

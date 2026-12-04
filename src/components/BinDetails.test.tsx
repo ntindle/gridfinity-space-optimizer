@@ -125,3 +125,51 @@ describe('BinDetails holder', () => {
     expect(screen.getByText(/Not used with vase-mode bins/)).toBeInTheDocument();
   });
 });
+
+describe('BinDetails foam pocket depth', () => {
+  it('hides the foam pocket depth stepper when the foam sheet is off', () => {
+    renderDetails();
+    expect(screen.queryByRole('group', { name: 'Foam pocket depth' })).toBeNull();
+  });
+
+  it('shows the default depth for a 3u bin when the foam sheet is on', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25 });
+    expect(screen.getByRole('group', { name: 'Foam pocket depth' })).toHaveTextContent('25 mm');
+  });
+
+  it('steps the pocket depth by 5 mm per click', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails({ foamSheet: true, foamThickness: 25 });
+    await user.click(screen.getByRole('button', { name: 'Deeper foam pocket' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, foamPocketDepthMm: 30 });
+    await user.click(screen.getByRole('button', { name: 'Shallower foam pocket' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, foamPocketDepthMm: 20 });
+  });
+
+  it('stops at the 5 mm and 150 mm bounds', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25, bin: { ...bin, foamPocketDepthMm: 5 } });
+    expect(screen.getByRole('button', { name: 'Shallower foam pocket' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Deeper foam pocket' })).toBeEnabled();
+  });
+
+  it('disables deepening at the 150 mm maximum', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25, bin: { ...bin, foamPocketDepthMm: 150 } });
+    expect(screen.getByRole('button', { name: 'Deeper foam pocket' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Shallower foam pocket' })).toBeEnabled();
+  });
+
+  it('calls a pocket shallower than the sheet a partial cut', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25, bin: { ...bin, foamPocketDepthMm: 10 } });
+    expect(screen.getByText(/partial cut/)).toBeInTheDocument();
+  });
+
+  it('calls a pocket matching the sheet a cut through one sheet', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25 });
+    expect(screen.getByText(/cut through one sheet/)).toBeInTheDocument();
+  });
+
+  it('calls a pocket deeper than the sheet glued layers', () => {
+    renderDetails({ foamSheet: true, foamThickness: 25, bin: { ...bin, foamPocketDepthMm: 60 } });
+    expect(screen.getByText(/glue layers of foam together/)).toBeInTheDocument();
+  });
+});

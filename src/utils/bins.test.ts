@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { calculateGrids } from './gridfinityUtils';
 import {
+  FOAM_POCKET_DEPTH_MAX_MM,
+  FOAM_POCKET_DEPTH_MIN_MM,
   MAX_BIN_HEIGHT,
   STACKING_LIP_HEIGHT_MM,
   binIssues,
@@ -11,6 +13,7 @@ import {
   cellAt,
   dividerPositionsText,
   effectiveDividerPositions,
+  effectiveFoamPocketDepthMm,
   evenDividerPositions,
   fillEmpty,
   findFreeSpot,
@@ -23,6 +26,7 @@ import {
   sanitizeBins,
   sanitizeDividerCount,
   sanitizeDividerPositions,
+  sanitizeFoamPocketDepthMm,
   snapMove,
   snapResize,
   spanRect,
@@ -266,6 +270,20 @@ describe('groupBins', () => {
     expect(groups).toHaveLength(1);
     expect(groups[0].bins.map((item) => item.id)).toEqual(['a', 'b']);
   });
+
+  it('ignores foam pocket depths when grouping', () => {
+    const groups = groupBins(
+      [
+        bin({ id: 'a', width: 84 }),
+        bin({ id: 'b', x: 84, width: 84, foamPocketDepthMm: 10 }),
+        bin({ id: 'c', x: 168, width: 84, foamPocketDepthMm: 60 }),
+      ],
+      index
+    );
+    expect(groups).toHaveLength(1);
+    expect(groups[0].key).toBe('bin:42:84x42x3');
+    expect(groups[0].bins.map((item) => item.id)).toEqual(['a', 'b', 'c']);
+  });
 });
 
 describe('sanitizeBins', () => {
@@ -317,6 +335,53 @@ describe('sanitizeBins', () => {
       ['d', undefined],
       ['e', undefined],
     ]);
+  });
+
+  it('carries foam pocket depths, stepping and clamping them, and drops non-numbers', () => {
+    const bins = sanitizeBins([
+      bin({ id: 'a', foamPocketDepthMm: 30 }),
+      bin({ id: 'b', foamPocketDepthMm: 27 }),
+      bin({ id: 'c', foamPocketDepthMm: 999 }),
+      bin({ id: 'd', foamPocketDepthMm: 1 }),
+      bin({ id: 'e', foamPocketDepthMm: 'deep' as unknown as number }),
+      bin({ id: 'f' }),
+    ]);
+    expect(bins.map((item) => [item.id, item.foamPocketDepthMm])).toEqual([
+      ['a', 30],
+      ['b', 25],
+      ['c', FOAM_POCKET_DEPTH_MAX_MM],
+      ['d', FOAM_POCKET_DEPTH_MIN_MM],
+      ['e', undefined],
+      ['f', undefined],
+    ]);
+  });
+});
+
+describe('foam pocket depths', () => {
+  it('steps finite depths to 5 mm in 5-150 mm and rejects everything else', () => {
+    expect(sanitizeFoamPocketDepthMm(25)).toBe(25);
+    expect(sanitizeFoamPocketDepthMm(5)).toBe(5);
+    expect(sanitizeFoamPocketDepthMm(150)).toBe(150);
+    expect(sanitizeFoamPocketDepthMm(999)).toBe(150);
+    expect(sanitizeFoamPocketDepthMm(0)).toBe(5);
+    expect(sanitizeFoamPocketDepthMm(27)).toBe(25);
+    expect(sanitizeFoamPocketDepthMm(28)).toBe(30);
+    expect(sanitizeFoamPocketDepthMm(Number.NaN)).toBeUndefined();
+    expect(sanitizeFoamPocketDepthMm('30')).toBeUndefined();
+    expect(sanitizeFoamPocketDepthMm(undefined)).toBeUndefined();
+  });
+
+  it('defaults to the bin total height rounded to 5 mm', () => {
+    expect(effectiveFoamPocketDepthMm(bin({ height: 3 }))).toBe(25);
+    expect(effectiveFoamPocketDepthMm(bin({ height: 2 }))).toBe(20);
+    expect(effectiveFoamPocketDepthMm(bin({ height: 6 }))).toBe(45);
+    expect(effectiveFoamPocketDepthMm(bin({ height: 20 }))).toBe(145);
+  });
+
+  it('uses the sanitized per-bin override when present', () => {
+    expect(effectiveFoamPocketDepthMm(bin({ height: 3, foamPocketDepthMm: 10 }))).toBe(10);
+    expect(effectiveFoamPocketDepthMm(bin({ height: 3, foamPocketDepthMm: 27 }))).toBe(25);
+    expect(effectiveFoamPocketDepthMm(bin({ height: 3, foamPocketDepthMm: 999 }))).toBe(150);
   });
 });
 

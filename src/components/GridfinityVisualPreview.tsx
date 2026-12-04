@@ -58,6 +58,8 @@ interface GridfinityVisualPreviewProps {
   printerSize: PrinterSize;
   dividerCount?: number;
   vaseMode?: boolean;
+  foamSheet?: boolean;
+  foamThickness?: number;
 }
 
 type Gesture =
@@ -133,6 +135,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   printerSize,
   dividerCount = 0,
   vaseMode = false,
+  foamSheet = false,
+  foamThickness,
 }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -799,6 +803,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
             useMm={useMm}
             dividerCount={dividerCount}
             vaseMode={vaseMode}
+            foamSheet={foamSheet}
+            foamThickness={foamThickness}
             canResize={(width, depth) =>
               fits({ x: selectedBin.x, y: selectedBin.y, width, depth }, selectedBin.id)
             }

@@ -398,6 +398,8 @@ const GridfinityCalculator: React.FC = () => {
                   printerSize={printerSize}
                   dividerCount={settings.dividerCount}
                   vaseMode={settings.vaseMode}
+                  foamSheet={settings.foamSheet}
+                  foamThickness={settings.foamThickness}
                 />
               </div>
             </Card>

@@ -9,17 +9,22 @@ import {
   DIVIDER_POSITION_MAX_FRACTION,
   DIVIDER_POSITION_MIN_FRACTION,
   DIVIDER_POSITION_MIN_GAP_FRACTION,
+  FOAM_POCKET_DEPTH_MAX_MM,
+  FOAM_POCKET_DEPTH_MIN_MM,
+  FOAM_POCKET_DEPTH_STEP_MM,
   HOLDER_PRESETS,
   MIN_BIN_HEIGHT,
   binOuterSize,
   binSizeLabel,
   effectiveDividerPositions,
+  effectiveFoamPocketDepthMm,
   formatUnits,
   holderLayout,
   sanitizeDividerPositions,
   sanitizeHolder,
   type BinIssue,
 } from "@/utils/bins";
+import { sanitizeFoamThickness } from "@/utils/export/foamInsert";
 import type { Bin, HolderKind } from "@/types";
 
 const ISSUE_TEXT: Record<BinIssue, string> = {
@@ -37,6 +42,8 @@ interface BinDetailsProps {
   useMm: boolean;
   dividerCount: number;
   vaseMode?: boolean;
+  foamSheet?: boolean;
+  foamThickness?: number;
   canResize: (width: number, depth: number) => boolean;
   onChange: (bin: Bin) => void;
   onDuplicate: () => void;
@@ -52,6 +59,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   useMm,
   dividerCount,
   vaseMode = false,
+  foamSheet = false,
+  foamThickness,
   canResize,
   onChange,
   onDuplicate,
@@ -87,6 +96,14 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     const next = sanitizeHolder(value) as HolderKind | undefined;
     onChange(next ? { ...bin, holder: next } : { ...bin, holder: undefined });
   };
+  const foamDepth = effectiveFoamPocketDepthMm(bin);
+  const sheetThickness = sanitizeFoamThickness(foamThickness);
+  const foamHint =
+    foamDepth < sheetThickness
+      ? `Shallower than the ${sheetThickness} mm sheet — this pocket is a partial cut, leaving foam beneath the bin.`
+      : foamDepth > sheetThickness
+        ? `Deeper than one ${sheetThickness} mm sheet — glue layers of foam together and cut through the stack.`
+        : `Matches the ${sheetThickness} mm sheet — cut through one sheet.`;
 
   return (
     <section
@@ -184,6 +201,37 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                 : "Printed walls inside this bin form pockets or slots for batteries, bits, pens, or cards, replacing its dividers."}
         </p>
       </div>
+      {foamSheet ? (
+        <div className="mt-3">
+          <Stepper
+            label="Foam pocket depth"
+            value={`${foamDepth} mm`}
+            canDecrease={foamDepth > FOAM_POCKET_DEPTH_MIN_MM}
+            canIncrease={foamDepth < FOAM_POCKET_DEPTH_MAX_MM}
+            onDecrease={() =>
+              onChange({
+                ...bin,
+                foamPocketDepthMm: unitMath.max(
+                  FOAM_POCKET_DEPTH_MIN_MM,
+                  unitMath.subtract(foamDepth, FOAM_POCKET_DEPTH_STEP_MM)
+                ),
+              })
+            }
+            onIncrease={() =>
+              onChange({
+                ...bin,
+                foamPocketDepthMm: unitMath.min(
+                  FOAM_POCKET_DEPTH_MAX_MM,
+                  unitMath.add(foamDepth, FOAM_POCKET_DEPTH_STEP_MM)
+                ),
+              })
+            }
+            decreaseLabel="Shallower foam pocket"
+            increaseLabel="Deeper foam pocket"
+          />
+          <p className="mt-0.5 text-xs text-muted-foreground">{foamHint}</p>
+        </div>
+      ) : null}
       {dividerCount > 0 && !holder ? (
         <div className="mt-3">
           <p className="text-[13px] font-medium">Divider positions</p>
