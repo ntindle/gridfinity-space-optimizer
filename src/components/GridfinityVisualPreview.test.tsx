@@ -119,6 +119,17 @@ const pointer = (x: number, y: number) => ({
 const binButtons = () => within(screen.getByRole("group", { name: "Bins in the drawer" })).queryAllByRole("button");
 
 describe("GridfinityVisualPreview parts list", () => {
+  it("lists the stacked bin as its own part and marks the bin in the drawing", () => {
+    render(<Harness initial={[bin({ stackedHeight: 2 })]} />);
+    expect(
+      screen.getByRole("button", { name: /Bin 1 × 1 · 2u — 1 in this drawer/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Bin 1 × 1 · 3u — 1 in this drawer/i })
+    ).toBeInTheDocument();
+    expect(binButtons()[0]).toHaveAccessibleName(/with a stacked 2 unit bin on top/);
+  });
+
   it("lists one row per distinct piece and shows no details until one is selected", () => {
     render(<Harness />);
     expect(screen.getByText("Parts to print")).toBeInTheDocument();

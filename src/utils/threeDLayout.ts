@@ -1,5 +1,10 @@
 import { unitMath } from "@/services/unitMath";
-import { BIN_HEIGHT_UNIT_MM, STACKING_LIP_HEIGHT_MM } from "@/utils/bins";
+import {
+  BIN_HEIGHT_UNIT_MM,
+  STACKING_LIP_HEIGHT_MM,
+  binTotalHeight,
+  sanitizeStackedHeight,
+} from "@/utils/bins";
 import { OBSTACLE_BLOCK_HEIGHT_MM } from "@/utils/obstacles";
 import { previewPieceKey } from "@/utils/previewPieceDetails";
 import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
@@ -38,12 +43,18 @@ export const boxForPointerClick = (
   return boxForInstance(boxes, instanceId);
 };
 
+export interface ThreeDLayoutOptions {
+  labelTabs?: boolean;
+  scoop?: boolean;
+}
+
 export const buildThreeDBoxes = (
   layout: LayoutItem[],
   bins: Bin[],
   drawerMm: DrawerSize,
   binGroupKey: Map<string, string> = new Map(),
-  obstacles: Obstacle[] = []
+  obstacles: Obstacle[] = [],
+  options: ThreeDLayoutOptions = {}
 ): ThreeDBox[] => {
   const center = (position: number, size: number, drawer: number): number =>
     unitMath.subtract(
@@ -61,6 +72,7 @@ export const buildThreeDBoxes = (
     baseY: 0,
     height: BASEPLATE_HEIGHT_MM,
   }));
+  const stackingEnabled = options.labelTabs !== true && options.scoop !== true;
   for (const bin of bins) {
     boxes.push({
       key: binGroupKey.get(bin.id) ?? `bin:${bin.id}`,
@@ -76,6 +88,20 @@ export const buildThreeDBoxes = (
         STACKING_LIP_HEIGHT_MM
       ),
     });
+    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
+    if (stackedHeight !== undefined) {
+      boxes.push({
+        key: `bin:${bin.id}:stacked`,
+        kind: "bin",
+        binId: bin.id,
+        centerX: center(bin.x, bin.width, drawerMm.width),
+        centerZ: center(bin.y, bin.depth, drawerMm.height),
+        width: bin.width,
+        depth: bin.depth,
+        baseY: unitMath.add(BASEPLATE_HEIGHT_MM, binTotalHeight(bin.height)),
+        height: binTotalHeight(stackedHeight),
+      });
+    }
   }
   for (const obstacle of obstacles) {
     boxes.push({

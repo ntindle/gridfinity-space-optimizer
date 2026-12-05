@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { unitMath } from "@/services/unitMath";
 import { track } from "@/services/analytics";
-import { binOuterSize, binSizeLabel } from "@/utils/bins";
+import { binOuterSize, binSizeLabel, sanitizeStackedHeight } from "@/utils/bins";
 import { formatSize, pluralize } from "@/utils/format";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import type { Bin } from "@/types";
@@ -14,6 +14,8 @@ interface BinLabelsProps {
   bins: Bin[];
   useMm: boolean;
   numDrawers: number;
+  labelTabs?: boolean;
+  scoop?: boolean;
 }
 
 type LabelStyle = "paper" | "cullenect" | "pred-slot";
@@ -57,7 +59,13 @@ const clearPrintState = () => {
   document.getElementById(LANDSCAPE_STYLE_ID)?.remove();
 };
 
-const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
+const BinLabels: React.FC<BinLabelsProps> = ({
+  bins,
+  useMm,
+  numDrawers,
+  labelTabs = false,
+  scoop = false,
+}) => {
   const [storedStyle, setStyle] = usePersistedState<LabelStyle>("gridfinity_labelStyle", "paper");
 
   useEffect(() => {
@@ -70,7 +78,21 @@ const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
 
   const spec = LABEL_STYLES.find((candidate) => candidate.id === storedStyle) ?? LABEL_STYLES[0];
   const style = spec.id;
-  const totalLabels = unitMath.multiply(bins.length, numDrawers);
+  const stackingEnabled = !labelTabs && !scoop;
+  const labelEntries = bins.flatMap((bin) => {
+    const entries = [{ bin, label: bin.label, height: bin.height, suffix: "" }];
+    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
+    if (stackedHeight !== undefined) {
+      entries.push({
+        bin,
+        label: bin.stackedLabel || bin.label,
+        height: stackedHeight,
+        suffix: "-stacked",
+      });
+    }
+    return entries;
+  });
+  const totalLabels = unitMath.multiply(labelEntries.length, numDrawers);
 
   if (bins.length === 0) {
     return (
@@ -105,11 +127,12 @@ const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
 
   const cards: React.ReactNode[] = [];
   for (let copy = 0; copy < numDrawers && cards.length < MAX_LABELS; copy += 1) {
-    for (const bin of bins) {
+    for (const entry of labelEntries) {
       if (cards.length >= MAX_LABELS) break;
-      const key = `${bin.id}-${copy}`;
+      const { bin, label, height, suffix } = entry;
+      const key = `${bin.id}${suffix}-${copy}`;
       const size = binSizeLabel(bin);
-      const kind = `${size} · ${bin.height}u`;
+      const kind = `${size} · ${height}u`;
       const outer = binOuterSize(bin);
       const physical = formatSize(outer.width, outer.depth, useMm);
       if (style === "cullenect") {
@@ -118,9 +141,9 @@ const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
             key={key}
             className="bin-label-card flex h-14 w-48 flex-col justify-center overflow-hidden border border-black bg-white px-2 text-black"
           >
-            <div className="truncate text-base font-bold leading-none">{bin.label || size}</div>
+            <div className="truncate text-base font-bold leading-none">{label || size}</div>
             <div className="truncate text-[10px] leading-tight">
-              {bin.label ? `Bin ${kind}` : `${bin.height}u bin`}
+              {label ? `Bin ${kind}` : `${height}u bin`}
             </div>
           </div>
         );
@@ -131,7 +154,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
             style={{ "--label-w": `${outer.width}mm` } as React.CSSProperties}
             className="bin-label-card @container flex h-12 w-(--label-w) max-w-full items-center justify-between gap-2 border border-black bg-white px-2 text-black"
           >
-            <div className="min-w-0 truncate text-base font-bold leading-none">{bin.label || size}</div>
+            <div className="min-w-0 truncate text-base font-bold leading-none">{label || size}</div>
             <div className="hidden shrink-0 text-xs @min-[9rem]:block">{kind}</div>
           </div>
         );
@@ -141,8 +164,8 @@ const BinLabels: React.FC<BinLabelsProps> = ({ bins, useMm, numDrawers }) => {
             key={key}
             className="bin-label-card flex min-h-20 w-40 flex-col justify-center border border-black bg-white p-2 text-black"
           >
-            <div className="break-words text-xl font-bold leading-tight">{bin.label || size}</div>
-            <div className="mt-1 text-sm">{bin.label ? `Bin ${kind}` : `${bin.height}u bin`}</div>
+            <div className="break-words text-xl font-bold leading-tight">{label || size}</div>
+            <div className="mt-1 text-sm">{label ? `Bin ${kind}` : `${height}u bin`}</div>
             <div className="text-xs">{physical}</div>
           </div>
         );

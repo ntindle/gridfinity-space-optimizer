@@ -65,6 +65,19 @@ describe("layoutFile", () => {
     expect(parsed?.snapshot.bins.map((bin) => bin.foamPocketDepthMm)).toEqual([60, undefined]);
   });
 
+  it("carries stacked bins through the file round-trip", () => {
+    const withStacked = {
+      ...snapshot(),
+      bins: [
+        { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails" },
+        { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "" },
+      ],
+    };
+    const parsed = parseLayoutFile(serializeLayoutFile(withStacked, "Workshop"));
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedHeight)).toEqual([4, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedLabel)).toEqual(["Nails", undefined]);
+  });
+
   it("rejects garbage JSON", () => {
     expect(parseLayoutFile("not json")).toBeNull();
   });

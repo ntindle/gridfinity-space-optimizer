@@ -45,6 +45,26 @@ const model = (plate: Uint8Array) =>
   );
 
 describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
+  it('prints the stacked bin and notes it in the README only when a stacked bin is set', () => {
+    const plain = createPrintFiles(request({ bins: [bin({ id: 'a', height: 3 })] }));
+    expect(Object.keys(files(plain))).not.toContain('stl/bin-2x1-2u-x1.stl');
+    expect(strFromU8(files(plain)['README.txt'])).not.toContain('Stacked bins on top');
+
+    const stacked = createPrintFiles(
+      request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], lids: true })
+    );
+    const stackedFiles = files(stacked);
+    expect(Object.keys(stackedFiles)).toContain('stl/bin-2x1-2u-x1.stl');
+    expect(Object.keys(stackedFiles)).toContain('stl/lid-2x1-x1.stl');
+    expect(strFromU8(stackedFiles['README.txt'])).toContain('Stacked bins on top');
+
+    const tabbed = createPrintFiles(
+      request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], labelTabs: true })
+    );
+    expect(Object.keys(files(tabbed))).not.toContain('stl/bin-2x1-2u-x1.stl');
+    expect(strFromU8(files(tabbed)['README.txt'])).not.toContain('Stacked bins on top');
+  });
+
   it('adds laser-cut panels and a README laser section only when laser-cut bins are on', () => {
     const bins = [bin({ id: 'a' }), bin({ id: 'b', x: 84 })];
     const off = createPrintFiles(request({ bins }));
