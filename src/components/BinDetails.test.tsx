@@ -173,3 +173,76 @@ describe('BinDetails foam pocket depth', () => {
     expect(screen.getByText(/glue layers of foam together/)).toBeInTheDocument();
   });
 });
+
+describe('BinDetails stacked bin', () => {
+  it('starts off and adds a 2u stacked bin on the first step up', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails();
+    expect(screen.getByRole('group', { name: 'Stacked bin' })).toHaveTextContent('Off');
+    expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Taller stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, stackedHeight: 2 });
+  });
+
+  it('steps the stacked height and turns off below 2u', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails({ bin: { ...bin, stackedHeight: 3 } });
+    expect(screen.getByRole('group', { name: 'Stacked bin' })).toHaveTextContent('3u');
+    await user.click(screen.getByRole('button', { name: 'Taller stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, stackedHeight: 4 });
+    await user.click(screen.getByRole('button', { name: 'Lower stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, stackedHeight: 2 });
+  });
+
+  it('turns the stacked bin off from 2u and stops at 20u', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails({ bin: { ...bin, stackedHeight: 2 } });
+    await user.click(screen.getByRole('button', { name: 'Lower stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, stackedHeight: undefined });
+  });
+
+  it('disables raising at the 20u maximum', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 20 } });
+    expect(screen.getByRole('button', { name: 'Taller stacked bin' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeEnabled();
+  });
+
+  it('shows the combined stacked height on the baseplate', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 2 } });
+    expect(screen.getByText(/Together they stand 43\.6 mm tall on the baseplate/)).toBeInTheDocument();
+  });
+
+  it('shows the combined stacked height in inches when inches are selected', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 2 }, useMm: false });
+    expect(screen.getByText(/Together they stand 1\.71 in tall on the baseplate/)).toBeInTheDocument();
+  });
+
+  it('sets and clears the stacked bin contents', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails({ bin: { ...bin, stackedHeight: 2 } });
+    const input = screen.getByLabelText('Stacked bin contents');
+    await user.type(input, 'Nails');
+    await user.tab();
+    expect(props.onChange).toHaveBeenCalledWith({ ...bin, stackedHeight: 2, stackedLabel: 'Nails' });
+  });
+
+  it('hides the stacked contents field while the stacked bin is off', () => {
+    renderDetails();
+    expect(screen.queryByLabelText('Stacked bin contents')).toBeNull();
+  });
+
+  it('disables the stacked bin stepper with label tabs on and says why', () => {
+    renderDetails({ labelTabs: true, bin: { ...bin, stackedHeight: 2 } });
+    expect(screen.getByRole('button', { name: 'Taller stacked bin' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeDisabled();
+    expect(screen.getByText(/Not used with label tabs/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Stacked bin contents')).toBeNull();
+  });
+
+  it('disables the stacked bin stepper with scoop on and says why', () => {
+    renderDetails({ scoop: true, bin: { ...bin, stackedHeight: 2 } });
+    expect(screen.getByRole('button', { name: 'Taller stacked bin' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeDisabled();
+    expect(screen.getByText(/Not used with scoop bins/)).toBeInTheDocument();
+  });
+});

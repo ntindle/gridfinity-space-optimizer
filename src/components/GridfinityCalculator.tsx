@@ -398,6 +398,8 @@ const GridfinityCalculator: React.FC = () => {
                   printerSize={printerSize}
                   dividerCount={settings.dividerCount}
                   vaseMode={settings.vaseMode}
+                  labelTabs={settings.labelTabs}
+                  scoop={settings.scoop}
                   foamSheet={settings.foamSheet}
                   foamThickness={settings.foamThickness}
                 />
@@ -433,6 +435,8 @@ const GridfinityCalculator: React.FC = () => {
               bins={placedBins}
               useMm={settings.useMm}
               numDrawers={settings.numDrawers}
+              labelTabs={settings.labelTabs}
+              scoop={settings.scoop}
             />
           </>
         ) : (

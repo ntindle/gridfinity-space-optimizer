@@ -588,6 +588,112 @@ describe('collectPrintParts holders', () => {
     expect(new Set(stems).size).toBe(stems.length);
   });
 
+  it('prints one extra plain bin for a stacked bin without duplicating stems', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })],
+      numDrawers: 1,
+      printerSize: A1,
+    });
+    const bins = parts.filter((part) => part.kind === 'bin');
+    expect(bins.map((part) => [part.stem, part.count])).toEqual([
+      ['bin-2x1-3u', 1],
+      ['bin-2x1-2u', 1],
+    ]);
+    const stems = parts.map((part) => part.stem);
+    expect(new Set(stems).size).toBe(stems.length);
+  });
+
+  it('merges a stacked bin into a placed bin of the same size and multiplies by drawers', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({ id: 'a', height: 3, stackedHeight: 2 }),
+        bin({ id: 'b', x: 84, height: 2 }),
+      ],
+      numDrawers: 2,
+      printerSize: A1,
+    });
+    const bins = parts.filter((part) => part.kind === 'bin');
+    expect(bins.map((part) => [part.stem, part.count])).toEqual([
+      ['bin-2x1-3u', 2],
+      ['bin-2x1-2u', 4],
+    ]);
+  });
+
+  it('keeps one lid per stack when stacked bins are present', () => {
+    const plain = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3 })],
+      numDrawers: 1,
+      printerSize: A1,
+      lids: true,
+    }).parts.filter((part) => part.kind === 'lid');
+    const stacked = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })],
+      numDrawers: 1,
+      printerSize: A1,
+      lids: true,
+    }).parts.filter((part) => part.kind === 'lid');
+    expect(stacked.map((part) => [part.stem, part.count])).toEqual(
+      plain.map((part) => [part.stem, part.count])
+    );
+    expect(stacked[0].count).toBe(1);
+    const mixed = collectPrintParts({
+      layout,
+      bins: [
+        bin({ id: 'a', height: 3, stackedHeight: 2 }),
+        bin({ id: 'b', x: 84, height: 2 }),
+      ],
+      numDrawers: 1,
+      printerSize: A1,
+      lids: true,
+    }).parts;
+    expect(mixed.filter((part) => part.kind === 'lid')[0].count).toBe(2);
+    expect(
+      mixed.filter((part) => part.kind === 'bin').reduce((sum, part) => sum + part.count, 0)
+    ).toBe(3);
+  });
+
+  it('ignores stacked bins while label tabs or scoop are on', () => {
+    for (const flags of [{ labelTabs: true }, { scoop: true }]) {
+      const { parts } = collectPrintParts({
+        layout,
+        bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })],
+        numDrawers: 1,
+        printerSize: A1,
+        ...flags,
+      });
+      const bins = parts.filter((part) => part.kind === 'bin');
+      expect(bins).toHaveLength(1);
+      expect(bins[0].count).toBe(1);
+    }
+  });
+
+  it('applies global magnet, screw, and vase flags to the stacked bin part', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 2, holder: 'aa' })],
+      numDrawers: 1,
+      printerSize: A1,
+      magnets: true,
+      screws: true,
+    });
+    const stacked = parts.find((part) => part.stem.startsWith('bin-2x1-2u'));
+    expect(stacked?.binGeometry?.magnetHoles).toBe(true);
+    expect(stacked?.binGeometry?.screwHoles).toBe(true);
+    expect(stacked?.binGeometry?.holder).toBeUndefined();
+    const vase = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })],
+      numDrawers: 1,
+      printerSize: A1,
+      vaseMode: true,
+    }).parts.find((part) => part.stem.startsWith('bin-2x1-2u'));
+    expect(vase?.binGeometry?.vaseMode).toBe(true);
+  });
+
   it('adds no holder volume in vase mode', () => {
     const { parts } = collectPrintParts({
       layout,

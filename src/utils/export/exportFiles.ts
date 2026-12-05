@@ -9,6 +9,7 @@ import {
   testFitParts,
   type PrintPartSummary,
 } from "@/utils/printParts";
+import { sanitizeStackedHeight } from "@/utils/bins";
 import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
 import { baseplateMesh, spacerMesh } from "./gridfinityMesh";
 import { layoutDxfPlan } from "./layoutDxf";
@@ -258,6 +259,11 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     bins.length > 0 &&
       stackBins &&
       `- Stacked bins: identical bins print stacked in Z, nested on the stacking lip with a ${STACK_GAP_MM} mm separation gap, up to the printer's Z height, so fewer plates print; pull the stacked bins apart after printing.`,
+    bins.length > 0 &&
+      request.labelTabs !== true &&
+      request.scoop !== true &&
+      request.bins.some((bin) => sanitizeStackedHeight(bin.stackedHeight) !== undefined) &&
+      "- Stacked bins on top: each bin with a stacked bin prints one extra plain bin of the stacked height to sit on its stacking lip; each stack gets one lid, and the stacked bin gets its own label.",
     bins.length > 0 &&
       request.labelTabs &&
       "- Label tabs: every bin has a raised tab above the stacking lip for a stuck-on label; another bin cannot stack on top of a tabbed bin.",

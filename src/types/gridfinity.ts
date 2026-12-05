@@ -54,6 +54,8 @@ export interface Bin {
   dividerPositions?: number[];
   holder?: HolderKind;
   foamPocketDepthMm?: number;
+  stackedHeight?: number;
+  stackedLabel?: string;
 }
 
 export interface Obstacle {

@@ -42,6 +42,37 @@ describe("BinLabels", () => {
     expect(screen.getByText(/^6 labels, one for every bin/)).toBeInTheDocument();
   });
 
+  it("prints an extra label for a stacked bin with its own contents", () => {
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2, stackedLabel: "Nails" },
+    ];
+    render(<BinLabels bins={stacked} useMm={true} numDrawers={1} />);
+    expect(screen.getByText("Screws")).toBeInTheDocument();
+    expect(screen.getByText("Nails")).toBeInTheDocument();
+    expect(screen.getByText("Bin 2 × 1 · 2u")).toBeInTheDocument();
+    expect(screen.getByText(/^2 labels, one for every bin/)).toBeInTheDocument();
+  });
+
+  it("falls back to the base contents for a stacked bin without its own", () => {
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2 },
+    ];
+    render(<BinLabels bins={stacked} useMm={true} numDrawers={2} />);
+    expect(screen.getAllByText("Screws")).toHaveLength(4);
+    expect(screen.getByText(/^4 labels, one for every bin/)).toBeInTheDocument();
+  });
+
+  it("prints no stacked label while label tabs or scoop are on", () => {
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2, stackedLabel: "Nails" },
+    ];
+    const { rerender } = render(<BinLabels bins={stacked} useMm={true} numDrawers={1} labelTabs />);
+    expect(screen.queryByText("Nails")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+    rerender(<BinLabels bins={stacked} useMm={true} numDrawers={1} scoop />);
+    expect(screen.queryByText("Nails")).toBeNull();
+  });
+
   it("shows the bin's outside size in the chosen unit", () => {
     const { rerender } = render(<BinLabels bins={bins} useMm={true} numDrawers={1} />);
     expect(screen.getByText("83.5 × 41.5 mm")).toBeInTheDocument();

@@ -14,6 +14,7 @@ import {
 } from "@/utils/previewPieceDetails";
 import {
   DEFAULT_BIN_HEIGHT,
+  binGroupCount,
   binIssues,
   binOuterSize,
   binSizeLabel,
@@ -30,6 +31,7 @@ import {
   indexCells,
   maxBinHeight,
   placeBin,
+  sanitizeStackedHeight,
   snapMove,
   snapResize,
   spanRect,
@@ -58,6 +60,8 @@ interface GridfinityVisualPreviewProps {
   printerSize: PrinterSize;
   dividerCount?: number;
   vaseMode?: boolean;
+  labelTabs?: boolean;
+  scoop?: boolean;
   foamSheet?: boolean;
   foamThickness?: number;
 }
@@ -135,6 +139,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   printerSize,
   dividerCount = 0,
   vaseMode = false,
+  labelTabs = false,
+  scoop = false,
   foamSheet = false,
   foamThickness,
 }) => {
@@ -189,7 +195,11 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
     [printerSize]
   );
   const issues = useMemo(() => binIssues(bins, index, limits), [bins, index, limits]);
-  const binGroups = useMemo(() => groupBins(bins, index, limits, dividerCount), [bins, index, limits, dividerCount]);
+  const binGroups = useMemo(
+    () => groupBins(bins, index, limits, dividerCount, { labelTabs, scoop }),
+    [bins, index, limits, dividerCount, labelTabs, scoop]
+  );
+  const stackingEnabled = !labelTabs && !scoop;
   const binGroupKey = useMemo(() => {
     const keys = new Map<string, string>();
     binGroups.forEach((group) => group.bins.forEach((bin) => keys.set(bin.id, group.key)));
@@ -578,6 +588,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                 <ThreeD
                   layout={layout}
                   bins={bins}
+                  labelTabs={labelTabs}
+                  scoop={scoop}
                   obstacles={obstacles}
                   cornerCutouts={effectiveCutouts}
                   drawerMm={drawerMm}
@@ -684,6 +696,9 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                     const selected = selectedBinId === bin.id;
                     const highlighted = binGroupSelected && binGroupKey.get(bin.id) === selectedKey;
                     const size = binSizeLabel(bin);
+                    const stackedHeight = stackingEnabled
+                      ? sanitizeStackedHeight(bin.stackedHeight)
+                      : undefined;
                     return (
                       <div
                         key={bin.id}
@@ -712,12 +727,14 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedHeight !== undefined ? `, with a stacked ${stackedHeight} unit bin on top` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
                           <span aria-hidden="true" className="bin-label">
                             <span className="bin-size">{size.replace(/ /g, "")}</span>
                             {bin.label ? <span className="bin-name">{bin.label}</span> : null}
-                            <span className="bin-height">{bin.height}u</span>
+                            <span className="bin-height">
+                              {bin.height}u{stackedHeight !== undefined ? " +1" : ""}
+                            </span>
                           </span>
                         </button>
                         {selected && !moving ? (
@@ -803,6 +820,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
             useMm={useMm}
             dividerCount={dividerCount}
             vaseMode={vaseMode}
+            labelTabs={labelTabs}
+            scoop={scoop}
             foamSheet={foamSheet}
             foamThickness={foamThickness}
             canResize={(width, depth) =>
@@ -829,7 +848,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
         <ul className="mt-3 divide-y divide-border overflow-hidden rounded-lg border">
           {binGroups.map((group) => {
             const selected = selectedKey === group.key;
-            const count = group.bins.length;
+            const count = binGroupCount(group);
             const total = unitMath.multiply(count, numDrawers);
             const outer = binOuterSize(group);
             const names = [...new Set(group.bins.map((bin) => bin.label).filter(Boolean))];

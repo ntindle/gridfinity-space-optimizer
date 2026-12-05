@@ -3,7 +3,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { boxForPointerClick, buildThreeDBoxes } from "./threeDLayout";
-import { STACKING_LIP_HEIGHT_MM } from "@/utils/bins";
+import { STACKING_LIP_HEIGHT_MM, binTotalHeight } from "@/utils/bins";
 import type { Bin, LayoutItem } from "@/types";
 
 const layout: LayoutItem[] = [
@@ -91,6 +91,38 @@ describe("buildThreeDBoxes", () => {
     expect(binBoxes[0].height).toBeCloseTo(21 + STACKING_LIP_HEIGHT_MM, 9);
     expect(binBoxes[1].height).toBeCloseTo(42 + STACKING_LIP_HEIGHT_MM, 9);
     expect(binBoxes[1].height - binBoxes[0].height).toBeCloseTo(21, 9);
+  });
+
+  it("stacks a second box on the base bin top that still selects the base bin", () => {
+    const stackedBins: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2 },
+      { id: "b2", x: 84, y: 42, width: 42, depth: 42, height: 6, label: "" },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    const binBoxes = boxes.filter((box) => box.kind === "bin");
+    expect(binBoxes).toHaveLength(3);
+    const stacked = binBoxes.find((box) => box.key === "bin:b1:stacked");
+    expect(stacked).toMatchObject({
+      binId: "b1",
+      centerX: -84,
+      centerZ: -31.5,
+      width: 84,
+      depth: 42,
+    });
+    expect(stacked?.baseY).toBeCloseTo(5 + binTotalHeight(3), 9);
+    expect(stacked?.height).toBeCloseTo(binTotalHeight(2), 9);
+    const stackedIndex = binBoxes.findIndex((box) => box.key === "bin:b1:stacked");
+    expect(boxForPointerClick(binBoxes, stackedIndex, 0)?.binId).toBe("b1");
+  });
+
+  it("draws no stacked box while label tabs or scoop are on", () => {
+    const stackedBins: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedHeight: 2 },
+    ];
+    for (const options of [{ labelTabs: true }, { scoop: true }]) {
+      const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm, new Map(), [], options);
+      expect(boxes.filter((box) => box.kind === "bin")).toHaveLength(1);
+    }
   });
 
   it("uses the bin group key when one is known", () => {

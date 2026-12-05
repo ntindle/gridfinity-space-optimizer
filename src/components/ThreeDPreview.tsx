@@ -26,6 +26,8 @@ import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle } from "@/type
 export interface ThreeDPreviewProps {
   layout: LayoutItem[];
   bins: Bin[];
+  labelTabs?: boolean;
+  scoop?: boolean;
   obstacles?: Obstacle[];
   cornerCutouts?: CornerCutout[];
   drawerMm: DrawerSize;
@@ -140,6 +142,8 @@ const KindMesh: React.FC<KindMeshProps> = ({
 const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
   layout,
   bins,
+  labelTabs = false,
+  scoop = false,
   obstacles = [],
   cornerCutouts = [],
   drawerMm,
@@ -165,8 +169,8 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
     [isDark]
   );
   const boxes = useMemo(
-    () => buildThreeDBoxes(layout, bins, drawerMm, binGroupKey, obstacles),
-    [layout, bins, drawerMm, binGroupKey, obstacles]
+    () => buildThreeDBoxes(layout, bins, drawerMm, binGroupKey, obstacles, { labelTabs, scoop }),
+    [layout, bins, drawerMm, binGroupKey, obstacles, labelTabs, scoop]
   );
   const floorGeometry = useMemo(() => {
     if (cornerCutouts.length === 0) return null;

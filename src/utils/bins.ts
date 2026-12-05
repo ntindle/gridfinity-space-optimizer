@@ -295,6 +295,7 @@ export interface BinGroup {
   bins: Bin[];
   dividerPositions?: number[];
   holder?: HolderKind;
+  stackedCount?: number;
 }
 
 const cellKey = (x: number, y: number): string => `${x},${y}`;
@@ -621,14 +622,39 @@ export const effectiveFoamPocketDepthMm = (bin: Bin): number =>
   sanitizeFoamPocketDepthMm(bin.foamPocketDepthMm) ??
   roundFoamPocketDepthMm(binTotalHeight(bin.height));
 
+export const sanitizeStackedHeight = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value)
+    ? unitMath.min(MAX_BIN_HEIGHT, unitMath.max(MIN_BIN_HEIGHT, unitMath.round(value, 0)))
+    : undefined;
+
+export const stackedTotalHeightMm = (bin: Bin): number => {
+  const stacked = sanitizeStackedHeight(bin.stackedHeight);
+  return stacked === undefined
+    ? binTotalHeight(bin.height)
+    : unitMath.add(
+        unitMath.multiply(unitMath.add(bin.height, stacked), BIN_HEIGHT_UNIT_MM),
+        STACKING_LIP_HEIGHT_MM
+      );
+};
+
+export interface GroupBinsOptions {
+  labelTabs?: boolean;
+  scoop?: boolean;
+}
+
+export const binGroupCount = (group: BinGroup): number =>
+  unitMath.add(group.bins.length, group.stackedCount ?? 0);
+
 export const groupBins = (
   bins: Bin[],
   index: CellIndex,
   limits?: BinLimits,
-  dividerCount = 0
+  dividerCount = 0,
+  options: GroupBinsOptions = {}
 ): BinGroup[] => {
   const issues = binIssues(bins, index, limits);
   const groups = new Map<string, BinGroup>();
+  const stackingEnabled = options.labelTabs !== true && options.scoop !== true;
   for (const bin of bins) {
     if (issues.has(bin.id)) continue;
     const cellSize = binTileSize(index, bin) ?? FULL_GRID_SIZE;
@@ -658,6 +684,27 @@ export const groupBins = (
         ...(positions ? { dividerPositions: positions } : {}),
         ...(holder ? { holder } : {}),
       });
+    }
+    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
+    if (
+      stackedHeight !== undefined &&
+      (limits?.height === undefined || stackedHeight <= limits.height)
+    ) {
+      const stackedKey = `bin:${cellSize}:${width}x${depth}x${stackedHeight}`;
+      const stackedGroup = groups.get(stackedKey);
+      if (stackedGroup) {
+        stackedGroup.stackedCount = unitMath.add(stackedGroup.stackedCount ?? 0, 1);
+      } else {
+        groups.set(stackedKey, {
+          key: stackedKey,
+          width,
+          depth,
+          height: stackedHeight,
+          cellSize,
+          bins: [],
+          stackedCount: 1,
+        });
+      }
     }
   }
   return [...groups.values()].sort(
@@ -696,6 +743,7 @@ export const sanitizeBins = (value: unknown): Bin[] => {
     if (seen.has(id)) id = createBinId();
     seen.add(id);
     const foamPocketDepthMm = sanitizeFoamPocketDepthMm(raw.foamPocketDepthMm);
+    const stackedHeight = sanitizeStackedHeight(raw.stackedHeight);
     bins.push({
       id,
       x: raw.x,
@@ -714,6 +762,10 @@ export const sanitizeBins = (value: unknown): Bin[] => {
         : {}),
       ...(sanitizeHolder(raw.holder) ? { holder: sanitizeHolder(raw.holder) } : {}),
       ...(foamPocketDepthMm !== undefined ? { foamPocketDepthMm } : {}),
+      ...(stackedHeight !== undefined ? { stackedHeight } : {}),
+      ...(typeof raw.stackedLabel === "string" && raw.stackedLabel.length > 0
+        ? { stackedLabel: raw.stackedLabel.slice(0, MAX_LABEL_LENGTH) }
+        : {}),
     });
   }
   return bins;

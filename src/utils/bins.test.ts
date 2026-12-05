@@ -1,10 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { calculateGrids } from './gridfinityUtils';
 import {
+  BIN_HEIGHT_UNIT_MM,
   FOAM_POCKET_DEPTH_MAX_MM,
   FOAM_POCKET_DEPTH_MIN_MM,
   MAX_BIN_HEIGHT,
+  MAX_LABEL_LENGTH,
+  MIN_BIN_HEIGHT,
   STACKING_LIP_HEIGHT_MM,
+  binGroupCount,
   binIssues,
   binOuterSize,
   binSizeLabel,
@@ -27,6 +31,8 @@ import {
   sanitizeDividerCount,
   sanitizeDividerPositions,
   sanitizeFoamPocketDepthMm,
+  sanitizeStackedHeight,
+  stackedTotalHeightMm,
   snapMove,
   snapResize,
   spanRect,
@@ -284,6 +290,109 @@ describe('groupBins', () => {
     expect(groups[0].key).toBe('bin:42:84x42x3');
     expect(groups[0].bins.map((item) => item.id)).toEqual(['a', 'b', 'c']);
   });
+
+  it('adds one plain stacked bin to the group matching its height and footprint', () => {
+    const groups = groupBins(
+      [
+        bin({ id: 'a', width: 84, stackedHeight: 2 }),
+        bin({ id: 'b', x: 84, width: 84, height: 2 }),
+      ],
+      index
+    );
+    expect(groups.map((group) => [group.key, group.bins.map((item) => item.id), group.stackedCount])).toEqual([
+      ['bin:42:84x42x3', ['a'], undefined],
+      ['bin:42:84x42x2', ['b'], 1],
+    ]);
+    expect(binGroupCount(groups[1])).toBe(2);
+  });
+
+  it('creates a stacked-only group when no placed bin matches the stacked height', () => {
+    const groups = groupBins([bin({ id: 'a', width: 84, stackedHeight: 2 })], index);
+    expect(groups.map((group) => [group.key, group.bins.length, group.stackedCount])).toEqual([
+      ['bin:42:84x42x3', 1, undefined],
+      ['bin:42:84x42x2', 0, 1],
+    ]);
+    expect(binGroupCount(groups[1])).toBe(1);
+  });
+
+  it('does not inherit the base bin holder or custom divider positions', () => {
+    const holderGroups = groupBins(
+      [bin({ id: 'a', width: 84, holder: 'aa', stackedHeight: 2 })],
+      index
+    );
+    const stackedHolder = holderGroups.find((group) => group.height === 2);
+    expect(stackedHolder?.holder).toBeUndefined();
+    expect(stackedHolder?.stackedCount).toBe(1);
+    const dividerGroups = groupBins(
+      [bin({ id: 'a', width: 84, dividerPositions: [0.25], stackedHeight: 2 })],
+      index,
+      undefined,
+      1
+    );
+    const stackedDivider = dividerGroups.find((group) => group.height === 2);
+    expect(stackedDivider?.key).toBe('bin:42:84x42x2');
+    expect(stackedDivider?.dividerPositions).toBeUndefined();
+  });
+
+  it('ignores stacked heights while label tabs or scoop are on', () => {
+    const bins = [bin({ id: 'a', width: 84, stackedHeight: 2 })];
+    for (const options of [{ labelTabs: true }, { scoop: true }]) {
+      const groups = groupBins(bins, index, undefined, 0, options);
+      expect(groups).toHaveLength(1);
+      expect(groups[0].stackedCount).toBeUndefined();
+    }
+  });
+
+  it('ignores invalid and too-tall stacked heights', () => {
+    const invalid = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: Number.NaN })],
+      index
+    );
+    expect(invalid).toHaveLength(1);
+    const tooTall = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 5 })],
+      index,
+      { width: 256, depth: 256, height: 3 }
+    );
+    expect(tooTall).toHaveLength(1);
+    expect(tooTall[0].stackedCount).toBeUndefined();
+  });
+
+  it('groups stacked bins on half-size grids by their half-grid footprint', () => {
+    const halfIndex = indexCells(gridCells(halfLayout));
+    const groups = groupBins(
+      [bin({ id: 'a', width: 21, depth: 21, stackedHeight: 2 })],
+      halfIndex
+    );
+    expect(groups.map((group) => [group.key, group.cellSize, group.stackedCount])).toEqual([
+      ['bin:21:21x21x3', 21, undefined],
+      ['bin:21:21x21x2', 21, 1],
+    ]);
+  });
+});
+
+describe('stacked bins', () => {
+  it('clamps stacked heights to whole units in range and drops non-numbers', () => {
+    expect(sanitizeStackedHeight(2)).toBe(MIN_BIN_HEIGHT);
+    expect(sanitizeStackedHeight(20)).toBe(MAX_BIN_HEIGHT);
+    expect(sanitizeStackedHeight(999)).toBe(MAX_BIN_HEIGHT);
+    expect(sanitizeStackedHeight(-5)).toBe(MIN_BIN_HEIGHT);
+    expect(sanitizeStackedHeight(3.6)).toBe(4);
+    expect(sanitizeStackedHeight(Number.NaN)).toBeUndefined();
+    expect(sanitizeStackedHeight(Number.POSITIVE_INFINITY)).toBeUndefined();
+    expect(sanitizeStackedHeight('3')).toBeUndefined();
+    expect(sanitizeStackedHeight(undefined)).toBeUndefined();
+  });
+
+  it('measures the combined stacked height with one stacking lip', () => {
+    expect(stackedTotalHeightMm(bin({ height: 3 }))).toBe(binTotalHeight(3));
+    expect(stackedTotalHeightMm(bin({ height: 3, stackedHeight: 2 }))).toBeCloseTo(
+      5 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM
+    );
+    expect(stackedTotalHeightMm(bin({ height: 3, stackedHeight: 999 }))).toBeCloseTo(
+      23 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM
+    );
+  });
 });
 
 describe('sanitizeBins', () => {
@@ -335,6 +444,32 @@ describe('sanitizeBins', () => {
       ['d', undefined],
       ['e', undefined],
     ]);
+  });
+
+  it('carries stacked bins, clamping heights and slicing labels, and drops invalid ones', () => {
+    const bins = sanitizeBins([
+      bin({ id: 'a', stackedHeight: 4, stackedLabel: 'Nails' }),
+      bin({ id: 'b', stackedHeight: 999 }),
+      bin({ id: 'c', stackedHeight: -5 }),
+      bin({ id: 'd', stackedHeight: Number.NaN }),
+      bin({ id: 'e', stackedHeight: '3' as unknown as number }),
+      bin({ id: 'f', stackedHeight: 2, stackedLabel: 'x'.repeat(500) }),
+      bin({ id: 'g', stackedLabel: 42 as unknown as string }),
+      bin({ id: 'h' }),
+    ]);
+    expect(bins.map((item) => [item.id, item.stackedHeight])).toEqual([
+      ['a', 4],
+      ['b', MAX_BIN_HEIGHT],
+      ['c', MIN_BIN_HEIGHT],
+      ['d', undefined],
+      ['e', undefined],
+      ['f', 2],
+      ['g', undefined],
+      ['h', undefined],
+    ]);
+    expect(bins[0].stackedLabel).toBe('Nails');
+    expect(bins[5].stackedLabel).toHaveLength(MAX_LABEL_LENGTH);
+    expect(bins[6].stackedLabel).toBeUndefined();
   });
 
   it('carries foam pocket depths, stepping and clamping them, and drops non-numbers', () => {

@@ -13,6 +13,7 @@ import {
   FOAM_POCKET_DEPTH_MIN_MM,
   FOAM_POCKET_DEPTH_STEP_MM,
   HOLDER_PRESETS,
+  MAX_BIN_HEIGHT,
   MIN_BIN_HEIGHT,
   binOuterSize,
   binSizeLabel,
@@ -22,8 +23,11 @@ import {
   holderLayout,
   sanitizeDividerPositions,
   sanitizeHolder,
+  sanitizeStackedHeight,
+  stackedTotalHeightMm,
   type BinIssue,
 } from "@/utils/bins";
+import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
 import { sanitizeFoamThickness } from "@/utils/export/foamInsert";
 import type { Bin, HolderKind } from "@/types";
 
@@ -42,6 +46,8 @@ interface BinDetailsProps {
   useMm: boolean;
   dividerCount: number;
   vaseMode?: boolean;
+  labelTabs?: boolean;
+  scoop?: boolean;
   foamSheet?: boolean;
   foamThickness?: number;
   canResize: (width: number, depth: number) => boolean;
@@ -59,6 +65,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   useMm,
   dividerCount,
   vaseMode = false,
+  labelTabs = false,
+  scoop = false,
   foamSheet = false,
   foamThickness,
   canResize,
@@ -104,6 +112,16 @@ const BinDetails: React.FC<BinDetailsProps> = ({
       : foamDepth > sheetThickness
         ? `Deeper than one ${sheetThickness} mm sheet — glue layers of foam together and cut through the stack.`
         : `Matches the ${sheetThickness} mm sheet — cut through one sheet.`;
+  const stackedHeight = sanitizeStackedHeight(bin.stackedHeight);
+  const stackingBlocked = labelTabs || scoop;
+  const stackedMax = unitMath.min(MAX_BIN_HEIGHT, unitMath.max(maxHeight, MIN_BIN_HEIGHT));
+  const stackedHint = labelTabs
+    ? "Not used with label tabs — a tabbed bin can't have another bin stacked on top of it."
+    : scoop
+      ? "Not used with scoop bins — the dipped front wall leaves no stacking lip to hold another bin."
+      : stackedHeight !== undefined
+        ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+        : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
 
   return (
     <section
@@ -200,6 +218,51 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                   : `${holderFit.pocketsX} × ${holderFit.pocketsY} pockets print inside this bin, replacing its dividers. Pick a bin height at least the item length.`
                 : "Printed walls inside this bin form pockets or slots for batteries, bits, pens, or cards, replacing its dividers."}
         </p>
+      </div>
+      <div className="mt-3">
+        <Stepper
+          label="Stacked bin"
+          value={stackedHeight !== undefined ? `${stackedHeight}u` : "Off"}
+          canDecrease={!stackingBlocked && stackedHeight !== undefined}
+          canIncrease={
+            !stackingBlocked &&
+            (stackedHeight === undefined || stackedHeight < stackedMax)
+          }
+          onDecrease={() =>
+            onChange({
+              ...bin,
+              stackedHeight:
+                stackedHeight === MIN_BIN_HEIGHT
+                  ? undefined
+                  : unitMath.subtract(stackedHeight ?? MIN_BIN_HEIGHT, 1),
+            })
+          }
+          onIncrease={() =>
+            onChange({
+              ...bin,
+              stackedHeight:
+                stackedHeight === undefined
+                  ? MIN_BIN_HEIGHT
+                  : unitMath.min(stackedMax, unitMath.add(stackedHeight, 1)),
+            })
+          }
+          decreaseLabel="Lower stacked bin"
+          increaseLabel="Taller stacked bin"
+        />
+        <p className="mt-0.5 text-xs text-muted-foreground">{stackedHint}</p>
+        {stackedHeight !== undefined && !stackingBlocked ? (
+          <div className="mt-3">
+            <BinContentsInput
+              value={bin.stackedLabel ?? ""}
+              inputId={`bin-stacked-contents-${bin.id}`}
+              label="Stacked bin contents"
+              hint="Printed on the stacked bin's label."
+              onCommit={(label) =>
+                onChange({ ...bin, stackedLabel: label === "" ? undefined : label })
+              }
+            />
+          </div>
+        ) : null}
       </div>
       {foamSheet ? (
         <div className="mt-3">

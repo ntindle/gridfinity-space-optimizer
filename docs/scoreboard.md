@@ -388,6 +388,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 
 Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
 
+## 2026-12-05, PR #202 (stacked bins, F9)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 88.0% |
+| Lighthouse perf | 70 / 73 | 74 / 72 |
+| TTI | 3733 / 3679 ms | 3699 / 3799 ms |
+| Input-to-preview (median) | 45.1 / 41.2 ms | 41.8 / 55.4 ms |
+| Layout task | 4 steps, 538 / 566 ms | 4 steps, 526 / 527 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 78 / 77 ms | 1 click, 75 / 82 ms |
+
+Verdict: no credible regression past noise. Load metrics flip sign between pairs (Lighthouse −4 in pair 1 and +1 in pair 2; TTI +34 and −120 ms), and the interaction metrics do the same (input-to-preview +3.3 and −14.2 ms; share +3 and −5 ms); layout favors trunk by 12 and 39 ms on the drawer-dims-to-baseplates path this diff does not touch — the stacked stepper renders only with a bin selected, and grouping adds one constant-time stacked check per placed bin. Parity +1.0pp (F9 ❌→🟡); a placed bin can carry one same-footprint plain bin stacked on its lip with its own height (2–20u) and contents, counted in the print plan, estimates, parts list, labels, and 3D view, with one lid per stack; stacking is disabled under label tabs and scoop, persists per bin (`stackedHeight`/`stackedLabel`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links), and free layer-2 placement plus 3+ layers remain open. Bundle delta: index chunk 317,633 → 320,111 B (+0.78%); export chunk 52,732 → 53,029 B (+0.56%).
+
 ## 2026-12-04, PR #201 (foam pocket depths, F13)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).

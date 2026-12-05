@@ -93,6 +93,24 @@ describe("parseSavedLayouts", () => {
     expect(parsed[0].snapshot.bins.map((item) => item.foamPocketDepthMm)).toEqual([60, undefined]);
   });
 
+  it("carries stacked bins through a snapshot round-trip and clamps invalid heights", () => {
+    const layouts = [
+      entry({
+        snapshot: {
+          ...snapshot(),
+          bins: [
+            { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails" },
+            { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 999 },
+            { id: "b3", x: 126, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: "tall" as never },
+          ],
+        },
+      }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedHeight)).toEqual([4, 20, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedLabel)).toEqual(["Nails", undefined, undefined]);
+  });
+
   it("defaults magnets to false for a legacy snapshot without the field", () => {
     const legacy = entry({
       snapshot: { ...snapshot(), magnets: undefined } as unknown as SavedLayoutSnapshot,

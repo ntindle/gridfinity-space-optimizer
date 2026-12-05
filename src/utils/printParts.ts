@@ -12,6 +12,7 @@ import {
   LID_THICKNESS_MM,
   MAX_BIN_HEIGHT,
   STACKING_LIP_HEIGHT_MM,
+  binGroupCount,
   binIssues,
   binOuterSize,
   binSizeLabel,
@@ -117,7 +118,7 @@ const binParts = (
   );
   const limits = { ...bed, height: maxUnits };
   const skipped = binIssues(bins, index, limits).size;
-  const groups = groupBins(bins, index, limits, dividerCount);
+  const groups = groupBins(bins, index, limits, dividerCount, { labelTabs, scoop });
   const parts = groups.map((group): PrintPartSummary => {
     const half = group.cellSize === HALF_GRID_SIZE;
     const size = binSizeLabel(group);
@@ -139,7 +140,7 @@ const binParts = (
       width: outer.width,
       depth: outer.depth,
       height: unitMath.add(outer.height, tabAllowance),
-      count: unitMath.multiply(group.bins.length, numDrawers),
+      count: unitMath.multiply(binGroupCount(group), numDrawers),
       binGeometry: {
         columns: unitMath.round(unitMath.divide(group.width, group.cellSize), 0),
         rows: unitMath.round(unitMath.divide(group.depth, group.cellSize), 0),
@@ -159,6 +160,7 @@ const binParts = (
   if (!lids) return { parts, skipped };
   const lidsByFootprint = new Map<string, PrintPartSummary>();
   for (const group of groups) {
+    if (group.bins.length === 0) continue;
     const half = group.cellSize === HALF_GRID_SIZE;
     const size = binSizeLabel(group);
     const outer = binOuterSize(group);
