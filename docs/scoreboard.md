@@ -388,6 +388,22 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 
 Verdict: no credible regression past noise. Load metrics overlap (Lighthouse within 1 point in pair 1 and level in pair 2; TTI gaps of 14 and 61 ms sit inside the branch's own 120 ms pair-to-pair swing). Interaction metrics flip or overlap (input-to-preview branch-favoring in pair 1, trunk-favoring in pair 2; layout within 35 ms; share within 7 ms). Parity +2.0pp (F23 ❌→✅); a Laser-cut bins switch in Bin options adds finger-jointed flat panels (floor plus four walls per distinct bin size, true millimetre scale for 2-6 mm sheet) as `laser/laser-cut-bins.dxf` and `.svg` in the Download files zip, assembled into plain bins with no stacking lip or baseplate foot; persisted as `gridfinity_laserCut` and `gridfinity_laserThickness`, local-only, carried in saved-layout snapshots with legacy defaults off/3, excluded from share links. Bundle delta: index chunk 297,722 → 305,644 B (+2.7%).
 
+## 2026-12-06, SEO basics (robots/sitemap, social cards, structured data)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 89.0% |
+| Lighthouse perf | 68 / 74 | 69 / 70 |
+| TTI | 3925 / 3651 ms | 3844 / 3833 ms |
+| Input-to-preview (median) | 45.2 / 47.3 ms | 47.8 / 38.6 ms |
+| Layout task | 4 steps, 544 / 538 ms | 4 steps, 545 / 545 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 79 / 79 ms | 1 click, 77 / 74 ms |
+
+Verdict: no credible regression past noise. Load metrics flip sign between pairs (Lighthouse −1 in pair 1 and +4 in pair 2; TTI +81 and −182 ms), input-to-preview flips (−2.6 and +8.7 ms), layout is level within 7 ms, and share favors trunk by 2 and 5 ms — the diff adds static metadata plus a below-the-fold FAQ section and does not touch the drawer-edit, layout, or share paths. Parity unchanged at 89.0% on both sides; SEO basics shipped: robots.txt now points at the canonical https://gridfinitylayout.com/sitemap.xml (the old gridfinity-space-optimizer.com sitemap URL is gone), a one-URL sitemap.xml lists only https://gridfinitylayout.com/, Open Graph and Twitter cards carry an absolute 1200×630 og-image.png, and WebApplication plus FAQPage JSON-LD mirror a visible FAQ in the About section; the build-generated service worker precaches /sitemap.xml and /og-image.png, verified in dist alongside the metadata and parseable JSON-LD. Static-byte delta: +36,573 B (og-image.png 36,410 B + sitemap.xml 172 B − robots.txt 9 B). Bundle delta: index chunk 320,838 → 321,921 B (+0.34%).
+
 ## 2026-12-05, PR #202 (stacked bins, F9)
 
 Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).

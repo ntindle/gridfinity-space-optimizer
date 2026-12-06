@@ -21,6 +21,29 @@ const STEPS = [
   },
 ];
 
+const FAQS = [
+  {
+    question: "What does Gridfinity Layout do?",
+    answer:
+      "Enter your drawer's inside dimensions and your 3D printer to get every Gridfinity baseplate, spacer, and bin label you need, split to fit your print bed.",
+  },
+  {
+    question: "Do I need to install anything?",
+    answer:
+      "No. Gridfinity Layout runs in your web browser, so there is nothing to install.",
+  },
+  {
+    question: "What files can I download?",
+    answer:
+      "One zip has every bin, baseplate, and spacer as STL files, plus 3MF plates laid out for your printer.",
+  },
+  {
+    question: "Can I save or share a layout?",
+    answer:
+      "Yes. You can save layouts on this device and share them with a share link.",
+  },
+];
+
 const About: React.FC = () => {
   return (
     <section
@@ -74,6 +97,21 @@ const About: React.FC = () => {
               </li>
             ))}
           </ol>
+          <h2 className="mt-10 text-xl font-semibold tracking-[-0.02em]">
+            Frequently asked questions
+          </h2>
+          <dl className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
+            {FAQS.map((faq) => (
+              <div key={faq.question}>
+                <dt className="text-[15px] font-semibold tracking-[-0.01em]">
+                  {faq.question}
+                </dt>
+                <dd className="mt-1 text-sm leading-relaxed text-muted-foreground text-pretty">
+                  {faq.answer}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
     </section>
