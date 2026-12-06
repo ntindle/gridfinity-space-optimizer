@@ -35,6 +35,8 @@ const emittedFiles = [
   "icons/apple-touch-icon.png",
   "gridfinity-favicon.svg",
   "robots.txt",
+  "sitemap.xml",
+  "og-image.png",
   "sw.js",
 ];
 
