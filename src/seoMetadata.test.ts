@@ -82,6 +82,11 @@ describe("seo metadata", () => {
     expect(app?.name).toBe("Gridfinity Layout");
     expect(app?.url).toBe("https://gridfinitylayout.com/");
     expect(app?.image).toBe("https://gridfinitylayout.com/og-image.png");
+    expect(app?.author).toEqual({
+      "@type": "Person",
+      name: "Nick Tindle",
+      url: "https://ntindle.com/",
+    });
     expect(app?.browserRequirements).toContain("JavaScript");
     expect(app?.featureList).toContain("STL and 3MF download files");
     const faq = graph.find((node) => node["@type"] === "FAQPage");

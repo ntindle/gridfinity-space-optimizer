@@ -13,6 +13,9 @@ const LINKS = [
 const linkClass =
   "rounded-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-current focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
+const inlineLinkClass =
+  "rounded-sm font-medium text-foreground underline decoration-foreground/30 underline-offset-4 transition-colors duration-150 hover:decoration-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
+
 const Footer = () => {
   return (
     <footer className="border-t border-border/70 pb-[env(safe-area-inset-bottom)]">
@@ -21,7 +24,15 @@ const Footer = () => {
           <LogoMark className="size-4 text-foreground" />
           <span>
             © {new Date().getFullYear()} Gridfinity Layout · Open source under
-            MIT
+            MIT · Made by{" "}
+            <a
+              href="https://ntindle.com"
+              target="_blank"
+              rel="author noreferrer"
+              className={inlineLinkClass}
+            >
+              Nick Tindle
+            </a>
           </span>
         </p>
         <nav aria-label="Footer">
