@@ -64,6 +64,25 @@ describe('planPlates', () => {
     expectValid(plates, A1);
   });
 
+  it('places parts diagonally when they only fit the bed at 45 degrees', () => {
+    const mini: PrinterSize = { x: 180, y: 180, z: 180 };
+    const plates = planPlates([{ key: 'long', width: 209.5, depth: 41.5, count: 1 }], mini);
+    expect(plates).toHaveLength(1);
+    expect(plates[0].placements[0]).toMatchObject({ key: 'long', diagonal: true, rotated: false });
+    expect(plates[0].placements[0].width).toBeCloseTo(177.48, 2);
+    expect(plates[0].placements[0].depth).toBeCloseTo(177.48, 2);
+    expectValid(plates, mini);
+    expect(() => planPlates([{ key: 'longer', width: 251.5, depth: 41.5, count: 1 }], mini)).toThrow(
+      'larger than the printer bed'
+    );
+  });
+
+  it('never places a part diagonally when it fits the bed axis-aligned', () => {
+    const plates = planPlates([{ key: 'long', width: 209.5, depth: 41.5, count: 2 }], A1);
+    expect(plates[0].placements.every((placement) => !placement.diagonal)).toBe(true);
+    expectValid(plates, A1);
+  });
+
   it('prints one plate several times when the parts are identical', () => {
     const plates = planPlates([{ key: 'plate', width: 252, depth: 252, count: 3 }], A1);
     expect(plates).toEqual([
@@ -93,7 +112,7 @@ describe('planPlates', () => {
   });
 
   it('refuses a part bigger than the bed', () => {
-    expect(() => planPlates([{ key: 'huge', width: 300, depth: 42, count: 1 }], A1)).toThrow(
+    expect(() => planPlates([{ key: 'huge', width: 400, depth: 42, count: 1 }], A1)).toThrow(
       /larger than the printer bed/
     );
   });

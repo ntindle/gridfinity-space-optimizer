@@ -443,9 +443,18 @@ const roomOn = (bed: { width: number; depth: number }) => ({
   depth: unitMath.add(bed.depth, BIN_CLEARANCE_MM),
 });
 
+const diagonalSide = (rect: Pick<Rect, "width" | "depth">): number =>
+  unitMath.divide(unitMath.add(rect.width, rect.depth), unitMath.sqrt(2));
+
+const fitsDiagonal = (rect: Pick<Rect, "width" | "depth">, room: { width: number; depth: number }) => {
+  const side = diagonalSide(rect);
+  return side <= room.width && side <= room.depth;
+};
+
 const fitsRoom = (rect: Pick<Rect, "width" | "depth">, room: { width: number; depth: number }) =>
   (rect.width <= room.width && rect.depth <= room.depth) ||
-  (rect.depth <= room.width && rect.width <= room.depth);
+  (rect.depth <= room.width && rect.width <= room.depth) ||
+  fitsDiagonal(rect, room);
 
 export const fitsBed = (
   rect: Pick<Rect, "width" | "depth">,

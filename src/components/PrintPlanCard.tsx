@@ -104,6 +104,7 @@ const PlateRow: React.FC<PlateRowProps> = ({ label, plate, byKey }) => {
       <span className="shrink-0 text-[13px] tabular-nums text-muted-foreground">
         {pluralize(plateParts, "part")}
         {stackDepth > 1 ? ` · stacks up to ${stackDepth} high` : null}
+        {plate.placements.some((placement) => placement.diagonal) ? " · diagonal" : null}
         {plate.copies > 1 ? ` · print ${plate.copies} times` : null}
       </span>
     </li>

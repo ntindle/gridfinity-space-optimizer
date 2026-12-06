@@ -29,7 +29,7 @@ import { binMesh } from "./binMesh";
 import { lidMesh } from "./lidMesh";
 import { meshToStl } from "./stl";
 import { meshToStep } from "./step";
-import { createThreeMf, quarterTurn, translation } from "./threeMf";
+import { createThreeMf, eighthTurn, quarterTurn, translation } from "./threeMf";
 import { createZip, type ZipEntry } from "./zip";
 import type { Mesh } from "./mesh";
 
@@ -186,19 +186,37 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     const objects = members.map((part) => ({ name: part.label, mesh: meshFor(part) }));
     const items = plate.placements.map((placement) => {
       const part = byKey.get(placement.key);
-      const origin = placementMeshOrigin(
-        placement,
-        connectorProtrusion(part?.gridGeometry?.connectors)
+      const protrusion = connectorProtrusion(part?.gridGeometry?.connectors);
+      const origin = placementMeshOrigin(placement, protrusion);
+      const diagonalCos = unitMath.divide(unitMath.sqrt(2), 2);
+      const diagonalX = unitMath.add(
+        placement.x,
+        unitMath.multiply(
+          diagonalCos,
+          unitMath.add(
+            unitMath.add(protrusion.left ?? 0, part?.depth ?? placement.depth),
+            protrusion.top ?? 0
+          )
+        )
+      );
+      const diagonalY = unitMath.add(
+        placement.y,
+        unitMath.multiply(
+          diagonalCos,
+          unitMath.add(protrusion.left ?? 0, protrusion.bottom ?? 0)
+        )
       );
       return {
         object: keys.indexOf(placement.key),
-        transform: placement.rotated
-          ? quarterTurn(
-              unitMath.add(origin.x, part?.depth ?? placement.width),
-              origin.y,
-              placement.z ?? 0
-            )
-          : translation(origin.x, origin.y, placement.z ?? 0),
+        transform: placement.diagonal
+          ? eighthTurn(diagonalX, diagonalY, placement.z ?? 0)
+          : placement.rotated
+            ? quarterTurn(
+                unitMath.add(origin.x, part?.depth ?? placement.width),
+                origin.y,
+                placement.z ?? 0
+              )
+            : translation(origin.x, origin.y, placement.z ?? 0),
       };
     });
     entries.push([
@@ -214,7 +232,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       { store: true },
     ]);
     plateLines.push(
-      `  ${pad(file, 36)} ${pad(plate.copies === 1 ? "print once" : `print ${plate.copies} times`, 16)} ${describePlate(plate, labels)}${plateStackDepth(plate) > 1 ? ` · stacks up to ${plateStackDepth(plate)} high` : ""}`
+      `  ${pad(file, 36)} ${pad(plate.copies === 1 ? "print once" : `print ${plate.copies} times`, 16)} ${describePlate(plate, labels)}${plateStackDepth(plate) > 1 ? ` · stacks up to ${plateStackDepth(plate)} high` : ""}${plate.placements.some((placement) => placement.diagonal) ? " · diagonal" : ""}`
     );
   });
 

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { strFromU8, unzipSync } from 'fflate';
-import { createThreeMf, modelXml, quarterTurn, translation } from './threeMf';
+import { createThreeMf, eighthTurn, modelXml, quarterTurn, translation } from './threeMf';
 import { spacerMesh } from './gridfinityMesh';
 
 const box = spacerMesh(10, 20, 5);
@@ -55,6 +55,16 @@ describe('createThreeMf', () => {
       ],
     });
     expect(again).toEqual(file);
+  });
+
+  it('builds a 45-degree transform for diagonal placements', () => {
+    const transform = eighthTurn(10, 20, 3);
+    expect(transform).toHaveLength(12);
+    expect(transform[0]).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(transform[1]).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(transform[3]).toBeCloseTo(-Math.SQRT1_2, 12);
+    expect(transform[4]).toBeCloseTo(Math.SQRT1_2, 12);
+    expect(transform.slice(9)).toEqual([10, 20, 3]);
   });
 
   it('refuses empty plates and dangling items', () => {
