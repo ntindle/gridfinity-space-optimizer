@@ -1,4 +1,5 @@
 import { createZip } from "./zip";
+import { unitMath } from "@/services/unitMath";
 import type { Mesh } from "./mesh";
 
 export interface ThreeMfObject {
@@ -33,6 +34,23 @@ const RELATIONSHIPS = `<?xml version="1.0" encoding="UTF-8"?>
 export const translation = (x: number, y: number, z: number = 0): number[] => [1, 0, 0, 0, 1, 0, 0, 0, 1, x, y, z];
 
 export const quarterTurn = (x: number, y: number, z: number = 0): number[] => [0, 1, 0, -1, 0, 0, 0, 0, 1, x, y, z];
+
+const DIAGONAL_COS = unitMath.divide(unitMath.sqrt(2), 2);
+
+export const eighthTurn = (x: number, y: number, z: number = 0): number[] => [
+  DIAGONAL_COS,
+  DIAGONAL_COS,
+  0,
+  -DIAGONAL_COS,
+  DIAGONAL_COS,
+  0,
+  0,
+  0,
+  1,
+  x,
+  y,
+  z,
+];
 
 const escapeXml = (value: string): string =>
   value

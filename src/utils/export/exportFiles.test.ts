@@ -65,6 +65,59 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(strFromU8(files(tabbed)['README.txt'])).not.toContain('Stacked bins on top');
   });
 
+  it('places a 5x1 bin diagonally on an A1 Mini plate within the bed', () => {
+    const mini: PrinterSize = { x: 180, y: 180, z: 180 };
+    const drawerSize: DrawerSize = { width: 12, height: 8 };
+    const bundle = createPrintFiles(
+      request({
+        drawerSize,
+        layout: calculateGrids(drawerSize, mini, false, false).layout,
+        printerName: 'Bambu Lab A1 Mini',
+        printerSize: mini,
+        bins: [bin({ id: 'long', width: 210, depth: 42, height: 3 })],
+      })
+    );
+    const bundleFiles = files(bundle);
+    expect(strFromU8(bundleFiles['README.txt'])).toContain('diagonal');
+    const plateName = Object.keys(bundleFiles).find(
+      (name) => name.startsWith('3mf/plate-') && name.includes('bins')
+    );
+    expect(plateName).toBeDefined();
+    const doc = model(bundleFiles[plateName as string]);
+    const vertices = [...doc.getElementsByTagName('vertex')].map((vertex) => [
+      Number(vertex.getAttribute('x')),
+      Number(vertex.getAttribute('y')),
+      Number(vertex.getAttribute('z')),
+    ]);
+    const items = [...doc.getElementsByTagName('item')];
+    expect(items.length).toBeGreaterThan(0);
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const item of items) {
+      const t = (item.getAttribute('transform') ?? '').split(' ').map(Number);
+      expect(t).toHaveLength(12);
+      expect(t[0]).toBeCloseTo(Math.SQRT1_2, 5);
+      for (const [x, y, z] of vertices) {
+        const worldX = t[0] * x + t[3] * y + t[6] * z + t[9];
+        const worldY = t[1] * x + t[4] * y + t[7] * z + t[10];
+        minX = Math.min(minX, worldX);
+        minY = Math.min(minY, worldY);
+        maxX = Math.max(maxX, worldX);
+        maxY = Math.max(maxY, worldY);
+      }
+    }
+    expect(minX).toBeGreaterThanOrEqual(0);
+    expect(minY).toBeGreaterThanOrEqual(0);
+    expect(maxX).toBeLessThanOrEqual(180);
+    expect(maxY).toBeLessThanOrEqual(180);
+    expect(maxX - minX).toBeGreaterThan(170);
+    expect(maxX - minX).toBeLessThanOrEqual(177.49);
+    expect(maxY - minY).toBeGreaterThan(170);
+    expect(maxY - minY).toBeLessThanOrEqual(177.49);
+  });
+
   it('adds laser-cut panels and a README laser section only when laser-cut bins are on', () => {
     const bins = [bin({ id: 'a' }), bin({ id: 'b', x: 84 })];
     const off = createPrintFiles(request({ bins }));

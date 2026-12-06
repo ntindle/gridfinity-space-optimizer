@@ -49,6 +49,7 @@ export interface PlatePlacement {
   width: number;
   depth: number;
   rotated: boolean;
+  diagonal?: boolean;
   z?: number;
 }
 
@@ -163,11 +164,15 @@ const trueFootprint = (part: PlanPart): { width: number; depth: number } => {
   };
 };
 
+const diagonalSide = (footprint: { width: number; depth: number }): number =>
+  unitMath.divide(unitMath.add(footprint.width, footprint.depth), unitMath.sqrt(2));
+
 const place = (
   state: PlateState,
   part: PlanPart,
   gap: number,
-  stack: StackConfig | null
+  stack: StackConfig | null,
+  diagonal: boolean
 ): PlateState | null => {
   if (stack) {
     const footprints = new Map<
@@ -176,7 +181,7 @@ const place = (
     >();
     for (const item of state.placements) {
       if (item.key !== part.key) continue;
-      const id = `${item.x}|${item.y}|${item.width}|${item.depth}|${item.rotated}`;
+      const id = `${item.x}|${item.y}|${item.width}|${item.depth}|${item.rotated}|${item.diagonal ?? false}`;
       const existing = footprints.get(id);
       if (existing) {
         existing.count = unitMath.add(existing.count, 1);
@@ -202,6 +207,7 @@ const place = (
             width: best.item.width,
             depth: best.item.depth,
             rotated: best.item.rotated,
+            diagonal: best.item.diagonal,
             z: unitMath.add(best.topZ, stack.pitch),
           },
         ],
@@ -211,12 +217,27 @@ const place = (
   const { width: trueWidth, depth: trueDepth } = trueFootprint(part);
   const width = unitMath.add(trueWidth, gap);
   const depth = unitMath.add(trueDepth, gap);
-  const turns = trueWidth === trueDepth ? [false] : [false, true];
-  let best: { rect: Rect; rotated: boolean; short: number; long: number } | null = null;
+  const side = diagonalSide({ width: trueWidth, depth: trueDepth });
+  const orientations: { rotated: boolean; diagonal: boolean; footprintWidth: number; footprintDepth: number }[] = [
+    { rotated: false, diagonal: false, footprintWidth: width, footprintDepth: depth },
+    ...(trueWidth === trueDepth
+      ? []
+      : [{ rotated: true, diagonal: false, footprintWidth: depth, footprintDepth: width }]),
+    ...(diagonal
+      ? [
+          {
+            rotated: false,
+            diagonal: true,
+            footprintWidth: unitMath.add(side, gap),
+            footprintDepth: unitMath.add(side, gap),
+          },
+        ]
+      : []),
+  ];
+  let best: { rect: Rect; rotated: boolean; diagonal: boolean; short: number; long: number } | null = null;
   for (const free of state.free) {
-    for (const rotated of turns) {
-      const footprintWidth = rotated ? depth : width;
-      const footprintDepth = rotated ? width : depth;
+    for (const orientation of orientations) {
+      const { footprintWidth, footprintDepth } = orientation;
       if (footprintWidth > free.width || footprintDepth > free.depth) continue;
       const slackX = unitMath.subtract(free.width, footprintWidth);
       const slackY = unitMath.subtract(free.depth, footprintDepth);
@@ -225,7 +246,8 @@ const place = (
       if (!best || short < best.short || (short === best.short && long < best.long)) {
         best = {
           rect: { x: free.x, y: free.y, width: footprintWidth, depth: footprintDepth },
-          rotated,
+          rotated: orientation.rotated,
+          diagonal: orientation.diagonal,
           short,
           long,
         };
@@ -241,9 +263,10 @@ const place = (
         key: part.key,
         x: best.rect.x,
         y: best.rect.y,
-        width: best.rotated ? trueDepth : trueWidth,
-        depth: best.rotated ? trueWidth : trueDepth,
+        width: best.diagonal ? side : best.rotated ? trueDepth : trueWidth,
+        depth: best.diagonal ? side : best.rotated ? trueWidth : trueDepth,
         rotated: best.rotated,
+        ...(best.diagonal ? { diagonal: true } : {}),
         z: 0,
       },
     ],
@@ -255,12 +278,13 @@ const fill = (
   part: PlanPart,
   limit: number,
   gap: number,
-  stack: StackConfig | null
+  stack: StackConfig | null,
+  diagonal: boolean
 ) => {
   let current = state;
   let placed = 0;
   while (placed < limit) {
-    const next = place(current, part, gap, stack);
+    const next = place(current, part, gap, stack, diagonal);
     if (!next) break;
     current = next;
     placed = unitMath.add(placed, 1);
@@ -370,13 +394,19 @@ export const planPlates = (
             capacity: stackCapacityMm(part.height, printerSize.z),
           }
         : null;
+    const footprint = trueFootprint(part);
+    const axisFits =
+      (footprint.width <= bed.width && footprint.depth <= bed.depth) ||
+      (footprint.depth <= bed.width && footprint.width <= bed.depth);
+    const side = diagonalSide(footprint);
+    const diagonal = !axisFits && side <= bed.width && side <= bed.depth;
     const next: PlateGroup[] = [];
     for (const group of groups) {
       if (remaining === 0) {
         next.push(group);
         continue;
       }
-      const first = fill(group.state, part, remaining, gap, stack);
+      const first = fill(group.state, part, remaining, gap, stack, diagonal);
       if (first.placed === 0) {
         next.push(group);
         continue;
@@ -392,14 +422,14 @@ export const planPlates = (
       remaining = unitMath.subtract(remaining, unitMath.multiply(full, first.placed));
       let untouched = unitMath.subtract(group.copies, full);
       if (untouched > 0 && remaining > 0) {
-        next.push({ state: fill(group.state, part, remaining, gap, stack).state, copies: 1 });
+        next.push({ state: fill(group.state, part, remaining, gap, stack, diagonal).state, copies: 1 });
         remaining = 0;
         untouched = unitMath.subtract(untouched, 1);
       }
       if (untouched > 0) next.push({ state: group.state, copies: untouched });
     }
     if (remaining > 0) {
-      const first = fill(empty, part, remaining, gap, stack);
+      const first = fill(empty, part, remaining, gap, stack, diagonal);
       if (first.placed === 0) {
         throw new Error(`${part.key} is larger than the printer bed`);
       }
@@ -409,7 +439,7 @@ export const planPlates = (
         const full = unitMath.floor(unitMath.divide(remaining, first.placed));
         next.push({ state: first.state, copies: full });
         const leftover = unitMath.subtract(remaining, unitMath.multiply(full, first.placed));
-        if (leftover > 0) next.push({ state: fill(empty, part, leftover, gap, stack).state, copies: 1 });
+        if (leftover > 0) next.push({ state: fill(empty, part, leftover, gap, stack, diagonal).state, copies: 1 });
       }
     }
     groups = next;

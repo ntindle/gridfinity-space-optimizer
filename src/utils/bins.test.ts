@@ -21,6 +21,7 @@ import {
   evenDividerPositions,
   fillEmpty,
   findFreeSpot,
+  fitsBed,
   gridCells,
   groupBins,
   holderLayout,
@@ -119,6 +120,18 @@ describe('placing bins', () => {
       ['b2', 'overlap'],
       ['b3', 'off-grid'],
     ]);
+  });
+
+  it('accepts bins that fit the bed diagonally', () => {
+    const bed = { width: 180, depth: 180 };
+    expect(fitsBed({ width: 210, depth: 42 }, bed)).toBe(true);
+    expect(fitsBed({ width: 42, depth: 210 }, bed)).toBe(true);
+    expect(fitsBed({ width: 252, depth: 42 }, bed)).toBe(false);
+    const issues = binIssues([bin({ width: 210 }), bin({ id: 'b2', x: 210, width: 252 })], index, {
+      ...bed,
+      height: 10,
+    });
+    expect([...issues]).toEqual([['b2', 'too-big']]);
   });
 
   it('finds the first free spot, row by row', () => {
