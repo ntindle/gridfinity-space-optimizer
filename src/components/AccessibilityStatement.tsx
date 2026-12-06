@@ -5,7 +5,7 @@ const AccessibilityStatement: React.FC = () => {
     <section
       id="accessibility"
       aria-labelledby="accessibility-heading"
-      className="scroll-mt-6 border-t border-border/70 [contain-intrinsic-size:auto_560px] [content-visibility:auto]"
+      className="scroll-mt-6 border-t border-border/70"
     >
       <div className="mx-auto grid w-full max-w-[1320px] gap-6 px-4 py-14 sm:px-6 lg:grid-cols-[minmax(0,22.5rem)_minmax(0,1fr)] lg:gap-x-8">
         <h2
