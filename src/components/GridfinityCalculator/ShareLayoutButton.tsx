@@ -72,12 +72,14 @@ const ShareLayoutButton: React.FC = () => {
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
+        track("share_copied");
         flashStatus('copied');
         return;
       }
       throw new Error('Clipboard API unavailable');
     } catch {
       if (copyViaFallback(shareUrl)) {
+        track("share_copied");
         flashStatus('copied');
       } else {
         setFailedUrl(shareUrl);

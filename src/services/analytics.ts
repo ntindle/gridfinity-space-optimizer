@@ -10,8 +10,16 @@ import type { Bin } from "@/types";
 export const POSTHOG_KEY_META = "posthog-key";
 export const POSTHOG_HOST_META = "posthog-host";
 export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+export const FALLBACK_POSTHOG_HOST = DEFAULT_POSTHOG_HOST;
+export const POSTHOG_PROBE_TIMEOUT_MS = 3000;
 export const LAYOUT_EDIT_INTERVAL_MS = 2000;
 export const MAX_QUEUED_EVENTS = 100;
+
+export type ExportFormat = "stl" | "3mf" | "dxf" | "svg" | "json" | "step";
+
+export type DownloadErrorKind = "timeout" | "aborted" | "failed";
+
+export type DownloadErrorFormat = ExportFormat | "zip";
 
 export type LayoutChange =
   | "drawer_size"
@@ -40,6 +48,7 @@ export type DownloadSummary = LayoutSummary & {
   parts: number;
   prints: number;
   skipped_bins: number;
+  formats: ExportFormat[];
   test_fit: boolean;
   label_tabs: boolean;
   dividers: number;
@@ -64,6 +73,14 @@ export type AnalyticsEvents = {
   layout_saved: LayoutSummary;
   layout_loaded: LayoutSummary & { source: LayoutSource };
   layout_shared: LayoutSummary;
+  share_copied: NoProperties;
+  share_opened: NoProperties;
+  example_selected: { example: string };
+  preset_selected: { preset: string };
+  export_format_selected: { format: ExportFormat };
+  download_error: { format: DownloadErrorFormat; error: DownloadErrorKind };
+  pwa_installed: NoProperties;
+  pwa_offline_state: { online: boolean };
   files_downloaded: DownloadSummary;
   labels_printed: { labels: number; style: string };
 };
@@ -97,6 +114,7 @@ const queue: QueuedEvent[] = [];
 let userHasInteracted = false;
 let layoutCreated = false;
 let applyingLoadedLayout = false;
+let pwaTracking = false;
 const nextLayoutEditAt = new Map<LayoutChange, number>();
 
 const collecting = (): boolean => status === "loading" || status === "on";
@@ -222,6 +240,15 @@ export const trackBinsCommitted = (previous: readonly Bin[], next: readonly Bin[
   trackLayoutChange("bins");
 };
 
+export const exportFormats = (bundle: Pick<ExportBundle, "parts" | "prints">): ExportFormat[] => {
+  const formats: ExportFormat[] = [];
+  if (bundle.parts > 0) formats.push("stl");
+  if (bundle.prints > 0) formats.push("3mf");
+  formats.push("dxf", "svg");
+  if (bundle.parts > 0) formats.push("step");
+  return formats;
+};
+
 export const trackFilesDownloaded = (
   request: ExportRequest,
   bundle: Pick<ExportBundle, "parts" | "prints" | "skippedBins">
@@ -235,6 +262,7 @@ export const trackFilesDownloaded = (
     parts: bundle.parts,
     prints: bundle.prints,
     skipped_bins: bundle.skippedBins,
+    formats: exportFormats(bundle),
     test_fit: Boolean(request.testFit),
     label_tabs: Boolean(request.labelTabs),
     dividers: request.dividerCount ?? 0,
@@ -248,6 +276,22 @@ export const trackFilesDownloaded = (
     laser_cut: Boolean(request.laserCut),
     foam_sheet: Boolean(request.foamSheet),
   });
+};
+
+const classifyDownloadError = (error: unknown): DownloadErrorKind => {
+  const name = error instanceof Error ? error.name : "";
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  if (name === "AbortError" || /abort/i.test(message)) return "aborted";
+  if (/timeout|timed out/i.test(message)) return "timeout";
+  return "failed";
+};
+
+export const trackDownloadError = (
+  error: unknown,
+  format: DownloadErrorFormat = "zip"
+): void => {
+  if (!collecting()) return;
+  track("download_error", { format, error: classifyDownloadError(error) });
 };
 
 const trackedSetter =
@@ -307,7 +351,34 @@ const watchForFirstInput = (): void => {
 
 const trackSharedLayoutVisit = (): void => {
   const shared = parseShareParam(window.location.search);
-  if (shared) trackLayoutLoaded("share_link", shared);
+  if (shared) {
+    track("share_opened");
+    trackLayoutLoaded("share_link", shared);
+  }
+};
+
+export const initPwaTracking = (): void => {
+  if (pwaTracking) return;
+  pwaTracking = true;
+  window.addEventListener("appinstalled", () => track("pwa_installed"));
+  window.addEventListener("online", () => track("pwa_offline_state", { online: true }));
+  window.addEventListener("offline", () => track("pwa_offline_state", { online: false }));
+};
+
+const probePosthogHost = async (host: string): Promise<boolean> => {
+  if (typeof fetch !== "function") return true;
+  const base = host.startsWith("/") ? `${window.location.origin}${host}` : host;
+  const url = new URL("static/array.js", base.endsWith("/") ? base : `${base}/`).toString();
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), POSTHOG_PROBE_TIMEOUT_MS);
+  try {
+    await fetch(url, { method: "HEAD", mode: "no-cors", cache: "no-store", signal: controller.signal });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
 };
 
 export const initAnalytics = async (): Promise<void> => {
@@ -322,7 +393,12 @@ export const initAnalytics = async (): Promise<void> => {
   trackSharedLayoutVisit();
   try {
     const { default: posthog } = await import("posthog-js/dist/module.slim");
-    posthog.init(token, posthogConfig(readMeta(POSTHOG_HOST_META) || DEFAULT_POSTHOG_HOST));
+    const configuredHost = readMeta(POSTHOG_HOST_META) || DEFAULT_POSTHOG_HOST;
+    const apiHost =
+      configuredHost === DEFAULT_POSTHOG_HOST || (await probePosthogHost(configuredHost))
+        ? configuredHost
+        : FALLBACK_POSTHOG_HOST;
+    posthog.init(token, posthogConfig(apiHost));
     client = posthog;
     status = "on";
     queue.splice(0).forEach(({ event, properties }) => send(event, properties));

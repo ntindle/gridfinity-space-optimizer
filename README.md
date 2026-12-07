@@ -139,12 +139,22 @@ The variables are deliberately not `VITE_`-prefixed. The build writes them into 
 | `bins_added` | Bins are drawn, added, filled, or duplicated | `count` (bins added), `total` |
 | `preview_3d_opened` | The 3D preview opens | none |
 | `layout_saved` | A layout is saved on the device | layout summary |
-| `layout_loaded` | A saved layout or a share link is opened | layout summary, `source` (`saved` or `share_link`) |
+| `layout_loaded` | A saved layout, example, import, or share link is opened | layout summary, `source` (`saved`, `share_link`, `example`, or `import`) |
 | `layout_shared` | A share link is created | layout summary |
-| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `stack_bins`, `laser_cut` |
+| `share_copied` | The share link actually reaches the clipboard | none |
+| `share_opened` | A visit opens with a `?share=` link that parses | none |
+| `example_selected` | An example layout is loaded | `example`: the example id |
+| `preset_selected` | A drawer preset is picked | `preset`: the preset id |
+| `export_format_selected` | A standalone export format is chosen | `format`: `json` (layout JSON download) |
+| `download_error` | The print-files download fails | `format`: `zip`, `error`: `timeout`, `aborted`, or `failed` |
+| `pwa_installed` | The app is installed from the browser | none |
+| `pwa_offline_state` | Connectivity changes while the app is open | `online`: `true` or `false` |
+| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `formats`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `stack_bins`, `laser_cut`, `foam_sheet` |
 | `labels_printed` | Bin labels are sent to the printer | `labels`, `style` |
 
-The layout summary is `drawer_width_mm`, `drawer_depth_mm`, `units`, `printer`, `drawers`, and `bins` (a count). The events are defined in `src/services/analytics.ts`.
+The layout summary is `drawer_width_mm`, `drawer_depth_mm`, `units`, `printer`, `drawers`, and `bins` (a count). The events are defined in `src/services/analytics.ts`. The funnel `pageview` → `layout_created` → `bins_added` → `files_downloaded`, with referrer/device/printer breakdowns, is documented in `docs/analytics.md`.
+
+Production sends events through the reverse proxy at `https://stats.gridfinitylayout.com` (the `POSTHOG_HOST` build variable). Before initializing against a configured proxy host, the app probes it with a `HEAD` request for `/static/array.js`; if the probe cannot reach the host or takes longer than 3 seconds, initialization retries once against `https://us.i.posthog.com` with the same privacy settings.
 
 ## Production smoke and rollback
 

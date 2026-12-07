@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Download, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { trackFilesDownloaded } from "@/services/analytics";
+import { trackDownloadError, trackFilesDownloaded } from "@/services/analytics";
 import { nextPaint, saveFile } from "@/utils/download";
 import { pluralize } from "@/utils/format";
 import type { ExportRequest } from "@/utils/export/exportFiles";
@@ -105,6 +105,7 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         description: `${pluralize(bundle.parts, "part")} as STL files and ${pluralize(bundle.prints, "print")} as 3MF plates.${skipped}`,
       });
     } catch (error) {
+      trackDownloadError(error);
       toast.error("Couldn't create the files", {
         description: error instanceof Error ? error.message : "Try again.",
       });

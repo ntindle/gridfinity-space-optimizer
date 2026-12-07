@@ -2,6 +2,7 @@ import type React from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { DRAWER_PRESETS, findDrawerPreset } from "@/lib/drawerPresets";
+import { track } from "@/services/analytics";
 import { formatDrawerSize } from "@/utils/format";
 import type { DrawerSize } from "@/types";
 
@@ -16,7 +17,10 @@ const DrawerPresets = ({ drawerSize, setDrawerSize, useMm }: DrawerPresetsProps)
 
   const handleChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const preset = DRAWER_PRESETS.find((item) => item.id === event.target.value);
-    if (preset) setDrawerSize({ ...preset.size });
+    if (preset) {
+      track("preset_selected", { preset: preset.id });
+      setDrawerSize({ ...preset.size });
+    }
   };
 
   return (

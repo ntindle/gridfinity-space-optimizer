@@ -42,6 +42,14 @@ const startAnalytics = async () => {
   return analytics;
 };
 
+const startAnalyticsWithHost = async (host: string) => {
+  setMeta("posthog-key", TOKEN);
+  setMeta("posthog-host", host);
+  const analytics = await loadAnalytics();
+  await analytics.initAnalytics();
+  return analytics;
+};
+
 const visitorUsesThePage = () => window.dispatchEvent(new Event("pointerdown"));
 
 const captured = () => posthog.capture.mock.calls.map(([event, properties]) => [event, properties]);
@@ -98,6 +106,11 @@ beforeEach(() => {
   posthog.init.mockReset();
   posthog.capture.mockReset();
   window.history.replaceState(null, "", "/");
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(undefined));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 afterEach(() => {
@@ -154,10 +167,57 @@ describe("analytics setup", () => {
   });
 
   it("sends events to the host named in the posthog-host meta tag", async () => {
-    setMeta("posthog-host", "https://eu.i.posthog.com");
-    await startAnalytics();
+    await startAnalyticsWithHost("https://eu.i.posthog.com");
 
     expect(posthog.init.mock.calls[0][1]).toMatchObject({ api_host: "https://eu.i.posthog.com" });
+  });
+
+  it("probes a reverse-proxy host before sending it events", async () => {
+    await startAnalyticsWithHost("https://stats.gridfinitylayout.com");
+
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith(
+      "https://stats.gridfinitylayout.com/static/array.js",
+      expect.objectContaining({ method: "HEAD", mode: "no-cors" })
+    );
+    expect(posthog.init.mock.calls[0][1]).toMatchObject({
+      api_host: "https://stats.gridfinitylayout.com",
+    });
+  });
+
+  it("falls back to PostHog directly when the proxy host cannot be reached", async () => {
+    vi.mocked(fetch).mockRejectedValue(new Error("blocked"));
+    await startAnalyticsWithHost("https://stats.gridfinitylayout.com");
+
+    expect(posthog.init.mock.calls[0][1]).toMatchObject({
+      api_host: "https://us.i.posthog.com",
+    });
+  });
+
+  it("falls back to PostHog directly when the proxy host takes too long", async () => {
+    vi.mocked(fetch).mockImplementation(
+      (_url: string, options?: { signal?: AbortSignal }) =>
+        new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        })
+    );
+    vi.useFakeTimers();
+    const started = startAnalyticsWithHost("https://stats.gridfinitylayout.com");
+    await vi.advanceTimersByTimeAsync(3100);
+    await started;
+    vi.useRealTimers();
+
+    expect(posthog.init.mock.calls[0][1]).toMatchObject({
+      api_host: "https://us.i.posthog.com",
+    });
+  });
+
+  it("keeps the proxy host when the probe cannot run", async () => {
+    vi.stubGlobal("fetch", undefined);
+    await startAnalyticsWithHost("https://stats.gridfinitylayout.com");
+
+    expect(posthog.init.mock.calls[0][1]).toMatchObject({
+      api_host: "https://stats.gridfinitylayout.com",
+    });
   });
 
   it("sends events tracked while PostHog is still loading once it starts", async () => {
@@ -239,6 +299,7 @@ describe("analytics setup", () => {
     await startAnalytics();
 
     expect(captured()).toEqual([
+      ["share_opened", {}],
       [
         "layout_loaded",
         {
@@ -252,6 +313,13 @@ describe("analytics setup", () => {
         },
       ],
     ]);
+  });
+
+  it("ignores an unparseable share link", async () => {
+    window.history.replaceState(null, "", "?share=!!!");
+    await startAnalytics();
+
+    expect(eventNames()).not.toContain("share_opened");
   });
 });
 
@@ -433,6 +501,7 @@ describe("event properties", () => {
           parts: 5,
           prints: 3,
           skipped_bins: 1,
+          formats: ["stl", "3mf", "dxf", "svg", "step"],
           test_fit: true,
           label_tabs: false,
           dividers: 2,
@@ -447,6 +516,46 @@ describe("event properties", () => {
           foam_sheet: false,
         },
       ],
+    ]);
+  });
+});
+
+describe("analytics depth", () => {
+  it("lists the formats a download bundle holds", async () => {
+    const { exportFormats } = await loadAnalytics();
+
+    expect(exportFormats({ parts: 4, prints: 3 })).toEqual(["stl", "3mf", "dxf", "svg", "step"]);
+    expect(exportFormats({ parts: 0, prints: 0 })).toEqual(["dxf", "svg"]);
+    expect(exportFormats({ parts: 2, prints: 0 })).toEqual(["stl", "dxf", "svg", "step"]);
+  });
+
+  it("reports a failed download with only its kind, never the error text", async () => {
+    const analytics = await startAnalytics();
+
+    analytics.trackDownloadError(new Error("out of memory"));
+    analytics.trackDownloadError(Object.assign(new Error("timed out"), { name: "TimeoutError" }));
+    analytics.trackDownloadError(Object.assign(new Error("aborted"), { name: "AbortError" }));
+
+    expect(captured()).toEqual([
+      ["download_error", { format: "zip", error: "failed" }],
+      ["download_error", { format: "zip", error: "timeout" }],
+      ["download_error", { format: "zip", error: "aborted" }],
+    ]);
+  });
+
+  it("reports PWA install and connectivity changes", async () => {
+    const analytics = await startAnalytics();
+    analytics.initPwaTracking();
+    analytics.initPwaTracking();
+
+    window.dispatchEvent(new Event("appinstalled"));
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+
+    expect(captured()).toEqual([
+      ["pwa_installed", {}],
+      ["pwa_offline_state", { online: false }],
+      ["pwa_offline_state", { online: true }],
     ]);
   });
 });

@@ -758,3 +758,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 94 ms | 1 click, 188 ms |
 
 Verdict: no credible regression — branch is at or above trunk on every speed metric (the trunk run itself shows the same box-level slowness vs the 2026-10-16 baselines, consistent with the day's dependency updates and VM load, not with this diff, which adds one static content block to the input card). Parity +2.0pp; F42 (measurement guidance) ships. Bundle delta: index chunk 156.91 → 159.04 kB (+1.4%).
+
+## 2026-12-07, PR #215 (analytics depth)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 89.0% |
+| Lighthouse perf | 74 / 73 | 75 / 67 |
+| TTI | 3696 / 3698 ms | 3635 / 4023 ms |
+| Input-to-preview (median) | 44.3 / 43.7 ms | 39.7 / 44.7 ms |
+| Layout task | 4 steps, 552 / 559 ms | 4 steps, 545 / 532 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 85 / 73 ms | 1 click, 72 / 78 ms |
+
+Verdict: no credible regression past noise. Load metrics flip sign between pairs (Lighthouse −1 in pair 1 and +6 in pair 2; TTI +61 and −325 ms), input-to-preview flips (+4.6 and −1.0 ms), layout favors trunk by 7 and 27 ms on the drawer-dims-to-baseplates path this diff does not touch, and share flips (+13 and −5 ms) — the diff adds analytics event calls on existing handlers plus a one-time HEAD probe at init when a proxy host is configured, and touches no layout, preview, or share code path. Parity unchanged at 89.0% on both sides; analytics depth shipped: privacy-safe PostHog events for export format (json), download errors, share copied/opened, example/preset picks, and PWA install/offline state, plus a `formats` breakdown on `files_downloaded` and a one-time proxy fallback to `https://us.i.posthog.com` when the `stats.gridfinitylayout.com` host cannot be reached; documented in `docs/analytics.md` with the funnel pageview → layout_created → bins_added → files_downloaded and its referrer/device/printer breakdowns. Bundle delta: index chunk 322,220 → 323,493 B (+0.40%); export chunk unchanged at 53,340 B.

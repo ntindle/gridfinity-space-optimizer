@@ -4,9 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { initAnalytics } from "./analytics";
 import { SettingsProvider, useSettings } from "@/contexts/SettingsContext";
 import { useBinHistory } from "@/hooks/useBinHistory";
+import ExampleLayouts from "@/components/ExampleLayouts";
 import SavedLayouts from "@/components/SavedLayouts";
 import ShareLayoutButton from "@/components/GridfinityCalculator/ShareLayoutButton";
 import DownloadButton from "@/components/GridfinityCalculator/DownloadButton";
+import DrawerPresets from "@/components/GridfinityCalculator/DrawerPresets";
 import BinLabels from "@/components/BinLabels";
 import ThreeDPreview from "@/components/ThreeDPreview";
 import {
@@ -17,18 +19,19 @@ import {
 import type { Bin, LayoutItem } from "@/types";
 
 const posthog = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn() }));
-
-vi.mock("posthog-js/dist/module.slim", () => ({ default: posthog }));
-vi.mock("@/utils/export/exportFiles", () => ({
-  createPrintFiles: () => ({
+const exportFiles = vi.hoisted(() => ({
+  createPrintFiles: vi.fn(() => ({
     filename: "gridfinity.zip",
     data: new Uint8Array(),
     parts: 4,
     plates: 2,
     prints: 3,
     skippedBins: 0,
-  }),
+  })),
 }));
+
+vi.mock("posthog-js/dist/module.slim", () => ({ default: posthog }));
+vi.mock("@/utils/export/exportFiles", () => exportFiles);
 vi.mock("@/utils/download", () => ({ saveFile: vi.fn(), nextPaint: () => Promise.resolve() }));
 vi.mock("@react-three/fiber", () => ({ Canvas: () => null, useThree: () => undefined }));
 vi.mock("three-stdlib", () => ({ OrbitControls: class {} }));
@@ -170,7 +173,7 @@ describe("events sent by each feature", () => {
     expect(JSON.stringify(posthog.capture.mock.calls)).not.toMatch(/Workshop|Screws/);
   });
 
-  it("reports a shared layout", async () => {
+  it("reports a shared layout and the copy that follows it", async () => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: vi.fn().mockResolvedValue(undefined) },
       configurable: true,
@@ -187,6 +190,35 @@ describe("events sent by each feature", () => {
         expect.objectContaining({ printer: "Bambu Lab A1", drawers: 1, bins: 0 }),
       ])
     );
+    await waitFor(() => expect(sent("share_copied")).toEqual([{}]));
+  });
+
+  it("reports the example and preset a person picks, by id only", async () => {
+    render(<ExampleLayouts onRestore={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Load Kitchen utensils" }));
+
+    expect(sent("example_selected")).toEqual([{ example: "kitchen-utensils" }]);
+    expect(JSON.stringify(posthog.capture.mock.calls)).not.toMatch(/Spatulas|Cutlery/);
+
+    const setDrawerSize = vi.fn();
+    render(
+      <DrawerPresets
+        drawerSize={{ width: 12, height: 12 }}
+        setDrawerSize={setDrawerSize}
+        useMm={false}
+      />
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Drawer preset"), "ikea-alex");
+
+    expect(sent("preset_selected")).toEqual([{ preset: "ikea-alex" }]);
+    expect(setDrawerSize).toHaveBeenCalledWith({ width: 11.5, height: 20.6 });
+  });
+
+  it("reports the layout JSON export as a json format choice", async () => {
+    render(<SavedLayouts snapshot={snapshot()} onRestore={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Download layout JSON" }));
+
+    expect(sent("export_format_selected")).toEqual([{ format: "json" }]);
   });
 
   it("reports downloaded print files with their parts and options", async () => {
@@ -229,9 +261,47 @@ describe("events sent by each feature", () => {
           magnets: true,
           scoop: true,
           vase_mode: true,
+          formats: ["stl", "3mf", "dxf", "svg", "step"],
         }),
       ])
     );
+  });
+
+  it("reports a download that fails, without the error text", async () => {
+    exportFiles.createPrintFiles.mockImplementationOnce(() => {
+      throw new Error("out of memory");
+    });
+    render(
+      <DownloadButton
+        layout={layout}
+        bins={[bin("a")]}
+        numDrawers={2}
+        drawerSize={{ width: 10, height: 10 }}
+        useMm={false}
+        printerName="Bambu Lab A1"
+        printerSize={{ x: 256, y: 256, z: 256 }}
+        testFit={false}
+        labelTabs={false}
+        dividerCount={1}
+        lids={false}
+        magnets={true}
+        screws={false}
+        scoop={true}
+        vaseMode={true}
+        connectors={false}
+        stackBins={false}
+        laserCut={false}
+        laserThickness={3}
+        foamSheet={false}
+        foamThickness={25}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: /download files/i }));
+
+    await waitFor(() =>
+      expect(sent("download_error")).toEqual([{ format: "zip", error: "failed" }])
+    );
+    expect(sent("files_downloaded")).toEqual([]);
   });
 
   it("reports printed bin labels", () => {

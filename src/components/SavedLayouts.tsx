@@ -75,6 +75,7 @@ const SavedLayouts: React.FC<SavedLayoutsProps> = ({ snapshot, onRestore }) => {
   const handleExport = () => {
     const trimmed = name.trim();
     const entryName = trimmed === "" ? defaultSavedLayoutName(snapshot) : trimmed;
+    track("export_format_selected", { format: "json" });
     saveFile(
       layoutFileName(entryName),
       serializeLayoutFile(snapshot, entryName),
