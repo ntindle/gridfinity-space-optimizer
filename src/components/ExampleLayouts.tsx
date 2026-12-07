@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import { EXAMPLE_PROJECTS, type ExampleProject } from "@/lib/exampleProjects";
-import { trackLayoutLoaded } from "@/services/analytics";
+import { track, trackLayoutLoaded } from "@/services/analytics";
 import { unitMath } from "@/services/unitMath";
 import { drawerSizeMm, formatDrawerSize, pluralize } from "@/utils/format";
 import type { SavedLayoutSnapshot } from "@/utils/savedLayouts";
@@ -48,6 +48,7 @@ ExamplePlanPreview.displayName = "ExamplePlanPreview";
 
 const ExampleLayouts: React.FC<ExampleLayoutsProps> = ({ onRestore }) => {
   const handleLoad = (example: ExampleProject) => {
+    track("example_selected", { example: example.id });
     trackLayoutLoaded("example", example.snapshot);
     onRestore(example.snapshot);
     toast.success(`Opened "${example.name}"`, {
