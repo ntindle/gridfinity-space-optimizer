@@ -3,6 +3,7 @@ import {
   DRAWER_PRESETS,
   drawerPresetById,
   findDrawerPreset,
+  parsePresetParam,
 } from "./drawerPresets";
 
 describe("drawerPresets", () => {
@@ -43,5 +44,21 @@ describe("drawerPresets", () => {
       height: 15.8,
     });
     expect(() => drawerPresetById("no-such-drawer")).toThrow(/Unknown drawer preset/);
+  });
+
+  it("parses the preset deep-link param", () => {
+    expect(parsePresetParam("")).toEqual({ status: "none" });
+    expect(parsePresetParam("?share=abc")).toEqual({ status: "none" });
+    const found = parsePresetParam("?preset=ikea-alex");
+    expect(found.status).toBe("found");
+    if (found.status === "found") {
+      expect(found.preset.size).toEqual({ width: 11.5, height: 20.6 });
+    }
+    expect(parsePresetParam("?preset=husky-52-left-large").status).toBe("found");
+    expect(parsePresetParam("?preset=nope")).toEqual({
+      status: "unknown",
+      id: "nope",
+    });
+    expect(parsePresetParam("?preset=")).toEqual({ status: "unknown", id: "" });
   });
 });

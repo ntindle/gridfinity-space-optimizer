@@ -49,6 +49,18 @@ export const drawerPresetById = (id: string): DrawerPreset => {
   return preset;
 };
 
+export type PresetParamResult =
+  | { status: "none" }
+  | { status: "found"; preset: DrawerPreset }
+  | { status: "unknown"; id: string };
+
+export const parsePresetParam = (search: string): PresetParamResult => {
+  const id = new URLSearchParams(search).get("preset");
+  if (id === null) return { status: "none" };
+  const preset = DRAWER_PRESETS.find((item) => item.id === id);
+  return preset ? { status: "found", preset } : { status: "unknown", id };
+};
+
 export const findDrawerPreset = (size: DrawerSize): DrawerPreset | undefined =>
   DRAWER_PRESETS.find(
     (preset) =>

@@ -774,3 +774,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 85 / 73 ms | 1 click, 72 / 78 ms |
 
 Verdict: no credible regression past noise. Load metrics flip sign between pairs (Lighthouse −1 in pair 1 and +6 in pair 2; TTI +61 and −325 ms), input-to-preview flips (+4.6 and −1.0 ms), layout favors trunk by 7 and 27 ms on the drawer-dims-to-baseplates path this diff does not touch, and share flips (+13 and −5 ms) — the diff adds analytics event calls on existing handlers plus a one-time HEAD probe at init when a proxy host is configured, and touches no layout, preview, or share code path. Parity unchanged at 89.0% on both sides; analytics depth shipped: privacy-safe PostHog events for export format (json), download errors, share copied/opened, example/preset picks, and PWA install/offline state, plus a `formats` breakdown on `files_downloaded` and a one-time proxy fallback to `https://us.i.posthog.com` when the `stats.gridfinitylayout.com` host cannot be reached; documented in `docs/analytics.md` with the funnel pageview → layout_created → bins_added → files_downloaded and its referrer/device/printer breakdowns. Bundle delta: index chunk 322,220 → 323,493 B (+0.40%); export chunk unchanged at 53,340 B.
+
+## 2026-12-08, indexable content pages (P0)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 89.0% |
+| Lighthouse perf | 71 / 74 | 74 / 71 |
+| TTI | 3765 / 3667 ms | 3715 / 3772 ms |
+| Input-to-preview (median) | 48.2 / 52.6 ms | 58.6 / 53.8 ms |
+| Layout task | 4 steps, 540 / 543 ms | 4 steps, 551 / 548 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 74 / 76 ms | 1 click, 76 / 74 ms |
+
+Verdict: no credible regression past noise — every delta flips sign or sits inside run noise between the two pairs (Lighthouse −3 then +3; TTI +50 then −105 ms; input-to-preview favors branch in both pairs), and the diff touches no layout, preview, or share code path: the eight guides are build-generated static HTML outside the app bundle, and the only app changes are the footer Guides row and the one-time `?preset=` deep-link effect. Parity unchanged at 89.0% on both sides; indexable content pages shipped: eight static guides (baseplate generator, bin generator, drawer organizer, IKEA ALEX, Husky tool chest, labels, foam inserts, laser-cut bins) with canonical/OG/Twitter metadata and visible-FAQ-mirrored FAQPage JSON-LD, a nine-URL sitemap, footer Guides links, and `?preset=` deep links from the ALEX and Husky guides into the planner. Bundle delta: index chunk 323,493 → 325,043 B (+0.48%); static delta: eight guide pages, 68,699 B total, precached by the service worker.
