@@ -19,6 +19,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useGridfinityCalculation } from "@/hooks/useGridfinityCalculation";
 import { saveUserSettings, loadUserSettings } from "@/lib/utils";
 import { parseShareParam } from "@/utils/shareLayout";
+import { parsePresetParam } from "@/lib/drawerPresets";
 import ShareLayoutButton from "@/components/GridfinityCalculator/ShareLayoutButton";
 import DownloadButton from "@/components/GridfinityCalculator/DownloadButton";
 import { binIssues, gridCells, indexCells, maxBinHeight } from "@/utils/bins";
@@ -89,6 +90,25 @@ const GridfinityCalculator: React.FC = () => {
     url.searchParams.delete('share');
     window.history.replaceState(null, '', url.toString());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const result = parsePresetParam(window.location.search);
+    if (result.status === 'none') return;
+    if (result.status === 'found') {
+      settings.setDrawerSize(result.preset.size);
+      toast.success(`Drawer size set to the ${result.preset.name} preset`, {
+        description: "Your placed bins are unchanged.",
+      });
+    } else {
+      toast.error("That preset link couldn't be opened", {
+        description: "It may be incomplete. Showing the layout saved on this device.",
+      });
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete('preset');
+    window.history.replaceState(null, '', url.toString());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     saveUserSettings({
       drawerSize: settings.drawerSize,

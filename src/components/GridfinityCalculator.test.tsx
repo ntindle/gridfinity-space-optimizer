@@ -235,6 +235,45 @@ describe('GridfinityCalculator', () => {
     }
   });
 
+  it('should apply a known ?preset= drawer size on mount and strip the param', async () => {
+    window.history.pushState(null, '', '/?preset=ikea-alex');
+    try {
+      renderWithProviders(<GridfinityCalculator />);
+
+      await waitFor(() => {
+        expect(widthInput()).toHaveValue('11.5');
+      });
+      expect(depthInput()).toHaveValue('20.6');
+      expect(window.location.search).not.toContain('preset=');
+      expect(toast.success).toHaveBeenCalledWith(
+        'Drawer size set to the IKEA ALEX drawer unit preset',
+        expect.objectContaining({ description: 'Your placed bins are unchanged.' }),
+      );
+      expect(toast.error).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState(null, '', '/');
+    }
+  });
+
+  it('should ignore an unknown ?preset= param, strip it, and render defaults', async () => {
+    window.history.pushState(null, '', '/?preset=no-such-drawer');
+    try {
+      renderWithProviders(<GridfinityCalculator />);
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith(
+          "That preset link couldn't be opened",
+          expect.anything(),
+        );
+      });
+      expect(widthInput()).toHaveValue('22.5');
+      expect(window.location.search).not.toContain('preset=');
+      expect(toast.success).not.toHaveBeenCalled();
+    } finally {
+      window.history.pushState(null, '', '/');
+    }
+  });
+
   it('should apply all shared fields (printer, drawers, units, flags) from ?share=', async () => {
     const { encodeShareSettings } = await import('../utils/shareLayout');
     const shared = encodeShareSettings({

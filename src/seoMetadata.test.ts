@@ -28,11 +28,21 @@ describe("seo metadata", () => {
     expect(robots).not.toContain("gridfinity-space-optimizer.com");
   });
 
-  it("lists exactly one sitemap url", () => {
+  it("lists exactly the home page and eight guide urls in the sitemap", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1],
     );
-    expect(locs).toEqual(["https://gridfinitylayout.com/"]);
+    expect(locs).toEqual([
+      "https://gridfinitylayout.com/",
+      "https://gridfinitylayout.com/gridfinity-baseplate-generator/",
+      "https://gridfinitylayout.com/gridfinity-bin-generator/",
+      "https://gridfinitylayout.com/gridfinity-drawer-organizer/",
+      "https://gridfinitylayout.com/ikea-alex-gridfinity/",
+      "https://gridfinitylayout.com/husky-tool-chest-gridfinity/",
+      "https://gridfinitylayout.com/gridfinity-labels/",
+      "https://gridfinitylayout.com/gridfinity-foam-inserts/",
+      "https://gridfinitylayout.com/laser-cut-gridfinity-bins/",
+    ]);
     expect(sitemap).not.toContain("<lastmod>");
     expect(sitemap).not.toContain("<changefreq>");
     expect(sitemap).not.toContain("<priority>");
