@@ -375,6 +375,182 @@ export const PAGES = [
   },
 ];
 
+export const TRUST_PAGES = [
+  {
+    slug: "privacy",
+    label: "Privacy",
+    title: "Privacy | Gridfinity Layout",
+    description:
+      "How Gridfinity Layout handles your data: cookieless PostHog analytics with no person profiles, layouts stored on your device, and share links that encode the layout in the URL.",
+    h1: "Privacy",
+    intro: [
+      "Last updated 2026-12-09.",
+      "Gridfinity Layout is a free planner with no account and no sign-up. Your layouts are planned in your browser. This page describes the analytics the site collects, what stays on your device, and how share links work.",
+    ],
+    sections: [
+      {
+        heading: "Analytics",
+        paragraphs: [
+          "The site uses PostHog for product analytics, configured to collect as little as possible. PostHog runs in cookieless mode at all times, with in-memory persistence and person profiles disabled, so it sets no cookies, stores no analytics identifier on your device, and never builds a profile of you. Visitors are counted with a hash that rotates daily. Because no cookies are set, there is no cookie banner.",
+          "Autocapture, heatmaps, session recording, surveys, feature flags, and external script loading are all turned off. Only the named events listed below are sent.",
+          "If your browser sends a Do Not Track or Global Privacy Control signal, analytics never loads at all. Analytics also never loads in automated browsers.",
+        ],
+      },
+      {
+        heading: "Where analytics events go",
+        paragraphs: [
+          "In production, analytics events are sent through a reverse proxy at stats.gridfinitylayout.com. If that host cannot be reached, the site retries once against us.i.posthog.com directly, with the same privacy settings.",
+          "If you want to block analytics entirely, you can block these addresses in your browser or network filter. Not every address is contacted on every visit; the fallback and asset hosts are only used when needed.",
+        ],
+        list: [
+          "stats.gridfinitylayout.com — the production analytics proxy",
+          "us.i.posthog.com — the direct PostHog host used as a fallback",
+          "us-assets.i.posthog.com — PostHog's asset host",
+        ],
+      },
+      {
+        heading: "What is counted",
+        paragraphs: [
+          "Analytics events describe how the planner is used, in aggregate. The categories are:",
+        ],
+        list: [
+          "Page views and page leaves, with standard browser, screen-size, and referrer information",
+          "A layout being created or edited, recorded only as the kind of change (for example drawer size, printer, or bins)",
+          "Bins added, as counts",
+          "The 3D preview being opened",
+          "A layout being saved, loaded, or shared, as a summary: drawer width and depth in millimetres, units, printer, drawer count, and bin count, and, when a layout is loaded, how it was opened (saved, share link, example, or import)",
+          "A share link being copied or opened",
+          "An example layout or drawer preset being selected, by its id",
+          "An export format being selected, and download errors as a coarse kind only (timeout, aborted, or failed)",
+          "The app being installed, and online or offline state changes",
+          "Files downloaded, as the layout summary plus part counts, the formats in the bundle, and which print options were on",
+          "Labels printed, as a count and the label style",
+        ],
+      },
+      {
+        heading: "What is never sent",
+        paragraphs: ["The following never leave your browser as analytics:"],
+        list: [
+          "Bin contents or the labels you type for bins",
+          "Layout names",
+          "The share-link payload: the share parameter is stripped from every URL before an event is sent",
+          "File names or file sizes",
+          "Any text you type",
+          "Error messages",
+        ],
+      },
+      {
+        heading: "What stays on your device",
+        paragraphs: [
+          "Your settings and saved layouts are stored in your browser's local storage, on this device only. They are not uploaded anywhere. Clearing your browser's site data for this site deletes them.",
+        ],
+      },
+      {
+        heading: "Share links",
+        paragraphs: [
+          "A share link encodes the layout itself in the URL, including bin labels. Anyone who has the link can open it and see that layout, so treat a share link like the layout it contains. The layout is in the link, not stored on a server.",
+        ],
+      },
+      {
+        heading: "Questions",
+        paragraphs: [
+          "If anything on this page is unclear, or you think the site is collecting something it should not, please get in touch.",
+        ],
+        links: [{ href: "/contact/", label: "Contact" }],
+      },
+    ],
+    ctas: [{ href: "/", label: "Open the planner" }],
+  },
+  {
+    slug: "about",
+    label: "About",
+    title: "About | Gridfinity Layout",
+    description:
+      "Gridfinity Layout is a free, open-source Gridfinity drawer planner by Nick Tindle: plan baseplates, bins, spacers, and labels for a drawer and download print-ready files.",
+    h1: "About Gridfinity Layout",
+    intro: [
+      "Gridfinity Layout plans a whole Gridfinity drawer at once. Enter the drawer's inside dimensions and your printer, place bins on the 42 mm grid, and download baseplates, spacers, bins, and labels split to fit your print bed.",
+      "It is free to use and needs no account. Your layouts are planned in your browser and saved on your device.",
+    ],
+    sections: [
+      {
+        heading: "What it does",
+        list: [
+          "Baseplates split to fit your printer, with spacers, half-size cells, or spacerless fitting for the leftover space",
+          "Bins with dividers, scoop fronts, label tabs, lids, magnet and screw holes, vase mode, specialty holders, and stacked bins",
+          "Drawer obstacles and corner cutouts for drawers that are not plain rectangles",
+          "Printable bin labels in three styles, plus foam insert and laser-cut bin cutting files",
+          "STL, 3MF, and STEP files, a true-scale SVG and DXF plan, and a print plan with rough time, filament, and cost estimates",
+          "Saved layouts on your device, shareable layout links, and layout JSON import and export",
+        ],
+      },
+      {
+        heading: "Open source",
+        paragraphs: [
+          "Gridfinity Layout is open source under the MIT license. The code is on GitHub, and bug reports and feature requests are welcome there.",
+        ],
+        links: [
+          {
+            href: "https://github.com/ntindle/gridfinity-space-optimizer",
+            label: "Gridfinity Layout on GitHub",
+          },
+        ],
+      },
+      {
+        heading: "Who makes it",
+        paragraphs: [
+          "Gridfinity Layout is made by Nick Tindle. If the planner saved you time, you can support its development through GitHub Sponsors.",
+        ],
+        links: [
+          { href: "https://ntindle.com", label: "Nick Tindle — ntindle.com" },
+          { href: "https://github.com/sponsors/ntindle", label: "GitHub Sponsors" },
+        ],
+      },
+    ],
+    ctas: [{ href: "/", label: "Plan your drawer" }],
+  },
+  {
+    slug: "contact",
+    label: "Contact",
+    title: "Contact | Gridfinity Layout",
+    description:
+      "How to contact Gridfinity Layout: bug reports and feature requests go to GitHub issues; there is no contact email address.",
+    h1: "Contact",
+    intro: [
+      "There is no contact email address for Gridfinity Layout. The best way to reach the project is through GitHub.",
+    ],
+    sections: [
+      {
+        heading: "Bug reports and feature requests",
+        paragraphs: [
+          "Please open an issue on GitHub. For a bug, it helps to include your drawer dimensions, your printer, and what you expected to happen. Issues are public, so please do not include anything private in them.",
+        ],
+        links: [
+          {
+            href: "https://github.com/ntindle/gridfinity-space-optimizer/issues",
+            label: "Open an issue on GitHub",
+          },
+          {
+            href: "https://github.com/ntindle/gridfinity-space-optimizer",
+            label: "Gridfinity Layout repository",
+          },
+        ],
+      },
+      {
+        heading: "The author",
+        paragraphs: [
+          "Gridfinity Layout is made by Nick Tindle. You can find him at ntindle.com, and support the project through GitHub Sponsors.",
+        ],
+        links: [
+          { href: "https://ntindle.com", label: "Nick Tindle — ntindle.com" },
+          { href: "https://github.com/sponsors/ntindle", label: "GitHub Sponsors" },
+        ],
+      },
+    ],
+    ctas: [{ href: "/", label: "Open the planner" }],
+  },
+];
+
 const escapeHtml = (text) =>
   text
     .replaceAll("&", "&amp;")
@@ -425,11 +601,10 @@ const STYLE = `
     }
 `;
 
-export const renderContentPage = (page) => {
+const pageHead = (page, jsonLdScript) => {
   const url = pageUrl(page);
   const title = escapeHtml(page.title);
   const description = escapeHtml(page.description);
-  const others = PAGES.filter((other) => other.slug !== page.slug);
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -456,10 +631,7 @@ export const renderContentPage = (page) => {
   <meta name="twitter:description" content="${description}" />
   <meta name="twitter:image" content="${SITE_ORIGIN}/og-image.png" />
   <meta name="twitter:image:alt" content="Gridfinity Layout — a drawer grid of colorful bins beside the product name" />
-  <script type="application/ld+json">
-${faqJsonLd(page)}
-  </script>
-  <style>${STYLE}  </style>
+${jsonLdScript}  <style>${STYLE}  </style>
 </head>
 <body>
   <header>
@@ -471,7 +643,29 @@ ${paragraphs(page.intro)}
     <p>
 ${page.ctas.map((cta) => `      <a class="cta" href="${escapeHtml(cta.href)}">${escapeHtml(cta.label)}</a>`).join("\n")}
     </p>
-    <section>
+`;
+};
+
+const pageFooter = () => `  </main>
+  <footer>
+    <nav aria-label="About this site">
+      <ul>
+${TRUST_PAGES.map((page) => `        <li><a href="/${page.slug}/">${escapeHtml(page.label)}</a></li>`).join("\n")}
+      </ul>
+    </nav>
+    <p>Gridfinity Layout is open source under MIT. Made by <a href="https://ntindle.com" rel="author noreferrer">Nick Tindle</a>.</p>
+  </footer>
+</body>
+</html>
+`;
+
+export const renderContentPage = (page) => {
+  const others = PAGES.filter((other) => other.slug !== page.slug);
+  const faqScript = `  <script type="application/ld+json">
+${faqJsonLd(page)}
+  </script>
+`;
+  return `${pageHead(page, faqScript)}    <section>
       <h2>How it works</h2>
       <ol>
 ${listItems(page.howItWorks)}
@@ -498,14 +692,24 @@ ${page.faqs.map((faq) => `      <h3>${escapeHtml(faq.q)}</h3>\n      <p>${escape
 ${others.map((other) => `        <li><a href="/${other.slug}/">${escapeHtml(other.label)}</a></li>`).join("\n")}
       </ul>
     </nav>
-  </main>
-  <footer>
-    <p>Gridfinity Layout is open source under MIT. Made by <a href="https://ntindle.com" rel="author noreferrer">Nick Tindle</a>.</p>
-  </footer>
-</body>
-</html>
-`;
+${pageFooter()}`;
 };
+
+const sectionLinks = (links) =>
+  links
+    .map((link) => {
+      const rel = link.href.startsWith("https://") ? ' rel="noreferrer"' : "";
+      return `        <li><a href="${escapeHtml(link.href)}"${rel}>${escapeHtml(link.label)}</a></li>`;
+    })
+    .join("\n");
+
+const renderTrustSection = (section) => `    <section>
+      <h2>${escapeHtml(section.heading)}</h2>
+${section.paragraphs ? `${paragraphs(section.paragraphs)}\n` : ""}${section.list ? `      <ul>\n${listItems(section.list)}\n      </ul>\n` : ""}${section.links ? `      <ul>\n${sectionLinks(section.links)}\n      </ul>\n` : ""}    </section>`;
+
+export const renderTrustPage = (page) =>
+  `${pageHead(page, "")}${page.sections.map(renderTrustSection).join("\n")}
+${pageFooter()}`;
 
 export const contentPagesPlugin = () => ({
   name: "content-pages",
@@ -516,6 +720,13 @@ export const contentPagesPlugin = () => ({
         type: "asset",
         fileName: `${page.slug}/index.html`,
         source: renderContentPage(page),
+      });
+    }
+    for (const page of TRUST_PAGES) {
+      this.emitFile({
+        type: "asset",
+        fileName: `${page.slug}/index.html`,
+        source: renderTrustPage(page),
       });
     }
   },

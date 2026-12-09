@@ -31,4 +31,17 @@ describe('Footer', () => {
       expect(link).not.toHaveAttribute('target');
     }
   });
+  it('links about, privacy, and contact in the same tab', () => {
+    render(<Footer />);
+    const trust = [
+      ['About', '/about/'],
+      ['Privacy', '/privacy/'],
+      ['Contact', '/contact/'],
+    ] as const;
+    for (const [name, href] of trust) {
+      const link = screen.getByRole('link', { name });
+      expect(link).toHaveAttribute('href', href);
+      expect(link).not.toHaveAttribute('target');
+    }
+  });
 });

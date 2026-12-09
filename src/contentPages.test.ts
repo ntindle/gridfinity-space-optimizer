@@ -4,10 +4,13 @@ import { join } from "node:path";
 import {
   PAGES,
   SITE_ORIGIN,
+  TRUST_PAGES,
   contentPagesPlugin,
   pageUrl,
   renderContentPage,
+  renderTrustPage,
 } from "../scripts/lib/content-pages.mjs";
+import { buildPrecacheUrls } from "../scripts/lib/service-worker.mjs";
 import { DRAWER_PRESETS } from "@/lib/drawerPresets";
 
 const sitemap = readFileSync(join(process.cwd(), "public/sitemap.xml"), "utf8");
@@ -33,9 +36,13 @@ describe("content pages", () => {
     }
   });
 
-  it("lists exactly the home page and the eight guides in the sitemap", () => {
+  it("lists exactly the home page, the eight guides, and the three trust pages in the sitemap", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
-    expect(locs).toEqual([`${SITE_ORIGIN}/`, ...PAGES.map((page) => pageUrl(page))]);
+    expect(locs).toEqual([
+      `${SITE_ORIGIN}/`,
+      ...PAGES.map((page) => pageUrl(page)),
+      ...TRUST_PAGES.map((page) => pageUrl(page)),
+    ]);
   });
 
   it("renders title, one h1, canonical, meta, and ctas per page", () => {
@@ -105,7 +112,7 @@ describe("content pages", () => {
     }
   });
 
-  it("emits one index.html asset per guide from the vite plugin hook", () => {
+  it("emits one index.html asset per guide and trust page from the vite plugin hook", () => {
     const plugin = contentPagesPlugin();
     expect(plugin.name).toBe("content-pages");
     expect(plugin.apply).toBe("build");
@@ -115,13 +122,22 @@ describe("content pages", () => {
         emitted.push(file);
       },
     });
-    expect(emitted.map((file) => file.fileName)).toEqual(
-      PAGES.map((page) => `${page.slug}/index.html`),
-    );
+    expect(emitted.map((file) => file.fileName)).toEqual([
+      ...PAGES.map((page) => `${page.slug}/index.html`),
+      ...TRUST_PAGES.map((page) => `${page.slug}/index.html`),
+    ]);
     emitted.forEach((file, index) => {
       expect(file.type).toBe("asset");
-      expect(file.source).toBe(renderContentPage(PAGES[index]));
+      const expected =
+        index < PAGES.length
+          ? renderContentPage(PAGES[index])
+          : renderTrustPage(TRUST_PAGES[index - PAGES.length]);
+      expect(file.source).toBe(expected);
     });
+    const precacheUrls = buildPrecacheUrls(emitted.map((file) => file.fileName));
+    for (const page of TRUST_PAGES) {
+      expect(precacheUrls).toContain(`/${page.slug}/index.html`);
+    }
   });
 
   it("escapes html metacharacters in every rendered field", () => {
@@ -150,5 +166,78 @@ describe("content pages", () => {
     expect(html).toContain("<h3>Is 1 &lt; 2?</h3>");
     expect(html).not.toContain("<b>bold</b>");
     expect(html).not.toContain("<magic>");
+  });
+});
+
+describe("trust pages", () => {
+  it("ships privacy, about, and contact with unique slugs, titles, and descriptions", () => {
+    expect(TRUST_PAGES.map((page) => page.slug)).toEqual(["privacy", "about", "contact"]);
+    const all = [...PAGES, ...TRUST_PAGES];
+    expect(new Set(all.map((page) => page.slug)).size).toBe(11);
+    expect(new Set(all.map((page) => page.title)).size).toBe(11);
+    expect(new Set(all.map((page) => page.description)).size).toBe(11);
+    for (const page of TRUST_PAGES) {
+      expect(page.sections.length).toBeGreaterThanOrEqual(2);
+      expect(footer).toContain(`href: "/${page.slug}/"`);
+    }
+  });
+
+  it("renders canonical, meta, and og tags with no faq json-ld", () => {
+    for (const page of TRUST_PAGES) {
+      const html = renderTrustPage(page);
+      expect(html).toContain(`<title>${escapeHtml(page.title)}</title>`);
+      expect(html.match(/<h1>/g)).toHaveLength(1);
+      expect(html).toContain(`<link rel="canonical" href="${pageUrl(page)}" />`);
+      expect(html).toContain(`<meta property="og:url" content="${pageUrl(page)}" />`);
+      expect(html).toContain('<meta name="robots" content="index, follow" />');
+      expect(html).not.toContain("FAQPage");
+      expect(html).not.toContain("application/ld+json");
+      expect(html).not.toMatch(/lorem|placeholder|TODO/i);
+      for (const section of page.sections) {
+        expect(html).toContain(`<h2>${escapeHtml(section.heading)}</h2>`);
+      }
+    }
+  });
+
+  it("states the code-verified privacy facts and blockable hosts", () => {
+    const html = renderTrustPage(TRUST_PAGES[0]);
+    expect(html).toContain("Last updated 2026-12-09.");
+    expect(html).toContain("cookieless mode at all times");
+    expect(html).toContain("in-memory persistence");
+    expect(html).toContain("person profiles disabled");
+    expect(html).toContain("hash that rotates daily");
+    expect(html).toContain("no cookie banner");
+    expect(html).toContain("Do Not Track or Global Privacy Control");
+    expect(html).toContain("never loads in automated browsers");
+    for (const host of [
+      "stats.gridfinitylayout.com",
+      "us.i.posthog.com",
+      "us-assets.i.posthog.com",
+    ]) {
+      expect(html).toContain(host);
+    }
+    expect(html).toContain("Not every address is contacted on every visit");
+    expect(html).toContain(
+      "Page views and page leaves, with standard browser, screen-size, and referrer information",
+    );
+    expect(html).toContain("how it was opened (saved, share link, example, or import)");
+    expect(html).toContain("Bin contents or the labels you type for bins");
+    expect(html).toContain("the share parameter is stripped");
+    expect(html).toContain("local storage, on this device only");
+    expect(html).toContain("Anyone who has the link can open it");
+  });
+
+  it("keeps about and contact claims to free, mit, author, and github", () => {
+    const about = renderTrustPage(TRUST_PAGES[1]);
+    expect(about).toContain("free to use and needs no account");
+    expect(about).toContain("open source under the MIT license");
+    expect(about).toContain("Nick Tindle");
+    expect(about).toContain("https://github.com/ntindle/gridfinity-space-optimizer");
+    const contact = renderTrustPage(TRUST_PAGES[2]);
+    expect(contact).toContain("no contact email address");
+    expect(contact).not.toContain("mailto:");
+    expect(contact).toContain("https://github.com/ntindle/gridfinity-space-optimizer/issues");
+    expect(contact).toContain("https://ntindle.com");
+    expect(contact).toContain("https://github.com/sponsors/ntindle");
   });
 });

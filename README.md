@@ -122,7 +122,7 @@ Product analytics use [PostHog](https://posthog.com). They are off unless a proj
    | Variable | Value |
    | --- | --- |
    | `POSTHOG_KEY` | The project token from PostHog → Settings → Project (starts with `phc_`) |
-   | `POSTHOG_HOST` | `https://us.i.posthog.com` (US Cloud) or `https://eu.i.posthog.com` (EU Cloud). Optional; defaults to US Cloud |
+   | `POSTHOG_HOST` | Production value: `https://stats.gridfinitylayout.com` (reverse proxy). Also accepts `https://us.i.posthog.com` (US Cloud) or `https://eu.i.posthog.com` (EU Cloud). Optional; defaults to US Cloud |
 
    Don't tick **Contains secret values**. The token is public by design and ends up in `index.html`, so Netlify's secret scanning would fail the build.
 3. Trigger a production deploy, because the variables are read at build time. Then open the site with Do Not Track off and look for a `$pageview` in PostHog → Activity.

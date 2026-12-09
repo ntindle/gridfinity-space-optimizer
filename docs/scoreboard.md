@@ -790,3 +790,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 74 / 76 ms | 1 click, 76 / 74 ms |
 
 Verdict: no credible regression past noise — every delta flips sign or sits inside run noise between the two pairs (Lighthouse −3 then +3; TTI +50 then −105 ms; input-to-preview favors branch in both pairs), and the diff touches no layout, preview, or share code path: the eight guides are build-generated static HTML outside the app bundle, and the only app changes are the footer Guides row and the one-time `?preset=` deep-link effect. Parity unchanged at 89.0% on both sides; indexable content pages shipped: eight static guides (baseplate generator, bin generator, drawer organizer, IKEA ALEX, Husky tool chest, labels, foam inserts, laser-cut bins) with canonical/OG/Twitter metadata and visible-FAQ-mirrored FAQPage JSON-LD, a nine-URL sitemap, footer Guides links, and `?preset=` deep links from the ALEX and Husky guides into the planner. Bundle delta: index chunk 323,493 → 325,043 B (+0.48%); static delta: eight guide pages, 68,699 B total, precached by the service worker.
+
+## 2026-12-09, privacy and trust pages (P0)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 89.0% |
+| Lighthouse perf | 69 / 67 | 68 / 72 |
+| TTI | 3881 / 3976 ms | 3924 / 3800 ms |
+| Input-to-preview (median) | 57.3 / 42.2 ms | 41.9 / 61.4 ms |
+| Layout task | 4 steps, 575 / 576 ms | 4 steps, 582 / 547 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 83 ms | 1 click, 83 / 76 ms |
+
+Verdict: no credible regression past noise — input-to-preview and share flip sign between pairs, load metrics overlap the bands seen all week, and the diff touches no layout, preview, or share code path: the three trust pages are build-generated static HTML outside the app bundle, and the only app change is three footer links. Parity unchanged at 89.0% on both sides; privacy and trust pages shipped: `/privacy/` (cookieless PostHog configuration, DNT/GPC and automated-browser opt-out, the three blockable analytics hosts, event categories, what is never sent, on-device storage, and share-link contents), `/about/` (free, no account, MIT open source, author), and `/contact/` (no email address; GitHub issues primary), all with canonical/OG/Twitter metadata and no FAQPage JSON-LD, a twelve-URL sitemap, footer About/Privacy/Contact links, and the README `POSTHOG_HOST` row naming `stats.gridfinitylayout.com` as the production value. Bundle delta: index chunk 325,043 → 325,256 B (+0.07%); static delta: three trust pages, 18,500 B total, precached by the service worker.

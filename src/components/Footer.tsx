@@ -21,6 +21,12 @@ const GUIDES = [
   { label: "Laser-cut bins", href: "/laser-cut-gridfinity-bins/" },
 ];
 
+const TRUST_LINKS = [
+  { label: "About", href: "/about/" },
+  { label: "Privacy", href: "/privacy/" },
+  { label: "Contact", href: "/contact/" },
+];
+
 const linkClass =
   "rounded-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:text-foreground hover:decoration-current focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -58,6 +64,13 @@ const Footer = () => {
         </p>
         <nav aria-label="Footer">
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {TRUST_LINKS.map((link) => (
+              <li key={link.label}>
+                <a href={link.href} className={linkClass}>
+                  {link.label}
+                </a>
+              </li>
+            ))}
             {LINKS.map((link) => (
               <li key={link.label}>
                 <a
