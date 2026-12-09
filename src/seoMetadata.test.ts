@@ -28,7 +28,7 @@ describe("seo metadata", () => {
     expect(robots).not.toContain("gridfinity-space-optimizer.com");
   });
 
-  it("lists exactly the home page and eight guide urls in the sitemap", () => {
+  it("lists exactly the home page, eight guide urls, and three trust urls in the sitemap", () => {
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
       (match) => match[1],
     );
@@ -42,6 +42,9 @@ describe("seo metadata", () => {
       "https://gridfinitylayout.com/gridfinity-labels/",
       "https://gridfinitylayout.com/gridfinity-foam-inserts/",
       "https://gridfinitylayout.com/laser-cut-gridfinity-bins/",
+      "https://gridfinitylayout.com/privacy/",
+      "https://gridfinitylayout.com/about/",
+      "https://gridfinitylayout.com/contact/",
     ]);
     expect(sitemap).not.toContain("<lastmod>");
     expect(sitemap).not.toContain("<changefreq>");
