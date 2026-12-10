@@ -806,3 +806,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 77 / 83 ms | 1 click, 83 / 76 ms |
 
 Verdict: no credible regression past noise — input-to-preview and share flip sign between pairs, load metrics overlap the bands seen all week, and the diff touches no layout, preview, or share code path: the three trust pages are build-generated static HTML outside the app bundle, and the only app change is three footer links. Parity unchanged at 89.0% on both sides; privacy and trust pages shipped: `/privacy/` (cookieless PostHog configuration, DNT/GPC and automated-browser opt-out, the three blockable analytics hosts, event categories, what is never sent, on-device storage, and share-link contents), `/about/` (free, no account, MIT open source, author), and `/contact/` (no email address; GitHub issues primary), all with canonical/OG/Twitter metadata and no FAQPage JSON-LD, a twelve-URL sitemap, footer About/Privacy/Contact links, and the README `POSTHOG_HOST` row naming `stats.gridfinitylayout.com` as the production value. Bundle delta: index chunk 325,043 → 325,256 B (+0.07%); static delta: three trust pages, 18,500 B total, precached by the service worker.
+
+## 2026-12-10, static root guide links (P0)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 89.0% (44 ✅ + 1 🟡 / 50) | 89.0% |
+| Lighthouse perf | 71 / 73 | 65 / 72 |
+| TTI | 3839 / 3700 ms | 4087 / 3712 ms |
+| Input-to-preview (median) | 36.0 / 37.9 ms | 43.6 / 59.5 ms |
+| Layout task | 4 steps, 524 / 544 ms | 4 steps, 559 / 587 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 76 / 74 ms | 1 click, 79 / 78 ms |
+
+Verdict: no credible regression past noise — branch is at or ahead of trunk on every speed metric in both pairs, and the diff touches no layout, preview, or share code path: it adds a static `<noscript>` Guides nav to `index.html` (mirroring the footer guide labels, hrefs, and order, so the eight guide URLs are present in the raw root HTML for non-rendering crawlers and no-JS visitors, with no visible change when JavaScript runs) and moves the `GUIDES` list into `src/components/guides.ts` so a test can assert the static nav and the footer list never drift. Parity unchanged at 89.0% on both sides. Bundle delta: index chunk unchanged at 325,256 B; static delta: `index.html` grows by the noscript nav only.
