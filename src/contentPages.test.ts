@@ -12,6 +12,7 @@ import {
 } from "../scripts/lib/content-pages.mjs";
 import { buildPrecacheUrls } from "../scripts/lib/service-worker.mjs";
 import { DRAWER_PRESETS } from "@/lib/drawerPresets";
+import { GUIDES } from "@/components/guides";
 
 const sitemap = readFileSync(join(process.cwd(), "public/sitemap.xml"), "utf8");
 const footer = readFileSync(join(process.cwd(), "src/components/Footer.tsx"), "utf8");
@@ -90,7 +91,7 @@ describe("content pages", () => {
       for (const other of PAGES.filter((candidate) => candidate.slug !== page.slug)) {
         expect(html).toContain(`href="/${other.slug}/"`);
       }
-      expect(footer).toContain(`href: "/${page.slug}/"`);
+      expect(GUIDES.map((guide) => guide.href)).toContain(`/${page.slug}/`);
     }
   });
 

@@ -3,7 +3,10 @@
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import Footer from '@/components/Footer';
+import { GUIDES } from '@/components/guides';
 
 describe('Footer', () => {
   it('credits the author with a link to his site', () => {
@@ -43,5 +46,15 @@ describe('Footer', () => {
       expect(link).toHaveAttribute('href', href);
       expect(link).not.toHaveAttribute('target');
     }
+  });
+
+  it('mirrors the guide links in the static noscript nav in index.html', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    const noscript = html.match(/<noscript>([\s\S]*?)<\/noscript>/);
+    expect(noscript).not.toBeNull();
+    const links = [...(noscript?.[1] ?? '').matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)].map(
+      (match) => ({ href: match[1], label: match[2] }),
+    );
+    expect(links).toEqual(GUIDES.map(({ href, label }) => ({ href, label })));
   });
 });
