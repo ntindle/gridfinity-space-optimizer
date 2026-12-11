@@ -1,0 +1,50 @@
+# Gridfinity Layout
+
+> A free, no-account Gridfinity drawer planner that runs entirely in the browser.
+> Pick a drawer size and a 3D printer, place bins on a grid, and download
+> print-ready STL, 3MF, and STEP files plus SVG/DXF plans and printable labels.
+> Source: https://github.com/ntindle/gridfinity-space-optimizer
+
+## What it does
+
+- Plans Gridfinity baseplates, bins, lids, dividers, label tabs, and spacers for a drawer.
+- Fits the plan to a named 3D printer bed (or a custom printer size) and warns about overhang.
+- Exports print files (STL, 3MF, STEP), a layout plan (SVG, DXF), and bin labels.
+- Saves layouts on the device, imports and exports layouts as JSON files, and
+  shares layouts as links.
+
+## Guides
+
+- Baseplate generator: https://gridfinitylayout.com/gridfinity-baseplate-generator/
+- Bin generator: https://gridfinitylayout.com/gridfinity-bin-generator/
+- Drawer organizer: https://gridfinitylayout.com/gridfinity-drawer-organizer/
+- IKEA ALEX: https://gridfinitylayout.com/ikea-alex-gridfinity/
+- Husky tool chest: https://gridfinitylayout.com/husky-tool-chest-gridfinity/
+- Labels: https://gridfinitylayout.com/gridfinity-labels/
+- Foam inserts: https://gridfinitylayout.com/gridfinity-foam-inserts/
+- Laser-cut bins: https://gridfinitylayout.com/laser-cut-gridfinity-bins/
+
+## Pages
+
+- Planner: https://gridfinitylayout.com/
+- Privacy: https://gridfinitylayout.com/privacy/
+- About: https://gridfinitylayout.com/about/
+- Contact: https://gridfinitylayout.com/contact/
+
+## Machine-readable formats
+
+- Share links: `?share=` holds a base64url-encoded JSON payload (version 2,
+  at most 16,000 characters) with the drawer size, printer, grid options, and
+  placed bins. Full field list: `docs/agent-format.md` in the repository.
+- Layout JSON: "Download layout JSON" exports a versioned `.json` file
+  (`format` "gridfinitylayout", `version` 1, at most 1 MiB) holding the full
+  saved-layout snapshot, including obstacles, corner cutouts, foam, laser-cut,
+  and stacked-bin state that share links do not carry. Full schema:
+  `docs/agent-format.md` in the repository.
+
+## What this site does not offer
+
+- There is no MCP server, API endpoint, or agent tool endpoint. Agents should
+  use the guides above and the documented `?share=` and layout-JSON formats.
+- There is no account, login, or server-side storage. Layouts live on the
+  device or travel in a share link or a layout JSON file.

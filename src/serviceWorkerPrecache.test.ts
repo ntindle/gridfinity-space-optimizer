@@ -36,6 +36,7 @@ const emittedFiles = [
   "gridfinity-favicon.svg",
   "robots.txt",
   "sitemap.xml",
+  "llms.txt",
   "og-image.png",
   "sw.js",
 ];

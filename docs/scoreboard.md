@@ -822,3 +822,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 76 / 74 ms | 1 click, 79 / 78 ms |
 
 Verdict: no credible regression past noise — branch is at or ahead of trunk on every speed metric in both pairs, and the diff touches no layout, preview, or share code path: it adds a static `<noscript>` Guides nav to `index.html` (mirroring the footer guide labels, hrefs, and order, so the eight guide URLs are present in the raw root HTML for non-rendering crawlers and no-JS visitors, with no visible change when JavaScript runs) and moves the `GUIDES` list into `src/components/guides.ts` so a test can assert the static nav and the footer list never drift. Parity unchanged at 89.0% on both sides. Bundle delta: index chunk unchanged at 325,256 B; static delta: `index.html` grows by the noscript nav only.
+
+## 2026-12-11, agentic readiness docs (P0)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 90.0% (44 ✅ + 2 🟡 / 50) | 89.0% |
+| Lighthouse perf | 67 / 67 | 68 / 69 |
+| TTI | 4011 / 4040 ms | 3972 / 3931 ms |
+| Input-to-preview (median) | 56.2 / 66.4 ms | 60.3 / 50.6 ms |
+| Layout task | 4 steps, 554 / 576 ms | 4 steps, 595 / 629 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 84 / 75 ms | 1 click, 81 / 76 ms |
+
+Verdict: no credible regression past noise — input-to-preview and share flip sign between pairs, TTI sits within ~3% of trunk, Lighthouse stays inside the 65–74 band seen all week, and the layout task favors the branch in both pairs; the diff touches no layout, preview, or share code path: it adds a static `public/llms.txt` (tool summary, the eight guide URLs, trust pages, `?share=` and layout-JSON summaries, repo link, explicit no-MCP-server statement) plus `docs/agent-format.md` (the `?share=` payload fields and layout-JSON schema, verified against `src/utils/shareLayout.ts` and `src/utils/layoutFile.ts`) and tests, with no app code change. Parity 89.0% → 90.0% (F48 ❌→🟡). Bundle delta: index chunk unchanged at 325,256 B (same `index-BXYlBl5D.js` hash as trunk); static delta: `llms.txt`, 2,416 B, precached by the service worker.
