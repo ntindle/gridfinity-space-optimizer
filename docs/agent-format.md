@@ -1,0 +1,180 @@
+# Agent format: share links and layout JSON
+
+This document describes the two machine-readable layout formats Gridfinity
+Layout offers, grounded in the code that reads and writes them. There is no
+MCP server, API endpoint, or agent tool endpoint; agents should build and
+read these formats directly.
+
+Sources: `src/utils/shareLayout.ts` (`SHARE_VERSION`, `MAX_SHARE_PARAM_LENGTH`,
+`LONG_SHARE_PARAM_LENGTH`), `src/utils/layoutFile.ts`
+(`LAYOUT_FILE_FORMAT`, `LAYOUT_FILE_VERSION`, `LAYOUT_FILE_MAX_BYTES`),
+`src/utils/savedLayouts.ts` (`SavedLayoutSnapshot`, `sanitizeSnapshot`),
+`src/utils/bins.ts` (`sanitizeBins`), `src/types/gridfinity.ts` (`Bin`).
+
+## Share links (`?share=`)
+
+The planner's "Copy share link" button produces a URL of the form
+`https://gridfinitylayout.com/?share=<payload>`, built by
+`buildShareUrl` in `src/utils/shareLayout.ts`.
+
+### Encoding
+
+- `<payload>` is the JSON payload below, encoded with base64url (URL-safe
+  base64: `+` becomes `-`, `/` becomes `_`, trailing `=` padding stripped).
+- The payload's `v` field is the format version. The writer emits
+  `SHARE_VERSION = 2`. The reader accepts `v: 1` and `v: 2` and rejects
+  anything else. A version 1 payload carries no bins.
+- The encoded parameter is at most `MAX_SHARE_PARAM_LENGTH = 16000`
+  characters; anything longer is rejected on decode.
+- If the label-carrying encoding would exceed `LONG_SHARE_PARAM_LENGTH =
+  8000` characters, the writer re-encodes the same bins without labels.
+
+### Payload fields
+
+All field names are the exact keys `encodeShareSettings` writes and
+`decodeShareSettings` reads. There are no long-form aliases.
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `v` | number | Format version. `2` (current). |
+| `dw` | number | Drawer width in the layout's active unit, greater than 0 and at most 200. |
+| `dh` | number | Drawer depth in the layout's active unit, greater than 0 and at most 200. |
+| `p` | string | Selected printer: a named preset from `printerSizes`, or `"Custom Printer"`. |
+| `c` | object, optional | Custom printer size, present only when `p` is `"Custom Printer"`. `{ x, y, z }`, each greater than 0 and at most 2000, plus an optional `exclusionZone` with any of `front`, `back`, `left`, `right`, each 0 to 1000. |
+| `hs` | boolean | Half-size bins enabled. |
+| `ph` | boolean | Prefer half-size baseplates. Never true together with `hs`. |
+| `ub` | boolean | Prefer uniform baseplates. |
+| `n` | number | Number of drawers, an integer from 1 to 100. Defaults to 1 when absent. |
+| `mm` | boolean | Millimetres are the active unit (as opposed to inches). |
+| `b` | array, optional | Placed bins, at most 1000 entries. Absent means no bins. |
+
+### Bin tuples
+
+Each entry of `b` is an array `[x, y, width, depth, height]` with an
+optional sixth element, the bin `label`:
+
+- `x`, `y`: bin position in half-grid steps (one step is 21 mm), integers
+  from 0.
+- `width`, `depth`: bin footprint in half-grid steps, integers from 1.
+- `height`: bin height in Gridfinity units, an integer from 2 to 20.
+- `label`: optional string, at most 60 characters. The writer omits it for
+  unlabeled bins and drops all labels when the payload would exceed 8000
+  characters (see above).
+
+On decode, bins get generated ids (`shared-1`, `shared-2`, ...) and their
+millimetre coordinates are `steps * 21`.
+
+### Decode rejections
+
+`decodeShareSettings` returns null (the link is ignored) when the parameter
+is missing, longer than 16000 characters, contains characters outside
+`[A-Za-z0-9_-]`, is not valid base64url JSON, has an unsupported `v`, has
+an out-of-range drawer size, names an unknown printer, has an invalid
+custom printer size, has both `hs` and `ph` true, has a non-integer or
+out-of-range `n`, or has a malformed bin tuple. Unknown extra keys are
+ignored; missing optional keys take the defaults above.
+
+### What share links do NOT carry
+
+A share link carries only the drawer size, the printer, the five grid
+flags (`hs`, `ph`, `ub`, `n`, `mm`), and the placed bins' positions,
+footprints, heights, and labels. It does not carry any of the following,
+even though the planner stores them locally and layout JSON carries them:
+
+- Drawer obstacles (`obstacles`) and corner cutouts (`cornerCutouts`).
+- Print-plan switches: test fit, label tabs, divider count, lids, magnet
+  holes, screw holes, scoop, vase mode, baseplate connectors, stack
+  identical bins, spacerless fitting, laser-cut bins and thickness, foam
+  sheet and thickness.
+- Estimate settings (material, price per kg, flow rate).
+- Per-bin detail: divider positions (`dividerPositions`), holder presets
+  (`holder`), foam pocket depth (`foamPocketDepthMm`), stacked height and
+  stacked label (`stackedHeight`, `stackedLabel`).
+
+A layout opened from a share link therefore loses exactly that state; use
+layout JSON (below) for a lossless transfer.
+
+## Layout JSON files
+
+"Download layout JSON" exports a `.json` file and "Import layout file"
+reads one back. Both go through `src/utils/layoutFile.ts`; the snapshot
+inside is validated by `sanitizeSnapshot` in `src/utils/savedLayouts.ts`.
+
+### Envelope
+
+```json
+{
+  "format": "gridfinitylayout",
+  "version": 1,
+  "name": "Workshop",
+  "exportedAt": "2026-11-27T12:00:00.000Z",
+  "snapshot": { "...": "..." }
+}
+```
+
+- `format` must be exactly `"gridfinitylayout"` and `version` exactly `1`
+  (`LAYOUT_FILE_FORMAT`, `LAYOUT_FILE_VERSION`); anything else is rejected.
+- `name` is the layout name, trimmed and capped at 200 characters; an
+  empty name falls back to a generated default name.
+- `exportedAt` is an ISO 8601 timestamp written at export time; it is not
+  read back.
+- The whole file is at most `LAYOUT_FILE_MAX_BYTES = 1 MiB`; anything
+  larger is rejected before parsing.
+
+### Snapshot fields (`SavedLayoutSnapshot`)
+
+The `snapshot` object holds the full layout state. Every field is
+sanitized on import (out-of-range values are clamped or dropped to
+defaults; unknown fields are ignored), so a hand-written file that
+passes `sanitizeSnapshot` is a valid layout.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `drawerSize` | `{ width, height }` | Drawer size in the active unit. |
+| `selectedPrinter` | string | Named printer preset, or `"Custom Printer"`. |
+| `useHalfSize` | boolean | Half-size bins enabled. |
+| `preferHalfSize` | boolean | Prefer half-size baseplates. |
+| `preferUniformBaseplates` | boolean | Prefer uniform baseplates. |
+| `numDrawers` | number | Number of drawers. |
+| `useMm` | boolean | Millimetres are the active unit. |
+| `customPrinterSize` | `{ x, y, z, exclusionZone? }` | Custom printer dimensions. |
+| `bins` | `Bin[]` | Placed bins, full records (below). |
+| `obstacles` | `Obstacle[]` | Drawer keep-out zones (`{ id, x, y, width, depth }`). |
+| `cornerCutouts` | `CornerCutout[]` | Drawer corner cutouts (`{ corner, width, depth }`). |
+| `testFit` | boolean | Test-fit mode. |
+| `labelTabs` | boolean | Label tabs on bins. |
+| `dividerCount` | number | Dividers per bin (0-3). |
+| `lids` | boolean | Lids for bins. |
+| `magnets` | boolean | Magnet holes in bins. |
+| `screws` | boolean | Screw holes in bins. |
+| `scoop` | boolean | Scoop in bins. |
+| `vaseMode` | boolean | Vase-mode bins. |
+| `connectors` | boolean | Connectors between baseplates. |
+| `stackBins` | boolean | Stack identical bins in the 3MF packer. |
+| `spacerless` | boolean | Spacerless fitting. |
+| `laserCut` | boolean | Laser-cut bins. |
+| `laserThickness` | number | Laser-cut material thickness in mm. |
+| `foamSheet` | boolean | Foam insert sheet. |
+| `foamThickness` | number | Foam thickness in mm. |
+| `estimateSettings` | `{ material, priceUsdPerKg, flowMm3PerS }` | Print estimate settings. |
+
+### Bin records
+
+Each entry of `snapshot.bins` is a full `Bin` (`src/types/gridfinity.ts`,
+validated by `sanitizeBins` in `src/utils/bins.ts`):
+
+- Required: `id` (string), `x`, `y`, `width`, `depth` (millimetres),
+  `height` (Gridfinity units, clamped to 2-20), `label` (string, capped at
+  60 characters).
+- Optional, carried only by layout JSON and saved layouts, never by share
+  links: `dividerPositions` (array of fractions strictly between 0 and 1),
+  `holder` (one of `aa`, `aaa`, `18650`, `21700`, `bits`, `pens`, `sd`,
+  `microsd`, `cards`, `cr2032`, `usb`), `foamPocketDepthMm`,
+  `stackedHeight`, `stackedLabel`.
+
+### Import behaviour
+
+Import loads the file through the same saved-layout snapshot restore as
+loading a saved layout, so the imported layout joins the saved-layout list
+under its `name`. Hostile or malformed files are rejected (wrong format or
+version, oversize, unparseable JSON, or a snapshot that fails sanitization).
