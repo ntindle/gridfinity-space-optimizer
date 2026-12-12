@@ -838,3 +838,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 84 / 75 ms | 1 click, 81 / 76 ms |
 
 Verdict: no credible regression past noise — input-to-preview and share flip sign between pairs, TTI sits within ~3% of trunk, Lighthouse stays inside the 65–74 band seen all week, and the layout task favors the branch in both pairs; the diff touches no layout, preview, or share code path: it adds a static `public/llms.txt` (tool summary, the eight guide URLs, trust pages, `?share=` and layout-JSON summaries, repo link, explicit no-MCP-server statement) plus `docs/agent-format.md` (the `?share=` payload fields and layout-JSON schema, verified against `src/utils/shareLayout.ts` and `src/utils/layoutFile.ts`) and tests, with no app code change. Parity 89.0% → 90.0% (F48 ❌→🟡). Bundle delta: index chunk unchanged at 325,256 B (same `index-BXYlBl5D.js` hash as trunk); static delta: `llms.txt`, 2,416 B, precached by the service worker.
+
+## 2026-12-12, third-layer stacked bins (F9)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 90.0% (44 ✅ + 2 🟡 / 50) | 90.0% |
+| Lighthouse perf | 71 / 71 | 73 / 71 |
+| TTI | 3842 / 3780 ms | 3707 / 3809 ms |
+| Input-to-preview (median) | 38.4 / 43.6 ms | 50.8 / 58.6 ms |
+| Layout task | 4 steps, 568 / 568 ms | 4 steps, 549 / 541 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 76 ms | 1 click, 68 / 68 ms |
+
+Verdict: no credible regression past noise — input-to-preview favors the branch in both pairs, Lighthouse and TTI overlap, and the small layout (+19/+27 ms) and share (+9/+8 ms) offsets sit inside the bands seen all week on paths this diff only touches with one constant-time stacked-layer check per placed bin. Parity unchanged at 90.0% (F9 stays 🟡; free layer-2 placement and 4+ layers remain open); a placed bin can now carry up to two same-footprint plain bins stacked on its lip (three layers total), each with its own height (2–20u) and contents, counted in the print plan, estimates, parts list, labels, and 3D view, with one lid per stack; stacking is disabled under label tabs and scoop, persists per bin (`stackedThirdHeight`/`stackedThirdLabel`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links, orphan third layers dropped on sanitize), and removing the second layer clears the third. Also folded in: CI now checks `cmp public/llms.txt dist/llms.txt` right after the production build. Bundle delta: index chunk 325,256 → 327,037 B (+0.55%); export chunk 53,340 → 53,397 B (+0.11%).

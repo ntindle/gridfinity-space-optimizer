@@ -656,6 +656,23 @@ describe('collectPrintParts holders', () => {
     ).toBe(3);
   });
 
+  it('prints both stacked layers of a three-layer stack with one lid', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 3, stackedThirdHeight: 2 })],
+      numDrawers: 1,
+      printerSize: A1,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => [part.stem, part.count])).toEqual([
+      ['bin-2x1-3u', 2],
+      ['bin-2x1-2u', 1],
+    ]);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-2x1', 1],
+    ]);
+  });
+
   it('ignores stacked bins while label tabs or scoop are on', () => {
     for (const flags of [{ labelTabs: true }, { scoop: true }]) {
       const { parts } = collectPrintParts({

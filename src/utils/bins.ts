@@ -636,14 +636,29 @@ export const sanitizeStackedHeight = (value: unknown): number | undefined =>
     ? unitMath.min(MAX_BIN_HEIGHT, unitMath.max(MIN_BIN_HEIGHT, unitMath.round(value, 0)))
     : undefined;
 
-export const stackedTotalHeightMm = (bin: Bin): number => {
+export const stackedThirdHeightOf = (bin: Bin): number | undefined =>
+  sanitizeStackedHeight(bin.stackedHeight) === undefined
+    ? undefined
+    : sanitizeStackedHeight(bin.stackedThirdHeight);
+
+export const stackedLayerHeights = (bin: Bin): number[] => {
   const stacked = sanitizeStackedHeight(bin.stackedHeight);
-  return stacked === undefined
-    ? binTotalHeight(bin.height)
-    : unitMath.add(
-        unitMath.multiply(unitMath.add(bin.height, stacked), BIN_HEIGHT_UNIT_MM),
-        STACKING_LIP_HEIGHT_MM
-      );
+  if (stacked === undefined) return [];
+  const third = sanitizeStackedHeight(bin.stackedThirdHeight);
+  return third === undefined ? [stacked] : [stacked, third];
+};
+
+export const stackedTotalHeightMm = (bin: Bin): number => {
+  const layers = stackedLayerHeights(bin);
+  if (layers.length === 0) return binTotalHeight(bin.height);
+  const totalUnits = layers.reduce(
+    (sum, layer) => unitMath.add(sum, layer),
+    bin.height
+  );
+  return unitMath.add(
+    unitMath.multiply(totalUnits, BIN_HEIGHT_UNIT_MM),
+    STACKING_LIP_HEIGHT_MM
+  );
 };
 
 export interface GroupBinsOptions {
@@ -694,11 +709,9 @@ export const groupBins = (
         ...(holder ? { holder } : {}),
       });
     }
-    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
-    if (
-      stackedHeight !== undefined &&
-      (limits?.height === undefined || stackedHeight <= limits.height)
-    ) {
+    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    for (const stackedHeight of stackedLayers) {
+      if (limits?.height !== undefined && stackedHeight > limits.height) continue;
       const stackedKey = `bin:${cellSize}:${width}x${depth}x${stackedHeight}`;
       const stackedGroup = groups.get(stackedKey);
       if (stackedGroup) {
@@ -753,6 +766,8 @@ export const sanitizeBins = (value: unknown): Bin[] => {
     seen.add(id);
     const foamPocketDepthMm = sanitizeFoamPocketDepthMm(raw.foamPocketDepthMm);
     const stackedHeight = sanitizeStackedHeight(raw.stackedHeight);
+    const stackedThirdHeight =
+      stackedHeight === undefined ? undefined : sanitizeStackedHeight(raw.stackedThirdHeight);
     bins.push({
       id,
       x: raw.x,
@@ -774,6 +789,12 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       ...(stackedHeight !== undefined ? { stackedHeight } : {}),
       ...(typeof raw.stackedLabel === "string" && raw.stackedLabel.length > 0
         ? { stackedLabel: raw.stackedLabel.slice(0, MAX_LABEL_LENGTH) }
+        : {}),
+      ...(stackedThirdHeight !== undefined ? { stackedThirdHeight } : {}),
+      ...(stackedThirdHeight !== undefined &&
+      typeof raw.stackedThirdLabel === "string" &&
+      raw.stackedThirdLabel.length > 0
+        ? { stackedThirdLabel: raw.stackedThirdLabel.slice(0, MAX_LABEL_LENGTH) }
         : {}),
     });
   }

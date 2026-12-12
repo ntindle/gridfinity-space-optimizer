@@ -115,6 +115,29 @@ describe("buildThreeDBoxes", () => {
     expect(boxForPointerClick(binBoxes, stackedIndex, 0)?.binId).toBe("b1");
   });
 
+  it("stacks a third box on the second layer that still selects the base bin", () => {
+    const stackedBins: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedThirdHeight: 2 },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    const binBoxes = boxes.filter((box) => box.kind === "bin");
+    expect(binBoxes).toHaveLength(3);
+    const third = binBoxes.find((box) => box.key === "bin:b1:stacked-third");
+    expect(third?.binId).toBe("b1");
+    expect(third?.baseY).toBeCloseTo(5 + 6 * 7 + STACKING_LIP_HEIGHT_MM, 9);
+    expect(third?.height).toBeCloseTo(binTotalHeight(2), 9);
+    const thirdIndex = binBoxes.findIndex((box) => box.key === "bin:b1:stacked-third");
+    expect(boxForPointerClick(binBoxes, thirdIndex, 0)?.binId).toBe("b1");
+  });
+
+  it("draws no third box for an orphan third layer", () => {
+    const stackedBins: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedThirdHeight: 2 },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    expect(boxes.filter((box) => box.kind === "bin")).toHaveLength(1);
+  });
+
   it("draws no stacked box while label tabs or scoop are on", () => {
     const stackedBins: Bin[] = [
       { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedHeight: 2 },

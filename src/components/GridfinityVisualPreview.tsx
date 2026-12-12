@@ -31,7 +31,7 @@ import {
   indexCells,
   maxBinHeight,
   placeBin,
-  sanitizeStackedHeight,
+  stackedLayerHeights,
   snapMove,
   snapResize,
   spanRect,
@@ -696,9 +696,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                     const selected = selectedBinId === bin.id;
                     const highlighted = binGroupSelected && binGroupKey.get(bin.id) === selectedKey;
                     const size = binSizeLabel(bin);
-                    const stackedHeight = stackingEnabled
-                      ? sanitizeStackedHeight(bin.stackedHeight)
-                      : undefined;
+                    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
                     return (
                       <div
                         key={bin.id}
@@ -727,13 +725,13 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedHeight !== undefined ? `, with a stacked ${stackedHeight} unit bin on top` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
                           <span aria-hidden="true" className="bin-label">
                             <span className="bin-size">{size.replace(/ /g, "")}</span>
                             {bin.label ? <span className="bin-name">{bin.label}</span> : null}
                             <span className="bin-height">
-                              {bin.height}u{stackedHeight !== undefined ? " +1" : ""}
+                              {bin.height}u{stackedLayers.length > 0 ? ` +${stackedLayers.length}` : ""}
                             </span>
                           </span>
                         </button>

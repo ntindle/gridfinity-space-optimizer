@@ -62,6 +62,31 @@ describe("BinLabels", () => {
     expect(screen.getByText(/^4 labels, one for every bin/)).toBeInTheDocument();
   });
 
+  it("prints a third label for a three-layer stack with its own contents", () => {
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedLabel: "Nails", stackedThirdHeight: 2, stackedThirdLabel: "Bolts" },
+    ];
+    render(<BinLabels bins={stacked} useMm={true} numDrawers={1} />);
+    expect(screen.getByText("Screws")).toBeInTheDocument();
+    expect(screen.getByText("Nails")).toBeInTheDocument();
+    expect(screen.getByText("Bolts")).toBeInTheDocument();
+    expect(screen.getByText(/^3 labels, one for every bin/)).toBeInTheDocument();
+  });
+
+  it("prints no third label for an orphan third layer or while stacking is blocked", () => {
+    const orphan: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedThirdHeight: 2, stackedThirdLabel: "Bolts" },
+    ];
+    const { rerender } = render(<BinLabels bins={orphan} useMm={true} numDrawers={1} />);
+    expect(screen.queryByText("Bolts")).toBeNull();
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedThirdHeight: 2, stackedThirdLabel: "Bolts" },
+    ];
+    rerender(<BinLabels bins={stacked} useMm={true} numDrawers={1} scoop />);
+    expect(screen.queryByText("Bolts")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+  });
+
   it("prints no stacked label while label tabs or scoop are on", () => {
     const stacked: Bin[] = [
       { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2, stackedLabel: "Nails" },

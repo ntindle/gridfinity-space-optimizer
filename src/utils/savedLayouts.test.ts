@@ -99,7 +99,7 @@ describe("parseSavedLayouts", () => {
         snapshot: {
           ...snapshot(),
           bins: [
-            { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails" },
+            { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 999, stackedThirdLabel: "Bolts" },
             { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 999 },
             { id: "b3", x: 126, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: "tall" as never },
           ],
@@ -109,6 +109,8 @@ describe("parseSavedLayouts", () => {
     const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
     expect(parsed[0].snapshot.bins.map((item) => item.stackedHeight)).toEqual([4, 20, undefined]);
     expect(parsed[0].snapshot.bins.map((item) => item.stackedLabel)).toEqual(["Nails", undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedThirdHeight)).toEqual([20, undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedThirdLabel)).toEqual(["Bolts", undefined, undefined]);
   });
 
   it("defaults magnets to false for a legacy snapshot without the field", () => {

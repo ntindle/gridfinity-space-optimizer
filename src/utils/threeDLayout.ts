@@ -3,7 +3,7 @@ import {
   BIN_HEIGHT_UNIT_MM,
   STACKING_LIP_HEIGHT_MM,
   binTotalHeight,
-  sanitizeStackedHeight,
+  stackedLayerHeights,
 } from "@/utils/bins";
 import { OBSTACLE_BLOCK_HEIGHT_MM } from "@/utils/obstacles";
 import { previewPieceKey } from "@/utils/previewPieceDetails";
@@ -88,20 +88,28 @@ export const buildThreeDBoxes = (
         STACKING_LIP_HEIGHT_MM
       ),
     });
-    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
-    if (stackedHeight !== undefined) {
+    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    let stackedBaseUnits = bin.height;
+    stackedLayers.forEach((stackedHeight, layerIndex) => {
       boxes.push({
-        key: `bin:${bin.id}:stacked`,
+        key: layerIndex === 0 ? `bin:${bin.id}:stacked` : `bin:${bin.id}:stacked-third`,
         kind: "bin",
         binId: bin.id,
         centerX: center(bin.x, bin.width, drawerMm.width),
         centerZ: center(bin.y, bin.depth, drawerMm.height),
         width: bin.width,
         depth: bin.depth,
-        baseY: unitMath.add(BASEPLATE_HEIGHT_MM, binTotalHeight(bin.height)),
+        baseY: unitMath.add(
+          BASEPLATE_HEIGHT_MM,
+          unitMath.add(
+            unitMath.multiply(stackedBaseUnits, BIN_HEIGHT_UNIT_MM),
+            STACKING_LIP_HEIGHT_MM
+          )
+        ),
         height: binTotalHeight(stackedHeight),
       });
-    }
+      stackedBaseUnits = unitMath.add(stackedBaseUnits, stackedHeight);
+    });
   }
   for (const obstacle of obstacles) {
     boxes.push({

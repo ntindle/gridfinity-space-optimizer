@@ -56,6 +56,8 @@ export interface Bin {
   foamPocketDepthMm?: number;
   stackedHeight?: number;
   stackedLabel?: string;
+  stackedThirdHeight?: number;
+  stackedThirdLabel?: string;
 }
 
 export interface Obstacle {
