@@ -81,6 +81,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
       foamPocketDepthMm: 25,
       stackedHeight: 6,
       stackedLabel: "More screws",
+      stackedThirdHeight: 2,
+      stackedThirdLabel: "Even more screws",
     },
   ],
   obstacles: [{ id: "o1", x: 42, y: 0, width: 84, depth: 42 }],
@@ -268,6 +270,8 @@ describe("agent-format layout JSON", () => {
     expect(bin?.foamPocketDepthMm).toBe(25);
     expect(bin?.stackedHeight).toBe(6);
     expect(bin?.stackedLabel).toBe("More screws");
+    expect(bin?.stackedThirdHeight).toBe(2);
+    expect(bin?.stackedThirdLabel).toBe("Even more screws");
     expect(parsed?.snapshot.obstacles).toHaveLength(1);
     expect(parsed?.snapshot.cornerCutouts).toHaveLength(1);
     expect(parsed?.snapshot.laserCut).toBe(true);

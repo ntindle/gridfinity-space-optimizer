@@ -130,6 +130,12 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(binButtons()[0]).toHaveAccessibleName(/with a stacked 2 unit bin on top/);
   });
 
+  it("marks a three-layer stack in the drawing and lists every layer", () => {
+    render(<Harness initial={[bin({ stackedHeight: 3, stackedThirdHeight: 2 })]} />);
+    expect(binButtons()[0]).toHaveAccessibleName(/with stacked 3 and 2 unit bins on top/);
+    expect(screen.getByText("3u +2")).toBeInTheDocument();
+  });
+
   it("lists one row per distinct piece and shows no details until one is selected", () => {
     render(<Harness />);
     expect(screen.getByText("Parts to print")).toBeInTheDocument();

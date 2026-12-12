@@ -33,6 +33,8 @@ import {
   sanitizeDividerPositions,
   sanitizeFoamPocketDepthMm,
   sanitizeStackedHeight,
+  stackedLayerHeights,
+  stackedThirdHeightOf,
   stackedTotalHeightMm,
   snapMove,
   snapResize,
@@ -371,6 +373,45 @@ describe('groupBins', () => {
     expect(tooTall[0].stackedCount).toBeUndefined();
   });
 
+  it('adds both stacked layers of a three-layer stack to their groups', () => {
+    const groups = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 3, stackedThirdHeight: 2 })],
+      index
+    );
+    expect(groups.map((group) => [group.key, group.bins.length, group.stackedCount])).toEqual([
+      ['bin:42:84x42x3', 1, 1],
+      ['bin:42:84x42x2', 0, 1],
+    ]);
+    expect(groups.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(3);
+  });
+
+  it('ignores a third layer without a second layer and while stacking is blocked', () => {
+    const orphan = groupBins([bin({ id: 'a', width: 84, stackedThirdHeight: 2 })], index);
+    expect(orphan).toHaveLength(1);
+    expect(orphan[0].stackedCount).toBeUndefined();
+    const blocked = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 3, stackedThirdHeight: 2 })],
+      index,
+      undefined,
+      0,
+      { labelTabs: true }
+    );
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0].stackedCount).toBeUndefined();
+  });
+
+  it('drops only the too-tall third layer when it exceeds the height limit', () => {
+    const groups = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 2, stackedThirdHeight: 5 })],
+      index,
+      { width: 256, depth: 256, height: 3 }
+    );
+    expect(groups.map((group) => [group.key, group.stackedCount])).toEqual([
+      ['bin:42:84x42x3', undefined],
+      ['bin:42:84x42x2', 1],
+    ]);
+  });
+
   it('groups stacked bins on half-size grids by their half-grid footprint', () => {
     const halfIndex = indexCells(gridCells(halfLayout));
     const groups = groupBins(
@@ -405,6 +446,26 @@ describe('stacked bins', () => {
     expect(stackedTotalHeightMm(bin({ height: 3, stackedHeight: 999 }))).toBeCloseTo(
       23 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM
     );
+  });
+
+  it('measures a three-layer stack with one stacking lip', () => {
+    expect(
+      stackedTotalHeightMm(bin({ height: 3, stackedHeight: 3, stackedThirdHeight: 2 }))
+    ).toBeCloseTo(8 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM);
+    expect(
+      stackedTotalHeightMm(bin({ height: 3, stackedThirdHeight: 2 }))
+    ).toBe(binTotalHeight(3));
+  });
+
+  it('lists stacked layers only when each layer below is present', () => {
+    expect(stackedLayerHeights(bin({}))).toEqual([]);
+    expect(stackedLayerHeights(bin({ stackedHeight: 3 }))).toEqual([3]);
+    expect(stackedLayerHeights(bin({ stackedHeight: 3, stackedThirdHeight: 2 }))).toEqual([3, 2]);
+    expect(stackedLayerHeights(bin({ stackedThirdHeight: 2 }))).toEqual([]);
+    expect(stackedThirdHeightOf(bin({ stackedHeight: 3, stackedThirdHeight: 999 }))).toBe(
+      MAX_BIN_HEIGHT
+    );
+    expect(stackedThirdHeightOf(bin({ stackedThirdHeight: 2 }))).toBeUndefined();
   });
 });
 
@@ -483,6 +544,31 @@ describe('sanitizeBins', () => {
     expect(bins[0].stackedLabel).toBe('Nails');
     expect(bins[5].stackedLabel).toHaveLength(MAX_LABEL_LENGTH);
     expect(bins[6].stackedLabel).toBeUndefined();
+  });
+
+  it('carries third stacked layers, clamps them, and drops orphans', () => {
+    const bins = sanitizeBins([
+      bin({ id: 'a', stackedHeight: 3, stackedThirdHeight: 2, stackedThirdLabel: 'Bolts' }),
+      bin({ id: 'b', stackedHeight: 3, stackedThirdHeight: 999 }),
+      bin({ id: 'c', stackedThirdHeight: 2, stackedThirdLabel: 'Orphan' }),
+      bin({ id: 'd', stackedHeight: Number.NaN, stackedThirdHeight: 2 }),
+      bin({ id: 'e', stackedHeight: 3, stackedThirdHeight: '2' as unknown as number }),
+      bin({ id: 'f', stackedHeight: 3, stackedThirdHeight: 2, stackedThirdLabel: 'x'.repeat(500) }),
+      bin({ id: 'g' }),
+    ]);
+    expect(bins.map((item) => [item.id, item.stackedThirdHeight])).toEqual([
+      ['a', 2],
+      ['b', MAX_BIN_HEIGHT],
+      ['c', undefined],
+      ['d', undefined],
+      ['e', undefined],
+      ['f', 2],
+      ['g', undefined],
+    ]);
+    expect(bins[0].stackedThirdLabel).toBe('Bolts');
+    expect(bins[2].stackedThirdLabel).toBeUndefined();
+    expect(bins[5].stackedThirdLabel).toHaveLength(MAX_LABEL_LENGTH);
+    expect(bins[6].stackedHeight).toBeUndefined();
   });
 
   it('carries foam pocket depths, stepping and clamping them, and drops non-numbers', () => {

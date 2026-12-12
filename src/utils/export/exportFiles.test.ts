@@ -58,6 +58,19 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(stackedFiles)).toContain('stl/lid-2x1-x1.stl');
     expect(strFromU8(stackedFiles['README.txt'])).toContain('Stacked bins on top');
 
+    const threeLayer = createPrintFiles(
+      request({
+        bins: [bin({ id: 'a', height: 3, stackedHeight: 3, stackedThirdHeight: 2 })],
+        lids: true,
+      })
+    );
+    const threeLayerFiles = files(threeLayer);
+    expect(Object.keys(threeLayerFiles)).toContain('stl/bin-2x1-3u-x2.stl');
+    expect(Object.keys(threeLayerFiles)).toContain('stl/bin-2x1-2u-x1.stl');
+    expect(Object.keys(threeLayerFiles)).toContain('stl/lid-2x1-x1.stl');
+    expect(Object.keys(threeLayerFiles)).not.toContain('stl/lid-2x1-x2.stl');
+    expect(strFromU8(threeLayerFiles['README.txt'])).toContain('up to three layers total');
+
     const tabbed = createPrintFiles(
       request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], labelTabs: true })
     );

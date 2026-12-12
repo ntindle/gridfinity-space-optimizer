@@ -93,7 +93,10 @@ jobs:
       
       - name: Build production
         run: npm run build
-      
+
+      - name: Check llms.txt in build output
+        run: cmp public/llms.txt dist/llms.txt
+
       - name: Build development
         run: npm run build:dev
       

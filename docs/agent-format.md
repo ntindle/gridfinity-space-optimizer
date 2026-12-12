@@ -89,7 +89,8 @@ even though the planner stores them locally and layout JSON carries them:
 - Estimate settings (material, price per kg, flow rate).
 - Per-bin detail: divider positions (`dividerPositions`), holder presets
   (`holder`), foam pocket depth (`foamPocketDepthMm`), stacked height and
-  stacked label (`stackedHeight`, `stackedLabel`).
+  stacked label (`stackedHeight`, `stackedLabel`), and third stacked height
+  and label (`stackedThirdHeight`, `stackedThirdLabel`).
 
 A layout opened from a share link therefore loses exactly that state; use
 layout JSON (below) for a lossless transfer.
@@ -170,7 +171,9 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   links: `dividerPositions` (array of fractions strictly between 0 and 1),
   `holder` (one of `aa`, `aaa`, `18650`, `21700`, `bits`, `pens`, `sd`,
   `microsd`, `cards`, `cr2032`, `usb`), `foamPocketDepthMm`,
-  `stackedHeight`, `stackedLabel`.
+  `stackedHeight`, `stackedLabel`, `stackedThirdHeight`,
+  `stackedThirdLabel` (the third layer is valid only when `stackedHeight`
+  is present; an orphan third layer is dropped on import).
 
 ### Import behaviour
 

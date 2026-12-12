@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import type { ComponentProps } from 'react';
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BinDetails from './BinDetails';
 import type { Bin } from '@/types';
@@ -237,6 +237,63 @@ describe('BinDetails stacked bin', () => {
     expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeDisabled();
     expect(screen.getByText(/Not used with label tabs/)).toBeInTheDocument();
     expect(screen.queryByLabelText('Stacked bin contents')).toBeNull();
+  });
+
+  it('hides the third stacked bin until a stacked bin is set', () => {
+    renderDetails();
+    expect(screen.queryByRole('group', { name: 'Third stacked bin' })).toBeNull();
+    expect(screen.queryByLabelText('Third stacked bin contents')).toBeNull();
+  });
+
+  it('adds, steps, and removes a third stacked bin', async () => {
+    const user = userEvent.setup();
+    const base = { ...bin, stackedHeight: 3 };
+    const props = renderDetails({ bin: base });
+    expect(screen.getByRole('group', { name: 'Third stacked bin' })).toHaveTextContent('Off');
+    await user.click(screen.getByRole('button', { name: 'Taller third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdHeight: 2 });
+  });
+
+  it('steps the third height, sets its contents, and turns it off below 2u', async () => {
+    const user = userEvent.setup();
+    const base = { ...bin, stackedHeight: 3, stackedThirdHeight: 2 };
+    const props = renderDetails({ bin: base });
+    expect(screen.getByRole('group', { name: 'Third stacked bin' })).toHaveTextContent('2u');
+    await user.click(screen.getByRole('button', { name: 'Taller third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdHeight: 3 });
+    await user.click(screen.getByRole('button', { name: 'Lower third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdHeight: undefined });
+    const input = screen.getByLabelText('Third stacked bin contents');
+    await user.type(input, 'Bolts');
+    await user.tab();
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdLabel: 'Bolts' });
+  });
+
+  it('clears the third layer when the stacked bin is removed', async () => {
+    const user = userEvent.setup();
+    const base = { ...bin, stackedHeight: 2, stackedThirdHeight: 2, stackedThirdLabel: 'Bolts' };
+    const props = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedHeight: undefined,
+      stackedThirdHeight: undefined,
+      stackedThirdLabel: undefined,
+    });
+  });
+
+  it('shows the combined three-layer height on the baseplate', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 3, stackedThirdHeight: 2 } });
+    expect(screen.getByText(/Together they stand 64\.6 mm tall on the baseplate/)).toBeInTheDocument();
+  });
+
+  it('hides the third stacked bin while label tabs or scoop are on', () => {
+    const base = { ...bin, stackedHeight: 3, stackedThirdHeight: 2 };
+    renderDetails({ labelTabs: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Third stacked bin' })).toBeNull();
+    cleanup();
+    renderDetails({ scoop: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Third stacked bin' })).toBeNull();
   });
 
   it('disables the stacked bin stepper with scoop on and says why', () => {

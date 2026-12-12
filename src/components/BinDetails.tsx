@@ -24,6 +24,7 @@ import {
   sanitizeDividerPositions,
   sanitizeHolder,
   sanitizeStackedHeight,
+  stackedThirdHeightOf,
   stackedTotalHeightMm,
   type BinIssue,
 } from "@/utils/bins";
@@ -113,15 +114,18 @@ const BinDetails: React.FC<BinDetailsProps> = ({
         ? `Deeper than one ${sheetThickness} mm sheet — glue layers of foam together and cut through the stack.`
         : `Matches the ${sheetThickness} mm sheet — cut through one sheet.`;
   const stackedHeight = sanitizeStackedHeight(bin.stackedHeight);
+  const stackedThirdHeight = stackedThirdHeightOf(bin);
   const stackingBlocked = labelTabs || scoop;
   const stackedMax = unitMath.min(MAX_BIN_HEIGHT, unitMath.max(maxHeight, MIN_BIN_HEIGHT));
   const stackedHint = labelTabs
     ? "Not used with label tabs — a tabbed bin can't have another bin stacked on top of it."
     : scoop
       ? "Not used with scoop bins — the dipped front wall leaves no stacking lip to hold another bin."
-      : stackedHeight !== undefined
-        ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
-        : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
+      : stackedHeight !== undefined && stackedThirdHeight !== undefined
+        ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+        : stackedHeight !== undefined
+          ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate. You can add a third layer on top of it.`
+          : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
 
   return (
     <section
@@ -235,6 +239,9 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                 stackedHeight === MIN_BIN_HEIGHT
                   ? undefined
                   : unitMath.subtract(stackedHeight ?? MIN_BIN_HEIGHT, 1),
+              ...(stackedHeight === MIN_BIN_HEIGHT
+                ? { stackedThirdHeight: undefined, stackedThirdLabel: undefined }
+                : {}),
             })
           }
           onIncrease={() =>
@@ -261,6 +268,59 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                 onChange({ ...bin, stackedLabel: label === "" ? undefined : label })
               }
             />
+          </div>
+        ) : null}
+        {stackedHeight !== undefined && !stackingBlocked ? (
+          <div className="mt-3">
+            <Stepper
+              label="Third stacked bin"
+              value={stackedThirdHeight !== undefined ? `${stackedThirdHeight}u` : "Off"}
+              canDecrease={stackedThirdHeight !== undefined}
+              canIncrease={
+                stackedThirdHeight === undefined || stackedThirdHeight < stackedMax
+              }
+              onDecrease={() =>
+                onChange({
+                  ...bin,
+                  stackedThirdHeight:
+                    stackedThirdHeight === MIN_BIN_HEIGHT
+                      ? undefined
+                      : unitMath.subtract(stackedThirdHeight ?? MIN_BIN_HEIGHT, 1),
+                })
+              }
+              onIncrease={() =>
+                onChange({
+                  ...bin,
+                  stackedThirdHeight:
+                    stackedThirdHeight === undefined
+                      ? MIN_BIN_HEIGHT
+                      : unitMath.min(stackedMax, unitMath.add(stackedThirdHeight, 1)),
+                })
+              }
+              decreaseLabel="Lower third stacked bin"
+              increaseLabel="Taller third stacked bin"
+            />
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {stackedThirdHeight !== undefined
+                ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total.`
+                : "Add a third plain bin on the stacked bin's lip, with its own height and contents."}
+            </p>
+            {stackedThirdHeight !== undefined ? (
+              <div className="mt-3">
+                <BinContentsInput
+                  value={bin.stackedThirdLabel ?? ""}
+                  inputId={`bin-stacked-third-contents-${bin.id}`}
+                  label="Third stacked bin contents"
+                  hint="Printed on the third stacked bin's label."
+                  onCommit={(label) =>
+                    onChange({
+                      ...bin,
+                      stackedThirdLabel: label === "" ? undefined : label,
+                    })
+                  }
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>

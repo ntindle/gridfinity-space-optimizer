@@ -102,17 +102,22 @@ describe('shareLayout', () => {
           label: 'Screws',
           stackedHeight: 4,
           stackedLabel: 'Nails',
+          stackedThirdHeight: 2,
+          stackedThirdLabel: 'Bolts',
         },
       ],
     };
     const encoded = encodeShareSettings(settings);
     const json = atob(encoded.replace(/-/g, '+').replace(/_/g, '/'));
     expect(json).not.toContain('Nails');
+    expect(json).not.toContain('Bolts');
     expect(json).not.toContain('stacked');
     const decoded = decodeShareSettings(encoded);
     expect(decoded?.bins).toHaveLength(1);
     expect(decoded?.bins[0].stackedHeight).toBeUndefined();
     expect(decoded?.bins[0].stackedLabel).toBeUndefined();
+    expect(decoded?.bins[0].stackedThirdHeight).toBeUndefined();
+    expect(decoded?.bins[0].stackedThirdLabel).toBeUndefined();
     expect(decoded?.bins[0].label).toBe('Screws');
   });
 

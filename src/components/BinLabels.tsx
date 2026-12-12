@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { unitMath } from "@/services/unitMath";
 import { track } from "@/services/analytics";
-import { binOuterSize, binSizeLabel, sanitizeStackedHeight } from "@/utils/bins";
+import { binOuterSize, binSizeLabel, stackedLayerHeights } from "@/utils/bins";
 import { formatSize, pluralize } from "@/utils/format";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import type { Bin } from "@/types";
@@ -81,15 +81,18 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   const stackingEnabled = !labelTabs && !scoop;
   const labelEntries = bins.flatMap((bin) => {
     const entries = [{ bin, label: bin.label, height: bin.height, suffix: "" }];
-    const stackedHeight = stackingEnabled ? sanitizeStackedHeight(bin.stackedHeight) : undefined;
-    if (stackedHeight !== undefined) {
+    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    stackedLayers.forEach((stackedHeight, layerIndex) => {
       entries.push({
         bin,
-        label: bin.stackedLabel || bin.label,
+        label:
+          layerIndex === 0
+            ? bin.stackedLabel || bin.label
+            : bin.stackedThirdLabel || bin.stackedLabel || bin.label,
         height: stackedHeight,
-        suffix: "-stacked",
+        suffix: layerIndex === 0 ? "-stacked" : "-stacked-third",
       });
-    }
+    });
     return entries;
   });
   const totalLabels = unitMath.multiply(labelEntries.length, numDrawers);
