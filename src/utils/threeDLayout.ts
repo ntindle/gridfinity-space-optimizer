@@ -3,8 +3,13 @@ import {
   BIN_HEIGHT_UNIT_MM,
   STACKING_LIP_HEIGHT_MM,
   binTotalHeight,
+  gridCells,
+  indexCells,
+  stackedFootprintOf,
   stackedLayerHeights,
+  tileSize,
 } from "@/utils/bins";
+import { FULL_GRID_SIZE } from "@/utils/gridfinityUtils";
 import { OBSTACLE_BLOCK_HEIGHT_MM } from "@/utils/obstacles";
 import { previewPieceKey } from "@/utils/previewPieceDetails";
 import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
@@ -73,6 +78,7 @@ export const buildThreeDBoxes = (
     height: BASEPLATE_HEIGHT_MM,
   }));
   const stackingEnabled = options.labelTabs !== true && options.scoop !== true;
+  const cellIndex = indexCells(gridCells(layout));
   for (const bin of bins) {
     boxes.push({
       key: binGroupKey.get(bin.id) ?? `bin:${bin.id}`,
@@ -89,16 +95,28 @@ export const buildThreeDBoxes = (
       ),
     });
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    const footprint = stackedFootprintOf(
+      bin,
+      tileSize(cellIndex, bin) ?? FULL_GRID_SIZE
+    );
     let stackedBaseUnits = bin.height;
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       boxes.push({
         key: layerIndex === 0 ? `bin:${bin.id}:stacked` : `bin:${bin.id}:stacked-third`,
         kind: "bin",
         binId: bin.id,
-        centerX: center(bin.x, bin.width, drawerMm.width),
-        centerZ: center(bin.y, bin.depth, drawerMm.height),
-        width: bin.width,
-        depth: bin.depth,
+        centerX: center(
+          unitMath.add(bin.x, footprint.offsetXMm),
+          footprint.width,
+          drawerMm.width
+        ),
+        centerZ: center(
+          unitMath.add(bin.y, footprint.offsetYMm),
+          footprint.depth,
+          drawerMm.height
+        ),
+        width: footprint.width,
+        depth: footprint.depth,
         baseY: unitMath.add(
           BASEPLATE_HEIGHT_MM,
           unitMath.add(

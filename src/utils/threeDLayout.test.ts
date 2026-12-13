@@ -130,6 +130,36 @@ describe("buildThreeDBoxes", () => {
     expect(boxForPointerClick(binBoxes, thirdIndex, 0)?.binId).toBe("b1");
   });
 
+
+  it("sizes and centers stacked boxes by the smaller footprint and offset", () => {
+    const stackedBins: Bin[] = [
+      {
+        id: "b1",
+        x: 0,
+        y: 0,
+        width: 126,
+        depth: 84,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 1,
+        stackedRows: 1,
+        stackedOffsetX: 2,
+        stackedOffsetY: 1,
+      },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    for (const key of ["bin:b1:stacked", "bin:b1:stacked-third"]) {
+      expect(boxes.find((box) => box.key === key)).toMatchObject({
+        centerX: -21,
+        centerZ: 10.5,
+        width: 42,
+        depth: 42,
+      });
+    }
+  });
+
   it("draws no third box for an orphan third layer", () => {
     const stackedBins: Bin[] = [
       { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedThirdHeight: 2 },

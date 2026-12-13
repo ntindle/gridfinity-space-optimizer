@@ -21,6 +21,7 @@ import {
   binStep,
   canPlace,
   cellAt,
+  clampStackedFootprint,
   createBinId,
   dividerPositionsText,
   fillEmpty,
@@ -30,7 +31,9 @@ import {
   groupBins,
   indexCells,
   maxBinHeight,
+  formatUnits,
   placeBin,
+  stackedFootprintOf,
   stackedLayerHeights,
   snapMove,
   snapResize,
@@ -259,7 +262,8 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   };
 
   const updateBin = (next: Bin) => {
-    history.commit(bins.map((bin) => (bin.id === next.id ? next : bin)));
+    const clamped = clampStackedFootprint(next, binStep(next, index, baseStep));
+    history.commit(bins.map((bin) => (bin.id === next.id ? clamped : bin)));
     const previous = bins.find((bin) => bin.id === next.id);
     if (previous && next.height !== previous.height) setLastHeight(next.height);
   };
@@ -697,6 +701,14 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                     const highlighted = binGroupSelected && binGroupKey.get(bin.id) === selectedKey;
                     const size = binSizeLabel(bin);
                     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+                    const stackedFootprint = stackedFootprintOf(
+                      bin,
+                      binStep(bin, index, baseStep)
+                    );
+                    const stackedSmaller =
+                      stackedLayers.length > 0 &&
+                      (stackedFootprint.columns < stackedFootprint.baseColumns ||
+                        stackedFootprint.rows < stackedFootprint.baseRows);
                     return (
                       <div
                         key={bin.id}
@@ -725,8 +737,21 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
+                          {stackedSmaller ? (
+                            <span
+                              aria-hidden="true"
+                              data-stacked-footprint=""
+                              className="bin-stacked-footprint"
+                              style={{
+                                left: percent(stackedFootprint.offsetXMm, bin.width),
+                                top: percent(stackedFootprint.offsetYMm, bin.depth),
+                                width: percent(stackedFootprint.width, bin.width),
+                                height: percent(stackedFootprint.depth, bin.depth),
+                              }}
+                            />
+                          ) : null}
                           <span aria-hidden="true" className="bin-label">
                             <span className="bin-size">{size.replace(/ /g, "")}</span>
                             {bin.label ? <span className="bin-name">{bin.label}</span> : null}

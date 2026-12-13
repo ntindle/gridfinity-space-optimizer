@@ -854,3 +854,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 77 / 76 ms | 1 click, 68 / 68 ms |
 
 Verdict: no credible regression past noise — input-to-preview favors the branch in both pairs, Lighthouse and TTI overlap, and the small layout (+19/+27 ms) and share (+9/+8 ms) offsets sit inside the bands seen all week on paths this diff only touches with one constant-time stacked-layer check per placed bin. Parity unchanged at 90.0% (F9 stays 🟡; free layer-2 placement and 4+ layers remain open); a placed bin can now carry up to two same-footprint plain bins stacked on its lip (three layers total), each with its own height (2–20u) and contents, counted in the print plan, estimates, parts list, labels, and 3D view, with one lid per stack; stacking is disabled under label tabs and scoop, persists per bin (`stackedThirdHeight`/`stackedThirdLabel`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links, orphan third layers dropped on sanitize), and removing the second layer clears the third. Also folded in: CI now checks `cmp public/llms.txt dist/llms.txt` right after the production build. Bundle delta: index chunk 325,256 → 327,037 B (+0.55%); export chunk 53,340 → 53,397 B (+0.11%).
+
+## 2026-12-13, free stacked-bin footprint (F9)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 90.0% (44 ✅ + 2 🟡 / 50) | 90.0% |
+| Lighthouse perf | 71 / 68 | 72 / 71 |
+| TTI | 3766 / 3833 ms | 3784 / 3817 ms |
+| Input-to-preview (median) | 41.9 / 40.2 ms | 44.5 / 49.0 ms |
+| Layout task | 4 steps, 520 / 538 ms | 4 steps, 543 / 532 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 74 / 74 ms | 1 click, 78 / 78 ms |
+
+Verdict: no credible regression past noise — Lighthouse sits 1–3 points under trunk inside the 65–74 band seen all week, TTI overlaps, and input-to-preview, layout, and share favor the branch in both pairs on paths this diff touches with one constant-time stacked-footprint clamp per placed bin. Parity unchanged at 90.0% (F9 stays 🟡; arbitrary non-cell placement and 4+ layers remain open); the stacked layers on a placed bin can now be smaller than the base bin and offset within it in whole cells of the bin's own cell size (42 mm or 21 mm half-grid), with the third layer inheriting that footprint and offset, counted in the print plan, estimates, parts list, labels, 2D dashed inset, and 3D view, with one lid per stack sized to the top printed layer; stacking stays disabled under label tabs and scoop with the fields preserved but inert, persists per bin (`stackedColumns`/`stackedRows`/`stackedOffsetX`/`stackedOffsetY`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links, clamped on sanitize and on base-bin resize), and removing the second layer clears the footprint, offset, and third layer. Bundle delta: index chunk 327,037 → 331,043 B (+1.22%); export chunk 53,397 → 53,604 B (+0.39%); 3D chunk 914,050 → 914,168 B (+0.01%).

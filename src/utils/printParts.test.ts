@@ -673,6 +673,100 @@ describe('collectPrintParts holders', () => {
     ]);
   });
 
+
+  it('prints a smaller stacked footprint with a normalized stem and a top-sized lid', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          width: 84,
+          depth: 84,
+          height: 3,
+          holder: 'aa',
+          stackedHeight: 2,
+          stackedThirdHeight: 4,
+          stackedColumns: 1,
+          stackedRows: 2,
+          stackedOffsetX: 1,
+        }),
+      ],
+      numDrawers: 2,
+      printerSize: A1,
+      lids: true,
+      magnets: true,
+    });
+    const bins = parts.filter((part) => part.kind === 'bin');
+    expect(bins.map((part) => [part.stem, part.count])).toEqual([
+      ['bin-2x2-3u-aa-holder-magnets', 2],
+      ['bin-2x1-4u-magnets', 2],
+      ['bin-2x1-2u-magnets', 2],
+    ]);
+    expect(bins.filter((part) => part.stem.startsWith('bin-2x1')).every((part) => part.binGeometry?.holder === undefined)).toBe(true);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-2x1', 2],
+    ]);
+  });
+
+  it('sizes the lid to the base when every stacked layer is too tall to print', () => {
+    const shortPrinter: PrinterSize = { x: 256, y: 256, z: 30 };
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          height: 3,
+          stackedHeight: 20,
+          stackedThirdHeight: 20,
+          stackedColumns: 1,
+          stackedOffsetX: 1,
+        }),
+      ],
+      numDrawers: 1,
+      printerSize: shortPrinter,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => part.stem)).toEqual(['bin-2x1-3u']);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-2x1', 1],
+    ]);
+  });
+
+  it('sizes the lid to the stacked footprint when only the third layer is too tall', () => {
+    const shortPrinter: PrinterSize = { x: 256, y: 256, z: 30 };
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          height: 3,
+          stackedHeight: 2,
+          stackedThirdHeight: 20,
+          stackedColumns: 1,
+          stackedOffsetX: 1,
+        }),
+      ],
+      numDrawers: 1,
+      printerSize: shortPrinter,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-1x1', 1],
+    ]);
+  });
+
+  it('sizes the lid to the base while stacking is blocked', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'a', height: 3, stackedHeight: 2, stackedColumns: 1, stackedOffsetX: 1 })],
+      numDrawers: 1,
+      printerSize: A1,
+      lids: true,
+      scoop: true,
+    });
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => part.stem)).toEqual(['lid-2x1']);
+  });
+
   it('ignores stacked bins while label tabs or scoop are on', () => {
     for (const flags of [{ labelTabs: true }, { scoop: true }]) {
       const { parts } = collectPrintParts({

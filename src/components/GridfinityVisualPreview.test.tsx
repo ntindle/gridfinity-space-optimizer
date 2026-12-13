@@ -136,6 +136,43 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(screen.getByText("3u +2")).toBeInTheDocument();
   });
 
+
+  it("draws a dashed inset for a smaller stacked footprint and names its size and offset", () => {
+    const { container } = render(
+      <Harness
+        initial={[
+          bin({
+            width: 126,
+            depth: 84,
+            stackedHeight: 2,
+            stackedThirdHeight: 2,
+            stackedColumns: 1,
+            stackedRows: 1,
+            stackedOffsetX: 2,
+            stackedOffsetY: 1,
+          }),
+        ]}
+      />
+    );
+    expect(binButtons()[0]).toHaveAccessibleName(
+      /with stacked 2 and 2 unit bins on top, stacked size 1 × 1, offset 2 across and 1 down/
+    );
+    expect(screen.getByText("3u +2")).toBeInTheDocument();
+    const inset = container.querySelector("[data-stacked-footprint]") as HTMLElement;
+    expect(inset).not.toBeNull();
+    expect(parseFloat(inset.style.left)).toBeCloseTo(200 / 3, 6);
+    expect(inset.style.top).toBe("50%");
+    expect(parseFloat(inset.style.width)).toBeCloseTo(100 / 3, 6);
+    expect(inset.style.height).toBe("50%");
+  });
+
+  it("draws no inset for a same-footprint stack", () => {
+    const { container } = render(
+      <Harness initial={[bin({ width: 84, depth: 42, stackedHeight: 2 })]} />
+    );
+    expect(container.querySelector("[data-stacked-footprint]")).toBeNull();
+  });
+
   it("lists one row per distinct piece and shows no details until one is selected", () => {
     render(<Harness />);
     expect(screen.getByText("Parts to print")).toBeInTheDocument();

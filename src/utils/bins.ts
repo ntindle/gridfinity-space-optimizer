@@ -648,6 +648,78 @@ export const stackedLayerHeights = (bin: Bin): number[] => {
   return third === undefined ? [stacked] : [stacked, third];
 };
 
+export interface StackedFootprint {
+  baseColumns: number;
+  baseRows: number;
+  columns: number;
+  rows: number;
+  offsetX: number;
+  offsetY: number;
+  width: number;
+  depth: number;
+  offsetXMm: number;
+  offsetYMm: number;
+}
+
+const clampStackedCells = (value: unknown, base: number): number =>
+  typeof value === "number" && Number.isFinite(value)
+    ? unitMath.min(base, unitMath.max(1, unitMath.round(value, 0)))
+    : base;
+
+const clampStackedOffset = (value: unknown, room: number): number =>
+  typeof value === "number" && Number.isFinite(value)
+    ? unitMath.min(room, unitMath.max(0, unitMath.round(value, 0)))
+    : 0;
+
+export const stackedFootprintOf = (bin: Bin, cellSize: number): StackedFootprint => {
+  const cell =
+    typeof cellSize === "number" && Number.isFinite(cellSize) && cellSize > 0
+      ? cellSize
+      : FULL_GRID_SIZE;
+  const baseColumns = unitMath.max(1, unitMath.round(unitMath.divide(bin.width, cell), 0));
+  const baseRows = unitMath.max(1, unitMath.round(unitMath.divide(bin.depth, cell), 0));
+  const columns = clampStackedCells(bin.stackedColumns, baseColumns);
+  const rows = clampStackedCells(bin.stackedRows, baseRows);
+  const offsetX = clampStackedOffset(
+    bin.stackedOffsetX,
+    unitMath.subtract(baseColumns, columns)
+  );
+  const offsetY = clampStackedOffset(bin.stackedOffsetY, unitMath.subtract(baseRows, rows));
+  return {
+    baseColumns,
+    baseRows,
+    columns,
+    rows,
+    offsetX,
+    offsetY,
+    width: unitMath.multiply(columns, cell),
+    depth: unitMath.multiply(rows, cell),
+    offsetXMm: unitMath.multiply(offsetX, cell),
+    offsetYMm: unitMath.multiply(offsetY, cell),
+  };
+};
+
+export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
+  if (sanitizeStackedHeight(bin.stackedHeight) === undefined) {
+    return {
+      ...bin,
+      stackedColumns: undefined,
+      stackedRows: undefined,
+      stackedOffsetX: undefined,
+      stackedOffsetY: undefined,
+    };
+  }
+  const footprint = stackedFootprintOf(bin, cellSize);
+  return {
+    ...bin,
+    stackedColumns:
+      footprint.columns < footprint.baseColumns ? footprint.columns : undefined,
+    stackedRows: footprint.rows < footprint.baseRows ? footprint.rows : undefined,
+    stackedOffsetX: footprint.offsetX > 0 ? footprint.offsetX : undefined,
+    stackedOffsetY: footprint.offsetY > 0 ? footprint.offsetY : undefined,
+  };
+};
+
 export const stackedTotalHeightMm = (bin: Bin): number => {
   const layers = stackedLayerHeights(bin);
   if (layers.length === 0) return binTotalHeight(bin.height);
@@ -710,17 +782,20 @@ export const groupBins = (
       });
     }
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    const footprint = stackedFootprintOf(bin, cellSize);
+    const stackedWidth = unitMath.max(footprint.width, footprint.depth);
+    const stackedDepth = unitMath.min(footprint.width, footprint.depth);
     for (const stackedHeight of stackedLayers) {
       if (limits?.height !== undefined && stackedHeight > limits.height) continue;
-      const stackedKey = `bin:${cellSize}:${width}x${depth}x${stackedHeight}`;
+      const stackedKey = `bin:${cellSize}:${stackedWidth}x${stackedDepth}x${stackedHeight}`;
       const stackedGroup = groups.get(stackedKey);
       if (stackedGroup) {
         stackedGroup.stackedCount = unitMath.add(stackedGroup.stackedCount ?? 0, 1);
       } else {
         groups.set(stackedKey, {
           key: stackedKey,
-          width,
-          depth,
+          width: stackedWidth,
+          depth: stackedDepth,
           height: stackedHeight,
           cellSize,
           bins: [],
@@ -768,7 +843,7 @@ export const sanitizeBins = (value: unknown): Bin[] => {
     const stackedHeight = sanitizeStackedHeight(raw.stackedHeight);
     const stackedThirdHeight =
       stackedHeight === undefined ? undefined : sanitizeStackedHeight(raw.stackedThirdHeight);
-    bins.push({
+    const sanitizedBin: Bin = {
       id,
       x: raw.x,
       y: raw.y,
@@ -796,7 +871,12 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       raw.stackedThirdLabel.length > 0
         ? { stackedThirdLabel: raw.stackedThirdLabel.slice(0, MAX_LABEL_LENGTH) }
         : {}),
-    });
+      stackedColumns: raw.stackedColumns as number | undefined,
+      stackedRows: raw.stackedRows as number | undefined,
+      stackedOffsetX: raw.stackedOffsetX as number | undefined,
+      stackedOffsetY: raw.stackedOffsetY as number | undefined,
+    };
+    bins.push(clampStackedFootprint(sanitizedBin, HALF_GRID_SIZE));
   }
   return bins;
 };
