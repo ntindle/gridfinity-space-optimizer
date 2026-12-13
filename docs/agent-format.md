@@ -89,8 +89,10 @@ even though the planner stores them locally and layout JSON carries them:
 - Estimate settings (material, price per kg, flow rate).
 - Per-bin detail: divider positions (`dividerPositions`), holder presets
   (`holder`), foam pocket depth (`foamPocketDepthMm`), stacked height and
-  stacked label (`stackedHeight`, `stackedLabel`), and third stacked height
-  and label (`stackedThirdHeight`, `stackedThirdLabel`).
+  stacked label (`stackedHeight`, `stackedLabel`), third stacked height
+  and label (`stackedThirdHeight`, `stackedThirdLabel`), and the stacked
+  footprint and offset (`stackedColumns`, `stackedRows`, `stackedOffsetX`,
+  `stackedOffsetY`).
 
 A layout opened from a share link therefore loses exactly that state; use
 layout JSON (below) for a lossless transfer.
@@ -173,7 +175,13 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   `microsd`, `cards`, `cr2032`, `usb`), `foamPocketDepthMm`,
   `stackedHeight`, `stackedLabel`, `stackedThirdHeight`,
   `stackedThirdLabel` (the third layer is valid only when `stackedHeight`
-  is present; an orphan third layer is dropped on import).
+  is present; an orphan third layer is dropped on import),
+  `stackedColumns`, `stackedRows`, `stackedOffsetX`, `stackedOffsetY`
+  (the stacked layers' footprint and offset in cells of the bin's own cell
+  size, 42 mm or 21 mm half-grid; absent means the same footprint as the
+  base bin at offset 0, values are clamped to the base footprint on
+  import, the third layer inherits the footprint and offset, and the
+  fields are dropped when `stackedHeight` is absent).
 
 ### Import behaviour
 

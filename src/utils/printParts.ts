@@ -20,6 +20,9 @@ import {
   gridCells,
   groupBins,
   indexCells,
+  stackedFootprintOf,
+  stackedLayerHeights,
+  tileSize,
 } from "@/utils/bins";
 import { usableBed } from "@/utils/printPlan";
 import { holderPreset } from "@/utils/bins";
@@ -158,17 +161,30 @@ const binParts = (
     };
   });
   if (!lids) return { parts, skipped };
+  const issues = binIssues(bins, index, limits);
+  const stackingEnabled = !labelTabs && !scoop;
   const lidsByFootprint = new Map<string, PrintPartSummary>();
-  for (const group of groups) {
-    if (group.bins.length === 0) continue;
-    const half = group.cellSize === HALF_GRID_SIZE;
-    const size = binSizeLabel(group);
-    const outer = binOuterSize(group);
-    const key = `lid:${group.cellSize}:${group.width}x${group.depth}`;
+  for (const bin of bins) {
+    if (issues.has(bin.id)) continue;
+    const cellSize = tileSize(index, bin) ?? FULL_GRID_SIZE;
+    const printedLayers = stackingEnabled
+      ? stackedLayerHeights(bin).filter((height) => height <= maxUnits)
+      : [];
+    const footprint =
+      printedLayers.length > 0 ? stackedFootprintOf(bin, cellSize) : null;
+    const topWidth = footprint
+      ? unitMath.max(footprint.width, footprint.depth)
+      : unitMath.max(bin.width, bin.depth);
+    const topDepth = footprint
+      ? unitMath.min(footprint.width, footprint.depth)
+      : unitMath.min(bin.width, bin.depth);
+    const half = cellSize === HALF_GRID_SIZE;
+    const size = binSizeLabel({ width: topWidth, depth: topDepth });
+    const outer = binOuterSize({ width: topWidth, depth: topDepth, height: bin.height });
+    const key = `lid:${cellSize}:${topWidth}x${topDepth}`;
     const existing = lidsByFootprint.get(key);
-    const count = unitMath.multiply(group.bins.length, numDrawers);
     if (existing) {
-      existing.count = unitMath.add(existing.count, count);
+      existing.count = unitMath.add(existing.count, numDrawers);
     } else {
       lidsByFootprint.set(key, {
         key,
@@ -179,7 +195,7 @@ const binParts = (
         width: outer.width,
         depth: outer.depth,
         height: unitMath.add(LID_THICKNESS_MM, LID_LIP_DEPTH_MM),
-        count,
+        count: numDrawers,
       });
     }
   }

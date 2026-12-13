@@ -281,7 +281,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       request.labelTabs !== true &&
       request.scoop !== true &&
       request.bins.some((bin) => sanitizeStackedHeight(bin.stackedHeight) !== undefined) &&
-      "- Stacked bins on top: each bin with stacked bins prints one extra plain bin per stacked layer, of that layer's height, to sit on the stacking lip below it (up to three layers total); each stack gets one lid, and each stacked bin gets its own label.",
+      "- Stacked bins on top: each bin with stacked bins prints one extra plain bin per stacked layer, of that layer's height, to sit on the stacking lip below it (up to three layers total); a stacked bin can be smaller than the bin below and sit at an offset on its lip, where it can slide, and the third layer has the same footprint as the second; each stack gets one lid sized to its top bin, and each stacked bin gets its own label.",
     bins.length > 0 &&
       request.labelTabs &&
       "- Label tabs: every bin has a raised tab above the stacking lip for a stuck-on label; another bin cannot stack on top of a tabbed bin.",
@@ -293,7 +293,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     bins.some((part) => part.binGeometry?.holder !== undefined) &&
       "- Specialty holders: bins marked with a holder print with 1.2 mm interior walls forming pockets (AA, AAA, 18650, 21700, ¼ in bits, pens) or slots (SD, microSD, cards, CR2032, USB) from the bin floor up to the top of the bin units, below the stacking lip so bins still stack; a holder replaces dividers in that bin and is not printed in vase mode. Pick a bin height at least the item length so items sit below the lip, and note a holder wall can sit over a corner screw hole, so leave screw holes off for holder bins you plan to screw down.",
     lids.length > 0 &&
-      "- Lids: every bin gets a flat 3 mm cover lid with a locating lip that nests inside the bin mouth so the lid stays put; print the lid lip-up and flip it onto the bin; lids have no hinge or handle.",
+      "- Lids: every stack gets one flat 3 mm cover lid, sized to its top bin, with a locating lip that nests inside the bin mouth so the lid stays put; print the lid lip-up and flip it onto the bin; lids have no hinge or handle.",
     bins.some((part) => part.label.includes("half-grid")) &&
       "- Bins marked half-grid feet sit on half-size baseplates.",
     skippedBins > 0 &&

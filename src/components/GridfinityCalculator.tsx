@@ -453,6 +453,7 @@ const GridfinityCalculator: React.FC = () => {
             />
             <BinLabels
               bins={placedBins}
+              layout={layout}
               useMm={settings.useMm}
               numDrawers={settings.numDrawers}
               labelTabs={settings.labelTabs}

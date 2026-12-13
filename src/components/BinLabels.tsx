@@ -5,13 +5,23 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { unitMath } from "@/services/unitMath";
 import { track } from "@/services/analytics";
-import { binOuterSize, binSizeLabel, stackedLayerHeights } from "@/utils/bins";
+import {
+  binOuterSize,
+  binSizeLabel,
+  gridCells,
+  indexCells,
+  stackedFootprintOf,
+  stackedLayerHeights,
+  tileSize,
+} from "@/utils/bins";
+import { FULL_GRID_SIZE, HALF_GRID_SIZE } from "@/utils/gridfinityUtils";
 import { formatSize, pluralize } from "@/utils/format";
 import { usePersistedState } from "@/hooks/usePersistedState";
-import type { Bin } from "@/types";
+import type { Bin, LayoutItem } from "@/types";
 
 interface BinLabelsProps {
   bins: Bin[];
+  layout?: LayoutItem[];
   useMm: boolean;
   numDrawers: number;
   labelTabs?: boolean;
@@ -61,6 +71,7 @@ const clearPrintState = () => {
 
 const BinLabels: React.FC<BinLabelsProps> = ({
   bins,
+  layout,
   useMm,
   numDrawers,
   labelTabs = false,
@@ -79,9 +90,24 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   const spec = LABEL_STYLES.find((candidate) => candidate.id === storedStyle) ?? LABEL_STYLES[0];
   const style = spec.id;
   const stackingEnabled = !labelTabs && !scoop;
+  const cellIndex = layout ? indexCells(gridCells(layout)) : null;
+  const cellSizeOf = (bin: Bin): number => {
+    const tiled = cellIndex ? tileSize(cellIndex, bin) : null;
+    if (tiled !== null) return tiled;
+    const halfOnly = (mm: number) =>
+      unitMath.round(unitMath.divide(mm, HALF_GRID_SIZE), 0) % 2 === 1 &&
+      unitMath.multiply(
+        unitMath.round(unitMath.divide(mm, HALF_GRID_SIZE), 0),
+        HALF_GRID_SIZE
+      ) === mm;
+    return halfOnly(bin.width) || halfOnly(bin.depth) ? HALF_GRID_SIZE : FULL_GRID_SIZE;
+  };
   const labelEntries = bins.flatMap((bin) => {
-    const entries = [{ bin, label: bin.label, height: bin.height, suffix: "" }];
+    const entries = [
+      { bin, label: bin.label, height: bin.height, suffix: "", width: bin.width, depth: bin.depth },
+    ];
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    const footprint = stackedFootprintOf(bin, cellSizeOf(bin));
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       entries.push({
         bin,
@@ -91,6 +117,8 @@ const BinLabels: React.FC<BinLabelsProps> = ({
             : bin.stackedThirdLabel || bin.stackedLabel || bin.label,
         height: stackedHeight,
         suffix: layerIndex === 0 ? "-stacked" : "-stacked-third",
+        width: footprint.width,
+        depth: footprint.depth,
       });
     });
     return entries;
@@ -132,11 +160,11 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   for (let copy = 0; copy < numDrawers && cards.length < MAX_LABELS; copy += 1) {
     for (const entry of labelEntries) {
       if (cards.length >= MAX_LABELS) break;
-      const { bin, label, height, suffix } = entry;
+      const { bin, label, height, suffix, width, depth } = entry;
       const key = `${bin.id}${suffix}-${copy}`;
-      const size = binSizeLabel(bin);
+      const size = binSizeLabel({ width, depth });
       const kind = `${size} · ${height}u`;
-      const outer = binOuterSize(bin);
+      const outer = binOuterSize({ width, depth, height });
       const physical = formatSize(outer.width, outer.depth, useMm);
       if (style === "cullenect") {
         cards.push(

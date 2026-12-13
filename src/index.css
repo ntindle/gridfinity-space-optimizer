@@ -398,6 +398,14 @@
     box-shadow: inset 0 0 0 2px var(--destructive);
   }
 
+  .bin-stacked-footprint {
+    position: absolute;
+    border: 1.5px dashed currentColor;
+    border-radius: 3px;
+    opacity: 0.65;
+    pointer-events: none;
+  }
+
   .bin-label {
     display: none;
     max-width: 100%;

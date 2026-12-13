@@ -15,6 +15,7 @@ import {
   binTotalHeight,
   canPlace,
   cellAt,
+  clampStackedFootprint,
   dividerPositionsText,
   effectiveDividerPositions,
   effectiveFoamPocketDepthMm,
@@ -33,6 +34,7 @@ import {
   sanitizeDividerPositions,
   sanitizeFoamPocketDepthMm,
   sanitizeStackedHeight,
+  stackedFootprintOf,
   stackedLayerHeights,
   stackedThirdHeightOf,
   stackedTotalHeightMm,
@@ -469,6 +471,121 @@ describe('stacked bins', () => {
   });
 });
 
+
+describe('stacked footprint', () => {
+  it('defaults to the base footprint at offset zero', () => {
+    expect(stackedFootprintOf(bin({ width: 84, depth: 42, stackedHeight: 2 }), 42)).toEqual({
+      baseColumns: 2,
+      baseRows: 1,
+      columns: 2,
+      rows: 1,
+      offsetX: 0,
+      offsetY: 0,
+      width: 84,
+      depth: 42,
+      offsetXMm: 0,
+      offsetYMm: 0,
+    });
+  });
+
+  it('measures a smaller footprint and its offset in cells', () => {
+    const footprint = stackedFootprintOf(
+      bin({
+        width: 126,
+        depth: 84,
+        stackedHeight: 2,
+        stackedColumns: 1,
+        stackedRows: 1,
+        stackedOffsetX: 2,
+        stackedOffsetY: 1,
+      }),
+      42
+    );
+    expect([footprint.width, footprint.depth, footprint.offsetXMm, footprint.offsetYMm]).toEqual([
+      42, 42, 84, 42,
+    ]);
+  });
+
+  it('clamps oversize, negative, non-integer, and non-number values', () => {
+    const oversize = stackedFootprintOf(
+      bin({ width: 84, depth: 84, stackedHeight: 2, stackedColumns: 99, stackedRows: 99, stackedOffsetX: 99, stackedOffsetY: 99 }),
+      42
+    );
+    expect([oversize.columns, oversize.rows, oversize.offsetX, oversize.offsetY]).toEqual([2, 2, 0, 0]);
+    const hostile = stackedFootprintOf(
+      bin({
+        width: 126,
+        depth: 84,
+        stackedHeight: 2,
+        stackedColumns: -3,
+        stackedRows: 1.6,
+        stackedOffsetX: -1,
+        stackedOffsetY: '1' as unknown as number,
+      }),
+      42
+    );
+    expect([hostile.columns, hostile.rows, hostile.offsetX, hostile.offsetY]).toEqual([1, 2, 0, 0]);
+    const offsetClamp = stackedFootprintOf(
+      bin({ width: 84, depth: 42, stackedHeight: 2, stackedColumns: 1, stackedOffsetX: 99 }),
+      42
+    );
+    expect(offsetClamp.offsetX).toBe(1);
+    expect(offsetClamp.offsetXMm).toBe(42);
+  });
+
+  it('uses half-grid cells on a half-size grid', () => {
+    const footprint = stackedFootprintOf(
+      bin({ width: 42, depth: 42, stackedHeight: 2, stackedColumns: 1, stackedRows: 1, stackedOffsetX: 1, stackedOffsetY: 1 }),
+      21
+    );
+    expect([footprint.baseColumns, footprint.width, footprint.offsetXMm]).toEqual([2, 21, 21]);
+  });
+
+  it('clamps stored fields when the base bin shrinks below the footprint', () => {
+    const shrunk = clampStackedFootprint(
+      bin({ width: 42, depth: 42, stackedHeight: 2, stackedColumns: 2, stackedRows: 1, stackedOffsetX: 1 }),
+      42
+    );
+    expect(shrunk.stackedColumns).toBeUndefined();
+    expect(shrunk.stackedOffsetX).toBeUndefined();
+    const kept = clampStackedFootprint(
+      bin({ width: 126, depth: 42, stackedHeight: 2, stackedColumns: 1, stackedOffsetX: 99 }),
+      42
+    );
+    expect(kept.stackedColumns).toBe(1);
+    expect(kept.stackedOffsetX).toBe(2);
+    const orphan = clampStackedFootprint(bin({ width: 84, stackedColumns: 1, stackedOffsetX: 1 }), 42);
+    expect(orphan.stackedColumns).toBeUndefined();
+    expect(orphan.stackedOffsetX).toBeUndefined();
+  });
+
+  it('groups a smaller stacked footprint normalized, without the base holder', () => {
+    const index = indexCells(gridCells(fullLayout));
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          depth: 84,
+          holder: 'aa',
+          stackedHeight: 2,
+          stackedThirdHeight: 3,
+          stackedColumns: 1,
+          stackedRows: 2,
+          stackedOffsetX: 1,
+        }),
+      ],
+      index
+    );
+    const stacked = groups.filter((group) => group.bins.length === 0);
+    expect(stacked.map((group) => [group.key, group.width, group.depth, group.stackedCount])).toEqual([
+      ['bin:42:84x42x3', 84, 42, 1],
+      ['bin:42:84x42x2', 84, 42, 1],
+    ]);
+    expect(stacked.every((group) => group.holder === undefined)).toBe(true);
+  });
+});
+
 describe('sanitizeBins', () => {
   it('keeps valid bins and repairs what it can', () => {
     const bins = sanitizeBins([
@@ -569,6 +686,30 @@ describe('sanitizeBins', () => {
     expect(bins[2].stackedThirdLabel).toBeUndefined();
     expect(bins[5].stackedThirdLabel).toHaveLength(MAX_LABEL_LENGTH);
     expect(bins[6].stackedHeight).toBeUndefined();
+  });
+
+
+  it('carries stacked footprint fields, clamping hostile values and dropping orphans', () => {
+    const bins = sanitizeBins([
+      bin({ id: 'a', width: 84, stackedHeight: 2, stackedColumns: 1, stackedOffsetX: 1 }),
+      bin({ id: 'b', width: 84, stackedHeight: 2, stackedColumns: 999, stackedOffsetX: 999 }),
+      bin({ id: 'c', width: 84, stackedColumns: 1, stackedOffsetX: 1 }),
+      bin({ id: 'd', width: 84, stackedHeight: 2, stackedColumns: 0, stackedOffsetX: -1 }),
+      bin({ id: 'e', width: 84, stackedHeight: 2, stackedColumns: '1' as unknown as number }),
+      bin({ id: 'f', width: 126, depth: 84, stackedHeight: 2, stackedColumns: 1.6, stackedRows: 1, stackedOffsetY: 0.6 }),
+    ]);
+    expect(bins[0].stackedColumns).toBe(1);
+    expect(bins[0].stackedOffsetX).toBe(1);
+    expect(bins[1].stackedColumns).toBeUndefined();
+    expect(bins[1].stackedOffsetX).toBeUndefined();
+    expect(bins[2].stackedColumns).toBeUndefined();
+    expect(bins[2].stackedOffsetX).toBeUndefined();
+    expect(bins[3].stackedColumns).toBe(1);
+    expect(bins[3].stackedOffsetX).toBeUndefined();
+    expect(bins[4].stackedColumns).toBeUndefined();
+    expect(bins[5].stackedColumns).toBe(2);
+    expect(bins[5].stackedRows).toBe(1);
+    expect(bins[5].stackedOffsetY).toBe(1);
   });
 
   it('carries foam pocket depths, stepping and clamping them, and drops non-numbers', () => {

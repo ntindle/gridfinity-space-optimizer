@@ -58,6 +58,10 @@ export interface Bin {
   stackedLabel?: string;
   stackedThirdHeight?: number;
   stackedThirdLabel?: string;
+  stackedColumns?: number;
+  stackedRows?: number;
+  stackedOffsetX?: number;
+  stackedOffsetY?: number;
 }
 
 export interface Obstacle {

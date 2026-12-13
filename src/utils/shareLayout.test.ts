@@ -104,6 +104,10 @@ describe('shareLayout', () => {
           stackedLabel: 'Nails',
           stackedThirdHeight: 2,
           stackedThirdLabel: 'Bolts',
+          stackedColumns: 1,
+          stackedRows: 1,
+          stackedOffsetX: 1,
+          stackedOffsetY: 0,
         },
       ],
     };
@@ -118,6 +122,10 @@ describe('shareLayout', () => {
     expect(decoded?.bins[0].stackedLabel).toBeUndefined();
     expect(decoded?.bins[0].stackedThirdHeight).toBeUndefined();
     expect(decoded?.bins[0].stackedThirdLabel).toBeUndefined();
+    expect(decoded?.bins[0].stackedColumns).toBeUndefined();
+    expect(decoded?.bins[0].stackedRows).toBeUndefined();
+    expect(decoded?.bins[0].stackedOffsetX).toBeUndefined();
+    expect(decoded?.bins[0].stackedOffsetY).toBeUndefined();
     expect(decoded?.bins[0].label).toBe('Screws');
   });
 

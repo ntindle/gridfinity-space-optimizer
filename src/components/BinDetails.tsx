@@ -17,6 +17,7 @@ import {
   MIN_BIN_HEIGHT,
   binOuterSize,
   binSizeLabel,
+  clampStackedFootprint,
   effectiveDividerPositions,
   effectiveFoamPocketDepthMm,
   formatUnits,
@@ -24,6 +25,7 @@ import {
   sanitizeDividerPositions,
   sanitizeHolder,
   sanitizeStackedHeight,
+  stackedFootprintOf,
   stackedThirdHeightOf,
   stackedTotalHeightMm,
   type BinIssue,
@@ -115,6 +117,12 @@ const BinDetails: React.FC<BinDetailsProps> = ({
         : `Matches the ${sheetThickness} mm sheet — cut through one sheet.`;
   const stackedHeight = sanitizeStackedHeight(bin.stackedHeight);
   const stackedThirdHeight = stackedThirdHeightOf(bin);
+  const stackedFootprint = stackedFootprintOf(bin, step);
+  const stackedSmaller =
+    stackedFootprint.columns < stackedFootprint.baseColumns ||
+    stackedFootprint.rows < stackedFootprint.baseRows;
+  const setStackedFootprint = (patch: Partial<Bin>) =>
+    onChange(clampStackedFootprint({ ...bin, ...patch }, step));
   const stackingBlocked = labelTabs || scoop;
   const stackedMax = unitMath.min(MAX_BIN_HEIGHT, unitMath.max(maxHeight, MIN_BIN_HEIGHT));
   const stackedHint = labelTabs
@@ -126,6 +134,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
         : stackedHeight !== undefined
           ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate. You can add a third layer on top of it.`
           : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
+  const stackedHintText =
+    stackedHeight !== undefined && !stackingBlocked && stackedSmaller
+      ? `${stackedHint} The smaller stacked bin (${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}) sits on the lip at the chosen offset and can slide — nothing locks it in place.`
+      : stackedHint;
 
   return (
     <section
@@ -155,8 +167,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
           value={formatUnits(bin.width)}
           canDecrease={narrower >= step && canResize(narrower, bin.depth)}
           canIncrease={canResize(wider, bin.depth)}
-          onDecrease={() => onChange({ ...bin, width: narrower })}
-          onIncrease={() => onChange({ ...bin, width: wider })}
+          onDecrease={() => onChange(clampStackedFootprint({ ...bin, width: narrower }, step))}
+          onIncrease={() => onChange(clampStackedFootprint({ ...bin, width: wider }, step))}
           decreaseLabel="Narrower"
           increaseLabel="Wider"
         />
@@ -165,8 +177,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
           value={formatUnits(bin.depth)}
           canDecrease={shallower >= step && canResize(bin.width, shallower)}
           canIncrease={canResize(bin.width, deeper)}
-          onDecrease={() => onChange({ ...bin, depth: shallower })}
-          onIncrease={() => onChange({ ...bin, depth: deeper })}
+          onDecrease={() => onChange(clampStackedFootprint({ ...bin, depth: shallower }, step))}
+          onIncrease={() => onChange(clampStackedFootprint({ ...bin, depth: deeper }, step))}
           decreaseLabel="Shallower"
           increaseLabel="Deeper"
         />
@@ -240,7 +252,14 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                   ? undefined
                   : unitMath.subtract(stackedHeight ?? MIN_BIN_HEIGHT, 1),
               ...(stackedHeight === MIN_BIN_HEIGHT
-                ? { stackedThirdHeight: undefined, stackedThirdLabel: undefined }
+                ? {
+                    stackedThirdHeight: undefined,
+                    stackedThirdLabel: undefined,
+                    stackedColumns: undefined,
+                    stackedRows: undefined,
+                    stackedOffsetX: undefined,
+                    stackedOffsetY: undefined,
+                  }
                 : {}),
             })
           }
@@ -256,7 +275,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
           decreaseLabel="Lower stacked bin"
           increaseLabel="Taller stacked bin"
         />
-        <p className="mt-0.5 text-xs text-muted-foreground">{stackedHint}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{stackedHintText}</p>
         {stackedHeight !== undefined && !stackingBlocked ? (
           <div className="mt-3">
             <BinContentsInput
@@ -268,6 +287,99 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                 onChange({ ...bin, stackedLabel: label === "" ? undefined : label })
               }
             />
+          </div>
+        ) : null}
+        {stackedHeight !== undefined && !stackingBlocked ? (
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+            {stackedFootprint.baseColumns > 1 ? (
+              <Stepper
+                label="Stacked width"
+                value={formatUnits(stackedFootprint.width)}
+                canDecrease={stackedFootprint.columns > 1}
+                canIncrease={stackedFootprint.columns < stackedFootprint.baseColumns}
+                onDecrease={() =>
+                  setStackedFootprint({
+                    stackedColumns: unitMath.subtract(stackedFootprint.columns, 1),
+                  })
+                }
+                onIncrease={() =>
+                  setStackedFootprint({
+                    stackedColumns: unitMath.add(stackedFootprint.columns, 1),
+                  })
+                }
+                decreaseLabel="Narrower stacked bin"
+                increaseLabel="Wider stacked bin"
+              />
+            ) : null}
+            {stackedFootprint.baseRows > 1 ? (
+              <Stepper
+                label="Stacked depth"
+                value={formatUnits(stackedFootprint.depth)}
+                canDecrease={stackedFootprint.rows > 1}
+                canIncrease={stackedFootprint.rows < stackedFootprint.baseRows}
+                onDecrease={() =>
+                  setStackedFootprint({
+                    stackedRows: unitMath.subtract(stackedFootprint.rows, 1),
+                  })
+                }
+                onIncrease={() =>
+                  setStackedFootprint({
+                    stackedRows: unitMath.add(stackedFootprint.rows, 1),
+                  })
+                }
+                decreaseLabel="Shallower stacked bin"
+                increaseLabel="Deeper stacked bin"
+              />
+            ) : null}
+            {stackedFootprint.columns < stackedFootprint.baseColumns ? (
+              <Stepper
+                label="Stacked offset across"
+                value={formatUnits(stackedFootprint.offsetXMm)}
+                canDecrease={stackedFootprint.offsetX > 0}
+                canIncrease={
+                  stackedFootprint.offsetX <
+                  unitMath.subtract(
+                    stackedFootprint.baseColumns,
+                    stackedFootprint.columns
+                  )
+                }
+                onDecrease={() =>
+                  setStackedFootprint({
+                    stackedOffsetX: unitMath.subtract(stackedFootprint.offsetX, 1),
+                  })
+                }
+                onIncrease={() =>
+                  setStackedFootprint({
+                    stackedOffsetX: unitMath.add(stackedFootprint.offsetX, 1),
+                  })
+                }
+                decreaseLabel="Move stacked bin left"
+                increaseLabel="Move stacked bin right"
+              />
+            ) : null}
+            {stackedFootprint.rows < stackedFootprint.baseRows ? (
+              <Stepper
+                label="Stacked offset down"
+                value={formatUnits(stackedFootprint.offsetYMm)}
+                canDecrease={stackedFootprint.offsetY > 0}
+                canIncrease={
+                  stackedFootprint.offsetY <
+                  unitMath.subtract(stackedFootprint.baseRows, stackedFootprint.rows)
+                }
+                onDecrease={() =>
+                  setStackedFootprint({
+                    stackedOffsetY: unitMath.subtract(stackedFootprint.offsetY, 1),
+                  })
+                }
+                onIncrease={() =>
+                  setStackedFootprint({
+                    stackedOffsetY: unitMath.add(stackedFootprint.offsetY, 1),
+                  })
+                }
+                decreaseLabel="Move stacked bin up"
+                increaseLabel="Move stacked bin down"
+              />
+            ) : null}
           </div>
         ) : null}
         {stackedHeight !== undefined && !stackingBlocked ? (

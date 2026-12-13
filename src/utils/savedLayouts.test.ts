@@ -99,7 +99,7 @@ describe("parseSavedLayouts", () => {
         snapshot: {
           ...snapshot(),
           bins: [
-            { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 999, stackedThirdLabel: "Bolts" },
+            { id: "b1", x: 0, y: 0, width: 84, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 999, stackedThirdLabel: "Bolts", stackedColumns: 1, stackedRows: 1, stackedOffsetX: 1, stackedOffsetY: 1 },
             { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 999 },
             { id: "b3", x: 126, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: "tall" as never },
           ],
@@ -111,6 +111,10 @@ describe("parseSavedLayouts", () => {
     expect(parsed[0].snapshot.bins.map((item) => item.stackedLabel)).toEqual(["Nails", undefined, undefined]);
     expect(parsed[0].snapshot.bins.map((item) => item.stackedThirdHeight)).toEqual([20, undefined, undefined]);
     expect(parsed[0].snapshot.bins.map((item) => item.stackedThirdLabel)).toEqual(["Bolts", undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedColumns)).toEqual([1, undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedRows)).toEqual([1, undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedOffsetX)).toEqual([1, undefined, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedOffsetY)).toEqual([1, undefined, undefined]);
   });
 
   it("defaults magnets to false for a legacy snapshot without the field", () => {
