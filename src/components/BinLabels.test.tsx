@@ -113,6 +113,33 @@ describe("BinLabels", () => {
     expect(screen.getByText("Bin 1 × 2 · 4u")).toBeInTheDocument();
   });
 
+  it("prints the third label at the third footprint, not the stacked footprint", () => {
+    const stacked: Bin[] = [
+      {
+        id: "a",
+        x: 0,
+        y: 0,
+        width: 126,
+        depth: 84,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedLabel: "Nails",
+        stackedThirdHeight: 4,
+        stackedThirdLabel: "Bolts",
+        stackedColumns: 2,
+        stackedRows: 2,
+        stackedThirdColumns: 1,
+        stackedThirdRows: 1,
+        stackedThirdOffsetX: 1,
+      },
+    ];
+    render(<BinLabels bins={stacked} useMm={true} numDrawers={1} />);
+    expect(screen.getByText("Bin 3 × 2 · 3u")).toBeInTheDocument();
+    expect(screen.getByText("Bin 2 × 2 · 2u")).toBeInTheDocument();
+    expect(screen.getByText("Bin 1 × 1 · 4u")).toBeInTheDocument();
+  });
+
   it("prints no stacked label while label tabs or scoop are on", () => {
     const stacked: Bin[] = [
       { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 2, stackedLabel: "Nails" },

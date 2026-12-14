@@ -11,6 +11,7 @@ import {
   gridCells,
   indexCells,
   stackedFootprintOf,
+  stackedThirdFootprintOf,
   stackedLayerHeights,
   tileSize,
 } from "@/utils/bins";
@@ -107,7 +108,10 @@ const BinLabels: React.FC<BinLabelsProps> = ({
       { bin, label: bin.label, height: bin.height, suffix: "", width: bin.width, depth: bin.depth },
     ];
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
-    const footprint = stackedFootprintOf(bin, cellSizeOf(bin));
+    const footprints = [
+      stackedFootprintOf(bin, cellSizeOf(bin)),
+      stackedThirdFootprintOf(bin, cellSizeOf(bin)),
+    ];
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       entries.push({
         bin,
@@ -117,8 +121,8 @@ const BinLabels: React.FC<BinLabelsProps> = ({
             : bin.stackedThirdLabel || bin.stackedLabel || bin.label,
         height: stackedHeight,
         suffix: layerIndex === 0 ? "-stacked" : "-stacked-third",
-        width: footprint.width,
-        depth: footprint.depth,
+        width: footprints[layerIndex].width,
+        depth: footprints[layerIndex].depth,
       });
     });
     return entries;

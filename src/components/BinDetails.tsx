@@ -26,6 +26,7 @@ import {
   sanitizeHolder,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedThirdFootprintOf,
   stackedThirdHeightOf,
   stackedTotalHeightMm,
   type BinIssue,
@@ -121,6 +122,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   const stackedSmaller =
     stackedFootprint.columns < stackedFootprint.baseColumns ||
     stackedFootprint.rows < stackedFootprint.baseRows;
+  const stackedThirdFootprint = stackedThirdFootprintOf(bin, step);
+  const stackedThirdSmaller =
+    stackedThirdFootprint.columns < stackedThirdFootprint.baseColumns ||
+    stackedThirdFootprint.rows < stackedThirdFootprint.baseRows;
   const setStackedFootprint = (patch: Partial<Bin>) =>
     onChange(clampStackedFootprint({ ...bin, ...patch }, step));
   const stackingBlocked = labelTabs || scoop;
@@ -138,6 +143,12 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     stackedHeight !== undefined && !stackingBlocked && stackedSmaller
       ? `${stackedHint} The smaller stacked bin (${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}) sits on the lip at the chosen offset and can slide — nothing locks it in place.`
       : stackedHint;
+  const stackedThirdHintText =
+    stackedThirdHeight !== undefined && stackedThirdSmaller
+      ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total. The smaller third bin (${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}) sits on the stacked bin's lip at the chosen offset and can slide — nothing locks it in place.`
+      : stackedThirdHeight !== undefined
+        ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total.`
+        : "Add a third plain bin on the stacked bin's lip, with its own height and contents.";
 
   return (
     <section
@@ -259,6 +270,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     stackedRows: undefined,
                     stackedOffsetX: undefined,
                     stackedOffsetY: undefined,
+                    stackedThirdColumns: undefined,
+                    stackedThirdRows: undefined,
+                    stackedThirdOffsetX: undefined,
+                    stackedThirdOffsetY: undefined,
                   }
                 : {}),
             })
@@ -398,6 +413,14 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     stackedThirdHeight === MIN_BIN_HEIGHT
                       ? undefined
                       : unitMath.subtract(stackedThirdHeight ?? MIN_BIN_HEIGHT, 1),
+                  ...(stackedThirdHeight === MIN_BIN_HEIGHT
+                    ? {
+                        stackedThirdColumns: undefined,
+                        stackedThirdRows: undefined,
+                        stackedThirdOffsetX: undefined,
+                        stackedThirdOffsetY: undefined,
+                      }
+                    : {}),
                 })
               }
               onIncrease={() =>
@@ -413,9 +436,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
               increaseLabel="Taller third stacked bin"
             />
             <p className="mt-0.5 text-xs text-muted-foreground">
-              {stackedThirdHeight !== undefined
-                ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total.`
-                : "Add a third plain bin on the stacked bin's lip, with its own height and contents."}
+              {stackedThirdHintText}
             </p>
             {stackedThirdHeight !== undefined ? (
               <div className="mt-3">
@@ -431,6 +452,127 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     })
                   }
                 />
+              </div>
+            ) : null}
+            {stackedThirdHeight !== undefined ? (
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+                {stackedThirdFootprint.baseColumns > 1 ? (
+                  <Stepper
+                    label="Third stacked width"
+                    value={formatUnits(stackedThirdFootprint.width)}
+                    canDecrease={stackedThirdFootprint.columns > 1}
+                    canIncrease={
+                      stackedThirdFootprint.columns < stackedThirdFootprint.baseColumns
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedThirdColumns: unitMath.subtract(
+                          stackedThirdFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedThirdColumns: unitMath.add(
+                          stackedThirdFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Narrower third stacked bin"
+                    increaseLabel="Wider third stacked bin"
+                  />
+                ) : null}
+                {stackedThirdFootprint.baseRows > 1 ? (
+                  <Stepper
+                    label="Third stacked depth"
+                    value={formatUnits(stackedThirdFootprint.depth)}
+                    canDecrease={stackedThirdFootprint.rows > 1}
+                    canIncrease={
+                      stackedThirdFootprint.rows < stackedThirdFootprint.baseRows
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedThirdRows: unitMath.subtract(
+                          stackedThirdFootprint.rows,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedThirdRows: unitMath.add(stackedThirdFootprint.rows, 1),
+                      })
+                    }
+                    decreaseLabel="Shallower third stacked bin"
+                    increaseLabel="Deeper third stacked bin"
+                  />
+                ) : null}
+                {stackedThirdFootprint.columns < stackedThirdFootprint.baseColumns ? (
+                  <Stepper
+                    label="Third stacked offset across"
+                    value={formatUnits(stackedThirdFootprint.offsetXMm)}
+                    canDecrease={stackedThirdFootprint.offsetX > 0}
+                    canIncrease={
+                      stackedThirdFootprint.offsetX <
+                      unitMath.subtract(
+                        stackedThirdFootprint.baseColumns,
+                        stackedThirdFootprint.columns
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedThirdOffsetX: unitMath.subtract(
+                          stackedThirdFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedThirdOffsetX: unitMath.add(
+                          stackedThirdFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move third stacked bin left"
+                    increaseLabel="Move third stacked bin right"
+                  />
+                ) : null}
+                {stackedThirdFootprint.rows < stackedThirdFootprint.baseRows ? (
+                  <Stepper
+                    label="Third stacked offset down"
+                    value={formatUnits(stackedThirdFootprint.offsetYMm)}
+                    canDecrease={stackedThirdFootprint.offsetY > 0}
+                    canIncrease={
+                      stackedThirdFootprint.offsetY <
+                      unitMath.subtract(
+                        stackedThirdFootprint.baseRows,
+                        stackedThirdFootprint.rows
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedThirdOffsetY: unitMath.subtract(
+                          stackedThirdFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedThirdOffsetY: unitMath.add(
+                          stackedThirdFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move third stacked bin up"
+                    increaseLabel="Move third stacked bin down"
+                  />
+                ) : null}
               </div>
             ) : null}
           </div>

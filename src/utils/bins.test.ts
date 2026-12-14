@@ -35,6 +35,7 @@ import {
   sanitizeFoamPocketDepthMm,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedThirdFootprintOf,
   stackedLayerHeights,
   stackedThirdHeightOf,
   stackedTotalHeightMm,
@@ -559,6 +560,211 @@ describe('stacked footprint', () => {
     expect(orphan.stackedOffsetX).toBeUndefined();
   });
 
+  it('inherits the stacked footprint for the third layer by default', () => {
+    const footprint = stackedThirdFootprintOf(
+      bin({
+        width: 126,
+        depth: 84,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedRows: 1,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+      }),
+      42
+    );
+    expect(footprint).toEqual({
+      baseColumns: 2,
+      baseRows: 1,
+      columns: 2,
+      rows: 1,
+      offsetX: 0,
+      offsetY: 0,
+      width: 84,
+      depth: 42,
+      offsetXMm: 0,
+      offsetYMm: 0,
+      absoluteOffsetXMm: 42,
+      absoluteOffsetYMm: 42,
+    });
+  });
+
+  it('measures a smaller third footprint offset within the stacked bin', () => {
+    const footprint = stackedThirdFootprintOf(
+      bin({
+        width: 126,
+        depth: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedRows: 2,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+        stackedThirdColumns: 1,
+        stackedThirdRows: 1,
+        stackedThirdOffsetX: 1,
+        stackedThirdOffsetY: 1,
+      }),
+      42
+    );
+    expect([footprint.width, footprint.depth, footprint.offsetXMm, footprint.offsetYMm]).toEqual([
+      42, 42, 42, 42,
+    ]);
+    expect([footprint.absoluteOffsetXMm, footprint.absoluteOffsetYMm]).toEqual([84, 84]);
+  });
+
+  it('clamps the third footprint to the stacked bin, not the base bin', () => {
+    const oversize = stackedThirdFootprintOf(
+      bin({
+        width: 126,
+        depth: 84,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedRows: 1,
+        stackedThirdColumns: 99,
+        stackedThirdRows: 99,
+        stackedThirdOffsetX: 99,
+        stackedThirdOffsetY: 99,
+      }),
+      42
+    );
+    expect([oversize.columns, oversize.rows, oversize.offsetX, oversize.offsetY]).toEqual([
+      2, 1, 0, 0,
+    ]);
+    const hostile = stackedThirdFootprintOf(
+      bin({
+        width: 126,
+        depth: 84,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedThirdColumns: -3,
+        stackedThirdRows: 1.6,
+        stackedThirdOffsetX: -1,
+        stackedThirdOffsetY: '1' as unknown as number,
+      }),
+      42
+    );
+    expect([hostile.columns, hostile.rows, hostile.offsetX, hostile.offsetY]).toEqual([
+      1, 2, 0, 0,
+    ]);
+    const offsetClamp = stackedThirdFootprintOf(
+      bin({
+        width: 126,
+        depth: 42,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedThirdColumns: 1,
+        stackedThirdOffsetX: 99,
+      }),
+      42
+    );
+    expect(offsetClamp.offsetX).toBe(1);
+    expect(offsetClamp.absoluteOffsetXMm).toBe(42);
+  });
+
+  it('uses half-grid cells for the third footprint on a half-size grid', () => {
+    const footprint = stackedThirdFootprintOf(
+      bin({
+        width: 42,
+        depth: 42,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedThirdColumns: 1,
+        stackedThirdRows: 1,
+        stackedThirdOffsetX: 1,
+        stackedThirdOffsetY: 1,
+      }),
+      21
+    );
+    expect([footprint.baseColumns, footprint.width, footprint.absoluteOffsetXMm]).toEqual([
+      2, 21, 21,
+    ]);
+  });
+
+  it('clamps stored third fields when the stacked or base bin shrinks', () => {
+    const shrunkStacked = clampStackedFootprint(
+      bin({
+        width: 126,
+        depth: 42,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 1,
+        stackedThirdColumns: 2,
+        stackedThirdOffsetX: 1,
+      }),
+      42
+    );
+    expect(shrunkStacked.stackedThirdColumns).toBeUndefined();
+    expect(shrunkStacked.stackedThirdOffsetX).toBeUndefined();
+    const kept = clampStackedFootprint(
+      bin({
+        width: 126,
+        depth: 42,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedThirdColumns: 1,
+        stackedThirdOffsetX: 99,
+      }),
+      42
+    );
+    expect(kept.stackedThirdColumns).toBe(1);
+    expect(kept.stackedThirdOffsetX).toBe(1);
+    const noThird = clampStackedFootprint(
+      bin({ width: 126, stackedHeight: 2, stackedThirdColumns: 1, stackedThirdOffsetX: 1 }),
+      42
+    );
+    expect(noThird.stackedThirdColumns).toBeUndefined();
+    expect(noThird.stackedThirdOffsetX).toBeUndefined();
+    const orphan = clampStackedFootprint(
+      bin({ width: 126, stackedThirdHeight: 2, stackedThirdColumns: 1, stackedThirdOffsetX: 1 }),
+      42
+    );
+    expect(orphan.stackedThirdColumns).toBeUndefined();
+    expect(orphan.stackedThirdOffsetX).toBeUndefined();
+  });
+
+  it('groups the third layer by its own footprint, not the stacked footprint', () => {
+    const index = indexCells(gridCells(fullLayout));
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 126,
+          depth: 42,
+          stackedHeight: 2,
+          stackedThirdHeight: 4,
+          stackedColumns: 2,
+          stackedOffsetX: 1,
+          stackedThirdColumns: 1,
+          stackedThirdOffsetX: 1,
+        }),
+        bin({
+          id: 'b',
+          x: 0,
+          y: 42,
+          width: 126,
+          depth: 42,
+          stackedHeight: 5,
+          stackedThirdHeight: 4,
+          stackedThirdColumns: 1,
+        }),
+      ],
+      index
+    );
+    const stacked = groups.filter((group) => group.bins.length === 0);
+    expect(stacked.map((group) => [group.key, group.stackedCount])).toEqual([
+      ['bin:42:126x42x5', 1],
+      ['bin:42:84x42x2', 1],
+      ['bin:42:42x42x4', 2],
+    ]);
+    expect(groups.find((group) => group.key === 'bin:42:84x42x2')?.stackedCount).toBe(1);
+  });
+
   it('groups a smaller stacked footprint normalized, without the base holder', () => {
     const index = indexCells(gridCells(fullLayout));
     const groups = groupBins(
@@ -710,6 +916,48 @@ describe('sanitizeBins', () => {
     expect(bins[5].stackedColumns).toBe(2);
     expect(bins[5].stackedRows).toBe(1);
     expect(bins[5].stackedOffsetY).toBe(1);
+  });
+
+  it('carries third footprint fields, clamping hostile values and dropping orphans', () => {
+    const bins = sanitizeBins([
+      bin({
+        id: 'a',
+        width: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedThirdColumns: 1,
+        stackedThirdOffsetX: 1,
+      }),
+      bin({
+        id: 'b',
+        width: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedThirdColumns: 999,
+        stackedThirdOffsetX: 999,
+      }),
+      bin({ id: 'c', width: 126, stackedHeight: 2, stackedThirdColumns: 1, stackedThirdOffsetX: 1 }),
+      bin({ id: 'd', width: 126, stackedThirdHeight: 2, stackedThirdColumns: 1 }),
+      bin({
+        id: 'e',
+        width: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedThirdColumns: '1' as unknown as number,
+        stackedThirdOffsetX: -1,
+      }),
+    ]);
+    expect(bins[0].stackedThirdColumns).toBe(1);
+    expect(bins[0].stackedThirdOffsetX).toBe(1);
+    expect(bins[1].stackedThirdColumns).toBeUndefined();
+    expect(bins[1].stackedThirdOffsetX).toBeUndefined();
+    expect(bins[2].stackedThirdColumns).toBeUndefined();
+    expect(bins[2].stackedThirdOffsetX).toBeUndefined();
+    expect(bins[3].stackedThirdColumns).toBeUndefined();
+    expect(bins[4].stackedThirdColumns).toBeUndefined();
+    expect(bins[4].stackedThirdOffsetX).toBeUndefined();
   });
 
   it('carries foam pocket depths, stepping and clamping them, and drops non-numbers', () => {

@@ -69,7 +69,7 @@ describe("layoutFile", () => {
     const withStacked = {
       ...snapshot(),
       bins: [
-        { id: "b1", x: 0, y: 0, width: 84, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 2, stackedThirdLabel: "Bolts", stackedColumns: 1, stackedRows: 1, stackedOffsetX: 1, stackedOffsetY: 1 },
+        { id: "b1", x: 0, y: 0, width: 84, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 2, stackedThirdLabel: "Bolts", stackedColumns: 2, stackedRows: 2, stackedOffsetX: 1, stackedOffsetY: 1, stackedThirdColumns: 1, stackedThirdRows: 1, stackedThirdOffsetX: 1, stackedThirdOffsetY: 1 },
         { id: "b2", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "" },
       ],
     };
@@ -78,10 +78,14 @@ describe("layoutFile", () => {
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedLabel)).toEqual(["Nails", undefined]);
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdHeight)).toEqual([2, undefined]);
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdLabel)).toEqual(["Bolts", undefined]);
-    expect(parsed?.snapshot.bins.map((bin) => bin.stackedColumns)).toEqual([1, undefined]);
-    expect(parsed?.snapshot.bins.map((bin) => bin.stackedRows)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedColumns)).toEqual([2, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedRows)).toEqual([2, undefined]);
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedOffsetX)).toEqual([1, undefined]);
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedOffsetY)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdColumns)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdRows)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdOffsetX)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedThirdOffsetY)).toEqual([1, undefined]);
   });
 
   it("rejects garbage JSON", () => {

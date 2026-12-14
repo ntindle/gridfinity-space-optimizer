@@ -62,6 +62,10 @@ export interface Bin {
   stackedRows?: number;
   stackedOffsetX?: number;
   stackedOffsetY?: number;
+  stackedThirdColumns?: number;
+  stackedThirdRows?: number;
+  stackedThirdOffsetX?: number;
+  stackedThirdOffsetY?: number;
 }
 
 export interface Obstacle {

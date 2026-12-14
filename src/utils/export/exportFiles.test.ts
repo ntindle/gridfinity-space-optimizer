@@ -93,6 +93,34 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(strFromU8(smallerFiles['README.txt'])).toContain('can be smaller than the bin below');
     expect(strFromU8(smallerFiles['README.txt'])).toContain('one lid sized to its top bin');
 
+    const smallerThird = createPrintFiles(
+      request({
+        bins: [
+          bin({
+            id: 'a',
+            width: 126,
+            depth: 42,
+            height: 3,
+            stackedHeight: 2,
+            stackedThirdHeight: 4,
+            stackedColumns: 2,
+            stackedOffsetX: 1,
+            stackedThirdColumns: 1,
+            stackedThirdOffsetX: 1,
+          }),
+        ],
+        lids: true,
+      })
+    );
+    const smallerThirdFiles = files(smallerThird);
+    expect(Object.keys(smallerThirdFiles)).toContain('stl/bin-2x1-2u-x1.stl');
+    expect(Object.keys(smallerThirdFiles)).toContain('stl/bin-1x1-4u-x1.stl');
+    expect(Object.keys(smallerThirdFiles)).toContain('stl/lid-1x1-x1.stl');
+    expect(Object.keys(smallerThirdFiles)).not.toContain('stl/lid-2x1-x1.stl');
+    expect(strFromU8(smallerThirdFiles['README.txt'])).toContain(
+      'the third layer can be smaller than the second'
+    );
+
     const tabbed = createPrintFiles(
       request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], labelTabs: true })
     );

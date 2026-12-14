@@ -160,6 +160,40 @@ describe("buildThreeDBoxes", () => {
     }
   });
 
+  it("sizes and centers the third box by its own footprint and offset", () => {
+    const stackedBins: Bin[] = [
+      {
+        id: "b1",
+        x: 0,
+        y: 0,
+        width: 126,
+        depth: 126,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedColumns: 2,
+        stackedRows: 2,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+        stackedThirdColumns: 1,
+        stackedThirdRows: 1,
+        stackedThirdOffsetX: 1,
+        stackedThirdOffsetY: 1,
+      },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    expect(boxes.find((box) => box.key === "bin:b1:stacked")).toMatchObject({
+      width: 84,
+      depth: 84,
+    });
+    const third = boxes.find((box) => box.key === "bin:b1:stacked-third");
+    const stacked = boxes.find((box) => box.key === "bin:b1:stacked");
+    expect(third).toMatchObject({ width: 42, depth: 42 });
+    expect((third?.centerX ?? 0) - (stacked?.centerX ?? 0)).toBeCloseTo(21, 9);
+    expect((third?.centerZ ?? 0) - (stacked?.centerZ ?? 0)).toBeCloseTo(21, 9);
+  });
+
   it("draws no third box for an orphan third layer", () => {
     const stackedBins: Bin[] = [
       { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedThirdHeight: 2 },
