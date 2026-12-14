@@ -22,6 +22,8 @@ import {
   indexCells,
   stackedFootprintOf,
   stackedLayerHeights,
+  stackedThirdFootprintOf,
+  stackedThirdHeightOf,
   tileSize,
 } from "@/utils/bins";
 import { usableBed } from "@/utils/printPlan";
@@ -170,8 +172,13 @@ const binParts = (
     const printedLayers = stackingEnabled
       ? stackedLayerHeights(bin).filter((height) => height <= maxUnits)
       : [];
+    const thirdHeight = stackingEnabled ? stackedThirdHeightOf(bin) : undefined;
     const footprint =
-      printedLayers.length > 0 ? stackedFootprintOf(bin, cellSize) : null;
+      thirdHeight !== undefined && thirdHeight <= maxUnits
+        ? stackedThirdFootprintOf(bin, cellSize)
+        : printedLayers.length > 0
+          ? stackedFootprintOf(bin, cellSize)
+          : null;
     const topWidth = footprint
       ? unitMath.max(footprint.width, footprint.depth)
       : unitMath.max(bin.width, bin.depth);

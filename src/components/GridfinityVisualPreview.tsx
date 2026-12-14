@@ -35,6 +35,7 @@ import {
   placeBin,
   stackedFootprintOf,
   stackedLayerHeights,
+  stackedThirdFootprintOf,
   snapMove,
   snapResize,
   spanRect,
@@ -709,6 +710,15 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                       stackedLayers.length > 0 &&
                       (stackedFootprint.columns < stackedFootprint.baseColumns ||
                         stackedFootprint.rows < stackedFootprint.baseRows);
+                    const stackedThirdFootprint = stackedThirdFootprintOf(
+                      bin,
+                      binStep(bin, index, baseStep)
+                    );
+                    const stackedThirdSmaller =
+                      stackedLayers.length > 1 &&
+                      (stackedThirdFootprint.columns <
+                        stackedThirdFootprint.baseColumns ||
+                        stackedThirdFootprint.rows < stackedThirdFootprint.baseRows);
                     return (
                       <div
                         key={bin.id}
@@ -737,7 +747,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}${stackedThirdSmaller ? `, third stacked size ${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}, offset ${formatUnits(stackedThirdFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedThirdFootprint.absoluteOffsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
                           {stackedSmaller ? (
                             <span
@@ -749,6 +759,25 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                                 top: percent(stackedFootprint.offsetYMm, bin.depth),
                                 width: percent(stackedFootprint.width, bin.width),
                                 height: percent(stackedFootprint.depth, bin.depth),
+                              }}
+                            />
+                          ) : null}
+                          {stackedThirdSmaller ? (
+                            <span
+                              aria-hidden="true"
+                              data-stacked-third-footprint=""
+                              className="bin-stacked-third-footprint"
+                              style={{
+                                left: percent(
+                                  stackedThirdFootprint.absoluteOffsetXMm,
+                                  bin.width
+                                ),
+                                top: percent(
+                                  stackedThirdFootprint.absoluteOffsetYMm,
+                                  bin.depth
+                                ),
+                                width: percent(stackedThirdFootprint.width, bin.width),
+                                height: percent(stackedThirdFootprint.depth, bin.depth),
                               }}
                             />
                           ) : null}

@@ -166,6 +166,60 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(inset.style.height).toBe("50%");
   });
 
+  it("draws a second inset for a smaller third footprint and names its size and offset", () => {
+    const { container } = render(
+      <Harness
+        initial={[
+          bin({
+            width: 126,
+            depth: 126,
+            stackedHeight: 2,
+            stackedThirdHeight: 2,
+            stackedColumns: 2,
+            stackedRows: 2,
+            stackedOffsetX: 1,
+            stackedOffsetY: 1,
+            stackedThirdColumns: 1,
+            stackedThirdRows: 1,
+            stackedThirdOffsetX: 1,
+            stackedThirdOffsetY: 1,
+          }),
+        ]}
+      />
+    );
+    expect(binButtons()[0]).toHaveAccessibleName(
+      /stacked size 2 × 2, offset 1 across and 1 down, third stacked size 1 × 1, offset 2 across and 2 down/
+    );
+    const inset = container.querySelector("[data-stacked-third-footprint]") as HTMLElement;
+    expect(inset).not.toBeNull();
+    expect(parseFloat(inset.style.left)).toBeCloseTo(200 / 3, 6);
+    expect(parseFloat(inset.style.top)).toBeCloseTo(200 / 3, 6);
+    expect(parseFloat(inset.style.width)).toBeCloseTo(100 / 3, 6);
+    expect(parseFloat(inset.style.height)).toBeCloseTo(100 / 3, 6);
+  });
+
+  it("draws only the third inset when the stacked bin matches the base", () => {
+    const { container } = render(
+      <Harness
+        initial={[
+          bin({
+            width: 84,
+            depth: 42,
+            stackedHeight: 2,
+            stackedThirdHeight: 2,
+            stackedThirdColumns: 1,
+            stackedThirdOffsetX: 1,
+          }),
+        ]}
+      />
+    );
+    expect(binButtons()[0]).toHaveAccessibleName(
+      /third stacked size 1 × 1, offset 1 across and 0 down/
+    );
+    expect(container.querySelector("[data-stacked-footprint]")).toBeNull();
+    expect(container.querySelector("[data-stacked-third-footprint]")).not.toBeNull();
+  });
+
   it("draws no inset for a same-footprint stack", () => {
     const { container } = render(
       <Harness initial={[bin({ width: 84, depth: 42, stackedHeight: 2 })]} />

@@ -699,6 +699,52 @@ export const stackedFootprintOf = (bin: Bin, cellSize: number): StackedFootprint
   };
 };
 
+export interface StackedThirdFootprint extends StackedFootprint {
+  absoluteOffsetXMm: number;
+  absoluteOffsetYMm: number;
+}
+
+export const stackedThirdFootprintOf = (
+  bin: Bin,
+  cellSize: number
+): StackedThirdFootprint => {
+  const host = stackedFootprintOf(bin, cellSize);
+  const cell =
+    typeof cellSize === "number" && Number.isFinite(cellSize) && cellSize > 0
+      ? cellSize
+      : FULL_GRID_SIZE;
+  const columns = clampStackedCells(bin.stackedThirdColumns, host.columns);
+  const rows = clampStackedCells(bin.stackedThirdRows, host.rows);
+  const offsetX = clampStackedOffset(
+    bin.stackedThirdOffsetX,
+    unitMath.subtract(host.columns, columns)
+  );
+  const offsetY = clampStackedOffset(
+    bin.stackedThirdOffsetY,
+    unitMath.subtract(host.rows, rows)
+  );
+  return {
+    baseColumns: host.columns,
+    baseRows: host.rows,
+    columns,
+    rows,
+    offsetX,
+    offsetY,
+    width: unitMath.multiply(columns, cell),
+    depth: unitMath.multiply(rows, cell),
+    offsetXMm: unitMath.multiply(offsetX, cell),
+    offsetYMm: unitMath.multiply(offsetY, cell),
+    absoluteOffsetXMm: unitMath.add(
+      host.offsetXMm,
+      unitMath.multiply(offsetX, cell)
+    ),
+    absoluteOffsetYMm: unitMath.add(
+      host.offsetYMm,
+      unitMath.multiply(offsetY, cell)
+    ),
+  };
+};
+
 export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
   if (sanitizeStackedHeight(bin.stackedHeight) === undefined) {
     return {
@@ -707,9 +753,17 @@ export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
       stackedRows: undefined,
       stackedOffsetX: undefined,
       stackedOffsetY: undefined,
+      stackedThirdColumns: undefined,
+      stackedThirdRows: undefined,
+      stackedThirdOffsetX: undefined,
+      stackedThirdOffsetY: undefined,
     };
   }
   const footprint = stackedFootprintOf(bin, cellSize);
+  const third =
+    stackedThirdHeightOf(bin) === undefined
+      ? null
+      : stackedThirdFootprintOf(bin, cellSize);
   return {
     ...bin,
     stackedColumns:
@@ -717,6 +771,12 @@ export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
     stackedRows: footprint.rows < footprint.baseRows ? footprint.rows : undefined,
     stackedOffsetX: footprint.offsetX > 0 ? footprint.offsetX : undefined,
     stackedOffsetY: footprint.offsetY > 0 ? footprint.offsetY : undefined,
+    stackedThirdColumns:
+      third && third.columns < third.baseColumns ? third.columns : undefined,
+    stackedThirdRows:
+      third && third.rows < third.baseRows ? third.rows : undefined,
+    stackedThirdOffsetX: third && third.offsetX > 0 ? third.offsetX : undefined,
+    stackedThirdOffsetY: third && third.offsetY > 0 ? third.offsetY : undefined,
   };
 };
 
@@ -782,11 +842,15 @@ export const groupBins = (
       });
     }
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
-    const footprint = stackedFootprintOf(bin, cellSize);
-    const stackedWidth = unitMath.max(footprint.width, footprint.depth);
-    const stackedDepth = unitMath.min(footprint.width, footprint.depth);
-    for (const stackedHeight of stackedLayers) {
-      if (limits?.height !== undefined && stackedHeight > limits.height) continue;
+    const footprints = [
+      stackedFootprintOf(bin, cellSize),
+      stackedThirdFootprintOf(bin, cellSize),
+    ];
+    stackedLayers.forEach((stackedHeight, layerIndex) => {
+      if (limits?.height !== undefined && stackedHeight > limits.height) return;
+      const footprint = footprints[layerIndex];
+      const stackedWidth = unitMath.max(footprint.width, footprint.depth);
+      const stackedDepth = unitMath.min(footprint.width, footprint.depth);
       const stackedKey = `bin:${cellSize}:${stackedWidth}x${stackedDepth}x${stackedHeight}`;
       const stackedGroup = groups.get(stackedKey);
       if (stackedGroup) {
@@ -802,7 +866,7 @@ export const groupBins = (
           stackedCount: 1,
         });
       }
-    }
+    });
   }
   return [...groups.values()].sort(
     (a, b) =>
@@ -875,6 +939,10 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       stackedRows: raw.stackedRows as number | undefined,
       stackedOffsetX: raw.stackedOffsetX as number | undefined,
       stackedOffsetY: raw.stackedOffsetY as number | undefined,
+      stackedThirdColumns: raw.stackedThirdColumns as number | undefined,
+      stackedThirdRows: raw.stackedThirdRows as number | undefined,
+      stackedThirdOffsetX: raw.stackedThirdOffsetX as number | undefined,
+      stackedThirdOffsetY: raw.stackedThirdOffsetY as number | undefined,
     };
     bins.push(clampStackedFootprint(sanitizedBin, HALF_GRID_SIZE));
   }

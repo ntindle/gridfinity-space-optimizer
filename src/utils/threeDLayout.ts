@@ -6,6 +6,7 @@ import {
   gridCells,
   indexCells,
   stackedFootprintOf,
+  stackedThirdFootprintOf,
   stackedLayerHeights,
   tileSize,
 } from "@/utils/bins";
@@ -95,23 +96,30 @@ export const buildThreeDBoxes = (
       ),
     });
     const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
-    const footprint = stackedFootprintOf(
-      bin,
-      tileSize(cellIndex, bin) ?? FULL_GRID_SIZE
-    );
+    const cellSize = tileSize(cellIndex, bin) ?? FULL_GRID_SIZE;
+    const secondFootprint = stackedFootprintOf(bin, cellSize);
+    const footprints = [
+      {
+        ...secondFootprint,
+        absoluteOffsetXMm: secondFootprint.offsetXMm,
+        absoluteOffsetYMm: secondFootprint.offsetYMm,
+      },
+      stackedThirdFootprintOf(bin, cellSize),
+    ];
     let stackedBaseUnits = bin.height;
     stackedLayers.forEach((stackedHeight, layerIndex) => {
+      const footprint = footprints[layerIndex];
       boxes.push({
         key: layerIndex === 0 ? `bin:${bin.id}:stacked` : `bin:${bin.id}:stacked-third`,
         kind: "bin",
         binId: bin.id,
         centerX: center(
-          unitMath.add(bin.x, footprint.offsetXMm),
+          unitMath.add(bin.x, footprint.absoluteOffsetXMm),
           footprint.width,
           drawerMm.width
         ),
         centerZ: center(
-          unitMath.add(bin.y, footprint.offsetYMm),
+          unitMath.add(bin.y, footprint.absoluteOffsetYMm),
           footprint.depth,
           drawerMm.height
         ),

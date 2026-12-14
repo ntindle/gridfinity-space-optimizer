@@ -371,7 +371,106 @@ describe('BinDetails stacked bin', () => {
       stackedRows: undefined,
       stackedOffsetX: undefined,
       stackedOffsetY: undefined,
+      stackedThirdColumns: undefined,
+      stackedThirdRows: undefined,
+      stackedThirdOffsetX: undefined,
+      stackedThirdOffsetY: undefined,
     });
+  });
+
+  it('steps the third footprint within the stacked footprint only with a third layer', async () => {
+    const user = userEvent.setup();
+    const noThird = { ...bin, width: 126, depth: 126, stackedHeight: 2 };
+    renderDetails({ bin: noThird, step: 42 });
+    expect(screen.queryByRole('group', { name: 'Third stacked width' })).toBeNull();
+    cleanup();
+    const base = { ...noThird, stackedThirdHeight: 2, stackedColumns: 2, stackedRows: 2 };
+    const props = renderDetails({ bin: base, step: 42 });
+    expect(screen.getByRole('group', { name: 'Third stacked width' })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Wider third stacked bin' })).toBeDisabled();
+    expect(screen.queryByRole('group', { name: 'Third stacked offset across' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Narrower third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdColumns: 1 });
+    await user.click(screen.getByRole('button', { name: 'Shallower third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdRows: 1 });
+  });
+
+  it('steps the third offset and clamps it when the third footprint grows', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      width: 126,
+      depth: 126,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedColumns: 2,
+      stackedRows: 2,
+      stackedOffsetX: 1,
+      stackedOffsetY: 1,
+      stackedThirdColumns: 1,
+      stackedThirdRows: 1,
+      stackedThirdOffsetX: 1,
+      stackedThirdOffsetY: 1,
+    };
+    const props = renderDetails({ bin: base, step: 42 });
+    expect(screen.getByRole('group', { name: 'Third stacked offset across' })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Move third stacked bin right' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move third stacked bin down' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Move third stacked bin left' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdOffsetX: undefined });
+    await user.click(screen.getByRole('button', { name: 'Wider third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedThirdColumns: undefined,
+      stackedThirdOffsetX: undefined,
+    });
+    expect(screen.getByText(/smaller third bin/)).toBeInTheDocument();
+  });
+
+  it('clears the third footprint when the third layer is removed', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      width: 126,
+      depth: 84,
+      stackedHeight: 3,
+      stackedThirdHeight: 2,
+      stackedThirdLabel: 'Bolts',
+      stackedColumns: 2,
+      stackedThirdColumns: 1,
+      stackedThirdOffsetX: 1,
+    };
+    const props = renderDetails({ bin: base, step: 42 });
+    await user.click(screen.getByRole('button', { name: 'Lower third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedThirdHeight: undefined,
+      stackedThirdColumns: undefined,
+      stackedThirdRows: undefined,
+      stackedThirdOffsetX: undefined,
+      stackedThirdOffsetY: undefined,
+    });
+  });
+
+  it('clamps the third footprint when the stacked bin shrinks', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      width: 126,
+      depth: 42,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedColumns: 2,
+      stackedThirdColumns: 1,
+      stackedThirdOffsetX: 1,
+    };
+    const props = renderDetails({ bin: base, step: 42 });
+    await user.click(screen.getByRole('button', { name: 'Narrower stacked bin' }));
+    const calls = (props.onChange as unknown as { mock: { calls: [Bin][] } }).mock.calls;
+    const next = calls[calls.length - 1][0];
+    expect(next.stackedColumns).toBe(1);
+    expect(next.stackedThirdColumns).toBeUndefined();
+    expect(next.stackedThirdOffsetX).toBeUndefined();
   });
 
   it('clamps the stacked footprint when the base bin shrinks', async () => {
