@@ -886,3 +886,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 76 / 80 ms | 1 click, 77 / 76 ms |
 
 Verdict: no credible regression past noise — Lighthouse and TTI favor the branch in both pairs, share overlaps, and the small input-to-preview (+8.4/+3.0 ms) and layout (+7/+9 ms) offsets sit inside the bands seen all week on paths this diff touches with one constant-time third-footprint clamp per placed bin. Parity unchanged at 90.0% (F9 stays 🟡; arbitrary non-cell placement, spanning base bins, and 4+ layers remain open); the third stacked layer can now be smaller than the stacked bin below it and offset within it in whole cells of the bin's own cell size (42 mm or 21 mm half-grid), with absent fields inheriting the stacked footprint, counted in the print plan, estimates, parts list, labels, 2D dashed/dotted insets, and 3D view, with one lid per stack sized to the top printed layer; stacking stays disabled under label tabs and scoop with the fields preserved but inert, persists per bin (`stackedThirdColumns`/`stackedThirdRows`/`stackedThirdOffsetX`/`stackedThirdOffsetY`, local-only, carried in saved-layout snapshots and layout JSON, excluded from share links, clamped on sanitize and on base/stacked-bin resize), and removing the second or third layer clears the third footprint. Bundle delta: index chunk 331,043 → 334,772 B (+1.13%); export chunk 53,604 → 53,632 B (+0.05%); 3D chunk 914,168 → 914,287 B (+0.01%).
+
+## 2026-12-15, dependency maintenance (Dependabot sweep)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 90.0% (44 ✅ + 2 🟡 / 50) | 90.0% |
+| Lighthouse perf | 70 / 64 | 69 / 73 |
+| TTI | 3817 / 4208 ms | 4016 / 3705 ms |
+| Input-to-preview (median) | 41.6 / 44.2 ms | 50.2 / 37.8 ms |
+| Layout task | 4 steps, 528 / 568 ms | 4 steps, 541 / 563 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 81 / 79 ms | 1 click, 76 / 76 ms |
+
+Verdict: no credible regression past noise — Lighthouse, TTI, and input-to-preview flip sign between pairs, layout overlaps, and the small share offset (+5/+3 ms) sits inside the band seen all week on a path this diff does not touch. Parity unchanged at 90.0% (maintenance only, no F1–F50 cell change); six mergeable Dependabot bumps land in one PR: the Radix UI patch group (25 direct packages, e.g. react-switch 1.4.1 → 1.4.4, react-select 2.4.1 → 2.4.4, react-slot ^1.2.4 → ^1.5.3), @testing-library/user-event 14.6.13 → 14.6.15, actions/checkout → v7, actions/setup-node → v7, actions/upload-artifact → v7, and treosh/lighthouse-ci-action v12 → v13, with package-lock.json regenerated (Radix/floating-ui transitives and user-event only). Bundle delta: ui-vendor chunk 80,582 → 84,038 B (+4.29%, the Radix patches); index chunk unchanged at 334,772 B; export and 3D chunks unchanged.
