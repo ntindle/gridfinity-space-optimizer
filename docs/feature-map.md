@@ -236,6 +236,7 @@ Five rows were added because the full 35-tool inventory reveals features the 45-
 - 2026-12-12 refresh: andymai 4.573.1 (MCP registry/photo-scan) — no Ours cell change; new unmapped candidates MakeGridfinity, GridfinityGen, and Draweroo overlap existing ✅ cells only, no columns added. Ours F9 deepened (third-layer stacked bins: up to two same-footprint bins stacked on a placed bin's lip, three layers total, each with its own height and contents; free layer-2 placement and 4+ layers remain open), stays 🟡. Parity unchanged at 90.0%.
 - 2026-12-13 refresh: andymai 4.578.0 (help clips, Ask-AI/designer tweaks) — no cell change; gridfinitygenerator.com Dec 7, FusionGridfinityGenerator v2.7.0.0, no new planner tool. Ours F9 deepened (free stacked footprint + offset), stays 🟡. Parity unchanged at 90.0%.
 - 2026-12-14 refresh: andymai no release past 4.578.0; gridfinitygenerator.com latest Dec 7 — no cell change, no new planner tool. Ours F9 deepened (independent third-layer footprint + offset within the stacked bin; absent fields inherit the stacked footprint), stays 🟡. Parity unchanged at 90.0%.
+- 2026-12-15 refresh: andymai 4.580.0 (2026-12-14) and gridfinitygenerator.com (2026-12-14) — no F1–F50 cell change; unmapped candidates MakeGridfinity, GridfinityGen, and Draweroo still overlap existing ✅ cells only, no columns added, no new planner tool. Ours dependency maintenance only (Radix UI patch group, GitHub Actions majors, Lighthouse CI action, testing-library user-event); no F1–F50 cell change. Parity unchanged at 90.0%.
 
 ## Sources
 
