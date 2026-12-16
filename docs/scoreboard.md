@@ -902,3 +902,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 81 / 79 ms | 1 click, 76 / 76 ms |
 
 Verdict: no credible regression past noise — Lighthouse, TTI, and input-to-preview flip sign between pairs, layout overlaps, and the small share offset (+5/+3 ms) sits inside the band seen all week on a path this diff does not touch. Parity unchanged at 90.0% (maintenance only, no F1–F50 cell change); six mergeable Dependabot bumps land in one PR: the Radix UI patch group (25 direct packages, e.g. react-switch 1.4.1 → 1.4.4, react-select 2.4.1 → 2.4.4, react-slot ^1.2.4 → ^1.5.3), @testing-library/user-event 14.6.13 → 14.6.15, actions/checkout → v7, actions/setup-node → v7, actions/upload-artifact → v7, and treosh/lighthouse-ci-action v12 → v13, with package-lock.json regenerated (Radix/floating-ui transitives and user-event only). Bundle delta: ui-vendor chunk 80,582 → 84,038 B (+4.29%, the Radix patches); index chunk unchanged at 334,772 B; export and 3D chunks unchanged.
+
+## 2026-12-16, manual photo tool-outline trace (F49)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 91.0% (44 ✅ + 3 🟡 / 50) | 90.0% |
+| Lighthouse perf | 70 / 63 | 68 / 63 |
+| TTI | 3841 / 4280 ms | 3910 / 4309 ms |
+| Input-to-preview (median) | 44.0 / 40.2 ms | 60.9 / 37.7 ms |
+| Layout task | 4 steps, 543 / 532 ms | 4 steps, 534 / 537 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 75 ms | 1 click, 83 / 76 ms |
+
+Verdict: no credible regression past noise — Lighthouse and TTI favor or match the branch in both pairs, and input-to-preview, layout, and share overlap inside the bands seen all week on paths this diff does not touch. Parity 90.0% to 91.0% (F49 ❌ to 🟡; automatic tracing and generated holders remain open); a collapsed "Trace a tool outline" card lets users add an optional on-device photo (object URL only, never uploaded or saved), click two calibration points and enter their real distance, click around the tool to trace its outline with undo/clear and a self-intersection guard, see point count, bounding box, and area in millimetres, and download a true-millimetre closed SVG or DXF (OUTLINE layer, CAD Y-up) for a foam pocket or laser cut, with a sample outline for trying it without a photo; outline points and calibration persist locally (`gridfinity_toolOutline`, sanitized and clamped on load), excluded from share links, saved-layout snapshots, and layout JSON. Bundle delta: index chunk 334,772 → 344,768 B (+2.99%); export, ui-vendor, and 3D chunks unchanged.
