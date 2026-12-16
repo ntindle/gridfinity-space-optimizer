@@ -30,6 +30,7 @@ import ExampleLayouts from "@/components/ExampleLayouts";
 import type { SavedLayoutSnapshot } from "@/utils/savedLayouts";
 import CollapsibleCard from "@/components/CollapsibleCard";
 import MobileResultsBar from "@/components/MobileResultsBar";
+import ToolOutlineTrace from "@/components/ToolOutlineTrace";
 
 const GridfinityCalculator: React.FC = () => {
   const [tourOpen, setTourOpen] = useState(false);
@@ -346,6 +347,8 @@ const GridfinityCalculator: React.FC = () => {
                 setFoamThickness={settings.setFoamThickness}
               />
             </CollapsibleCard>
+
+            <ToolOutlineTrace />
 
             <SavedLayouts
               snapshot={savedLayoutSnapshot}
