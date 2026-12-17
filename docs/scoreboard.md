@@ -918,3 +918,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 77 / 75 ms | 1 click, 83 / 76 ms |
 
 Verdict: no credible regression past noise — Lighthouse and TTI favor or match the branch in both pairs, and input-to-preview, layout, and share overlap inside the bands seen all week on paths this diff does not touch. Parity 90.0% to 91.0% (F49 ❌ to 🟡; automatic tracing and generated holders remain open); a collapsed "Trace a tool outline" card lets users add an optional on-device photo (object URL only, never uploaded or saved), click two calibration points and enter their real distance, click around the tool to trace its outline with undo/clear and a self-intersection guard, see point count, bounding box, and area in millimetres, and download a true-millimetre closed SVG or DXF (OUTLINE layer, CAD Y-up) for a foam pocket or laser cut, with a sample outline for trying it without a photo; outline points and calibration persist locally (`gridfinity_toolOutline`, sanitized and clamped on load), excluded from share links, saved-layout snapshots, and layout JSON. Bundle delta: index chunk 334,772 → 344,768 B (+2.99%); export, ui-vendor, and 3D chunks unchanged.
+
+## 2026-12-17, printer-preset refresh + Vite 8.4.4
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 91.0% (44 ✅ + 3 🟡 / 50) | 91.0% |
+| Lighthouse perf | 69 / 71 | 70 / 70 |
+| TTI | 3904 / 3873 ms | 3853 / 3811 ms |
+| Input-to-preview (median) | 42.2 / 39.8 ms | 43.8 / 43.7 ms |
+| Layout task | 4 steps, 563 / 534 ms | 4 steps, 547 / 536 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 81 ms | 1 click, 75 / 84 ms |
+
+Verdict: no credible regression past noise — Lighthouse, layout, and share flip or overlap between pairs, input-to-preview favors the branch in both pairs, and the small TTI offset (+51/+62 ms) sits inside the band seen all week while the shipped bundle got smaller. Parity unchanged at 91.0% (no F1–F50 cell change); printer presets grow 16 → 42 with every legacy name and size unchanged (share links keep validating), adding 26 modern models at manufacturer-spec build volumes — Bambu Lab P2S/X2D/A2L/H2C/H2D/H2S, Prusa MK4S/CORE One/CORE One L/MINI+/XL, Creality Ender-3 V3 SE/Hi/K1 Max/K1C/K2/K2 Plus, Elegoo Centauri Carbon/Neptune 4 Pro, Anycubic Kobra 3/Kobra S1, Qidi Plus4/Q1 Pro, Snapmaker U1, Sovol SV08, Flashforge Adventurer 5M — and the printer picker now searches by bed size (typing 340 finds the H2S). Vite 8.3.4 → 8.4.4 (Dependabot #228) folds in. Bundle delta: index chunk 346,360 → 345,556 B (−0.23%); ui-vendor 84,038 → 83,672 B (−0.44%); 3D chunk 914,287 → 914,007 B (−0.03%); export chunk unchanged at 53,632 B.

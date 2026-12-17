@@ -51,7 +51,7 @@ describe('PrinterSettings', () => {
     );
 
     await user.click(screen.getByRole('combobox'));
-    await user.click(screen.getByRole('option', { name: /Prusa MK4/ }));
+    await user.click(screen.getByRole('option', { name: /^Prusa MK4250/ }));
 
     expect(setSelectedPrinter).toHaveBeenCalledWith('Prusa MK4');
     expect(setPrinterSize).not.toHaveBeenCalled();
@@ -65,5 +65,25 @@ describe('PrinterSettings', () => {
     await user.type(screen.getByPlaceholderText('Search printers…'), 'custom');
 
     expect(screen.getByRole('option', { name: /Custom Printer/ })).toBeInTheDocument();
+  });
+
+  it('finds a preset by its bed size', async () => {
+    const user = userEvent.setup();
+    renderPrinter({ x: 256, y: 256, z: 256 });
+
+    await user.click(screen.getByRole('combobox'));
+    await user.type(screen.getByPlaceholderText('Search printers…'), '340');
+
+    expect(screen.getByRole('option', { name: /Bambu Lab H2S/ })).toBeInTheDocument();
+  });
+
+  it('finds a modern preset by model name', async () => {
+    const user = userEvent.setup();
+    renderPrinter({ x: 256, y: 256, z: 256 });
+
+    await user.click(screen.getByRole('combobox'));
+    await user.type(screen.getByPlaceholderText('Search printers…'), 'P2S');
+
+    expect(screen.getByRole('option', { name: /Bambu Lab P2S/ })).toBeInTheDocument();
   });
 });
