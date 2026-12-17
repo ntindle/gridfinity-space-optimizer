@@ -125,7 +125,15 @@ const PrinterSettings: React.FC<PrinterSettingsProps> = ({
                     <CommandItem
                       key={printer.value}
                       value={printer.label}
-                      keywords={printer.size ? undefined : ["custom", "own", "other"]}
+                      keywords={
+                        printer.size
+                          ? [
+                              `${printer.size.x}x${printer.size.y}`,
+                              `${printer.size.x}`,
+                              `${printer.size.y}`,
+                            ]
+                          : ["custom", "own", "other"]
+                      }
                       onSelect={() => handleSelect(printer.value)}
                     >
                       <Check
