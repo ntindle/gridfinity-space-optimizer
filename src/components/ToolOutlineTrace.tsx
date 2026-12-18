@@ -1,11 +1,16 @@
 import React, { useEffect, useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import CollapsibleCard from "@/components/CollapsibleCard";
+import Stepper from "@/components/Stepper";
 import { unitMath } from "@/services/unitMath";
 import { saveFile } from "@/utils/download";
 import {
+  TOOL_HOLDER_DEPTH_STEP_MM,
+  TOOL_HOLDER_MAX_DEPTH_MM,
+  TOOL_HOLDER_MIN_DEPTH_MM,
   TOOL_OUTLINE_BLANK_HEIGHT,
   TOOL_OUTLINE_BLANK_WIDTH,
   TOOL_OUTLINE_MAX_DISTANCE_MM,
@@ -19,6 +24,7 @@ import {
   parseToolOutline,
   sampleToolOutline,
   serializeToolOutline,
+  toolHolderSize,
   toolOutlineDxf,
   toolOutlineExportable,
   toolOutlineSvg,
@@ -184,7 +190,10 @@ const ToolOutlineTrace: React.FC = () => {
 
   const handleSample = () => {
     const sample = sampleToolOutline();
-    setState(sample);
+    setState((previous) => ({
+      ...sample,
+      holderDepthMm: previous.holderDepthMm,
+    }));
     setDistanceText(String(sample.calibration.distanceMm));
     setMode("trace");
   };
@@ -199,9 +208,34 @@ const ToolOutlineTrace: React.FC = () => {
     if (dxf) saveFile("tool-outline.dxf", dxf, "application/dxf");
   };
 
+  const downloadHolder = async () => {
+    try {
+      const { toolHolderStl } = await import("@/utils/export/toolHolderMesh");
+      const stl = toolHolderStl(state);
+      if (!stl) {
+        toast.error("Couldn't create the holder STL", {
+          description:
+            "This outline could not be turned into a holder. Adjust the outline points and try again.",
+        });
+        return;
+      }
+      saveFile("tool-holder.stl", stl, "model/stl");
+    } catch {
+      toast.error("Couldn't create the holder STL", {
+        description: "The holder generator could not load. Try again.",
+      });
+    }
+  };
+
+  const holder = exportable ? toolHolderSize(state) : null;
+
   const readout =
     bounds !== null && area !== null
-      ? `${state.points.length} outline points · ${formatMm(bounds.widthMm)} × ${formatMm(bounds.heightMm)} mm · area ${formatMm(area)} mm²`
+      ? `${state.points.length} outline points · ${formatMm(bounds.widthMm)} × ${formatMm(bounds.heightMm)} mm · area ${formatMm(area)} mm²${
+          holder
+            ? ` · holder ${holder.columns}×${holder.rows} cells · ${formatMm(holder.widthMm)}×${formatMm(holder.depthMm)}×${formatMm(holder.heightMm)} mm`
+            : ""
+        }`
       : `${state.points.length} outline points · add two calibration points and their real distance to see millimetre sizes`;
 
   return (
@@ -217,9 +251,12 @@ const ToolOutlineTrace: React.FC = () => {
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
           Trace an odd-shaped tool by hand and download its true-size outline
-          for a foam pocket or laser cut. Your photo stays on this device: it
+          for a foam pocket or laser cut, or a printable holder tray sized to
+          whole Gridfinity cells with a flat bottom and no stacking foot or
+          lip. Trace about 1 mm outside the tool so it drops into the pocket
+          with clearance. Your photo stays on this device: it
           is never uploaded or saved, so re-add it if you want to adjust the
-          trace later. Only the outline points and calibration are saved here.
+          trace later. Only the outline points, calibration, and holder depth are saved here.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor={photoInputId}>Tool photo (optional)</Label>
@@ -419,7 +456,36 @@ const ToolOutlineTrace: React.FC = () => {
             ? " · This outline has no area yet, so downloads are off. Place points around the shape, not in a straight line."
             : ""}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-end gap-3">
+          <Stepper
+            label="Holder depth"
+            value={`${formatMm(state.holderDepthMm)} mm`}
+            canDecrease={state.holderDepthMm > TOOL_HOLDER_MIN_DEPTH_MM}
+            canIncrease={state.holderDepthMm < TOOL_HOLDER_MAX_DEPTH_MM}
+            onDecrease={() =>
+              setState((previous) => ({
+                ...previous,
+                holderDepthMm: unitMath.max(
+                  TOOL_HOLDER_MIN_DEPTH_MM,
+                  unitMath.subtract(
+                    previous.holderDepthMm,
+                    TOOL_HOLDER_DEPTH_STEP_MM
+                  )
+                ),
+              }))
+            }
+            onIncrease={() =>
+              setState((previous) => ({
+                ...previous,
+                holderDepthMm: unitMath.min(
+                  TOOL_HOLDER_MAX_DEPTH_MM,
+                  unitMath.add(previous.holderDepthMm, TOOL_HOLDER_DEPTH_STEP_MM)
+                ),
+              }))
+            }
+            decreaseLabel="Shallower holder"
+            increaseLabel="Deeper holder"
+          />
           <Button type="button" size="sm" onClick={downloadSvg} disabled={!exportable}>
             Download SVG
           </Button>
@@ -431,6 +497,15 @@ const ToolOutlineTrace: React.FC = () => {
             disabled={!exportable}
           >
             Download DXF
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={downloadHolder}
+            disabled={!exportable}
+          >
+            Download holder STL
           </Button>
         </div>
       </div>

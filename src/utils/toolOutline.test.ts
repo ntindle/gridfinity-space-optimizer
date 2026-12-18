@@ -12,6 +12,8 @@ import {
   sanitizeToolOutline,
   serializeToolOutline,
   toolOutlineDxf,
+  clampToolHolderDepthMm,
+  toolHolderSize,
   toolOutlineExportable,
   toolOutlineSvg,
   type ToolOutlineState,
@@ -31,6 +33,7 @@ const rectangle: ToolOutlineState = {
     ],
     distanceMm: 100,
   },
+  holderDepthMm: 20,
 };
 
 describe("toolOutline calibration and measurements", () => {
@@ -210,6 +213,7 @@ describe("toolOutline self-intersection", () => {
         ],
         distanceMm: 1,
       },
+      holderDepthMm: 20,
     };
     expect(toolOutlineExportable(tiny)).toBe(false);
     expect(toolOutlineSvg(tiny)).toBeNull();
@@ -294,6 +298,7 @@ describe("toolOutline sanitize", () => {
     expect(Object.keys(JSON.parse(serializeToolOutline(rectangle)))).toEqual([
       "points",
       "calibration",
+      "holderDepthMm",
     ]);
   });
 });
@@ -321,8 +326,88 @@ describe("toolOutline exports", () => {
     const uncalibrated: ToolOutlineState = {
       points: rectangle.points,
       calibration: { points: [], distanceMm: 100 },
+      holderDepthMm: 20,
     };
     expect(toolOutlineSvg(uncalibrated)).toBeNull();
     expect(toolOutlineDxf(uncalibrated)).toBeNull();
+  });
+});
+
+describe("tool holder depth and size", () => {
+  it("clamps and snaps the holder depth to 5 mm steps", () => {
+    expect(clampToolHolderDepthMm(20)).toBe(20);
+    expect(clampToolHolderDepthMm(22)).toBe(20);
+    expect(clampToolHolderDepthMm(23)).toBe(25);
+    expect(clampToolHolderDepthMm(1)).toBe(5);
+    expect(clampToolHolderDepthMm(999)).toBe(50);
+    expect(clampToolHolderDepthMm(Number.NaN)).toBe(20);
+    expect(clampToolHolderDepthMm(Number.POSITIVE_INFINITY)).toBe(20);
+  });
+
+  it("defaults the holder depth for legacy stored outlines", () => {
+    const legacy = JSON.stringify({
+      points: rectangle.points,
+      calibration: rectangle.calibration,
+    });
+    expect(parseToolOutline(legacy).holderDepthMm).toBe(20);
+    expect(sanitizeToolOutline({ holderDepthMm: "deep" }).holderDepthMm).toBe(20);
+    expect(sanitizeToolOutline({ holderDepthMm: 37 }).holderDepthMm).toBe(35);
+    expect(sanitizeToolOutline({ holderDepthMm: 500 }).holderDepthMm).toBe(50);
+  });
+
+  it("sizes the sample holder to whole 42 mm cells with a 2 mm floor", () => {
+    expect(toolHolderSize(sampleToolOutline())).toEqual({
+      columns: 7,
+      rows: 3,
+      widthMm: 294,
+      depthMm: 126,
+      heightMm: 22,
+      pocketDepthMm: 20,
+    });
+    expect(
+      toolHolderSize({ ...sampleToolOutline(), holderDepthMm: 35 })?.heightMm
+    ).toBe(37);
+  });
+
+  it("keeps at least a 3 mm wall around the outline", () => {
+    const exact: ToolOutlineState = {
+      points: [
+        { x: 0, y: 0 },
+        { x: 72, y: 0 },
+        { x: 72, y: 72 },
+        { x: 0, y: 72 },
+      ],
+      calibration: {
+        points: [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+        ],
+        distanceMm: 100,
+      },
+      holderDepthMm: 20,
+    };
+    expect(toolHolderSize(exact)).toMatchObject({ columns: 2, rows: 2 });
+    const wider: ToolOutlineState = {
+      ...exact,
+      points: exact.points.map((point) =>
+        point.x === 72 ? { ...point, x: 79 } : point
+      ),
+    };
+    expect(toolHolderSize(wider)).toMatchObject({ columns: 3, rows: 2 });
+  });
+
+  it("returns no holder size for a non-exportable outline", () => {
+    expect(toolHolderSize({ ...rectangle, points: [] })).toBeNull();
+    expect(
+      toolHolderSize({
+        ...rectangle,
+        points: [
+          { x: 0, y: 0 },
+          { x: 100, y: 100 },
+          { x: 100, y: 0 },
+          { x: 0, y: 100 },
+        ],
+      })
+    ).toBeNull();
   });
 });

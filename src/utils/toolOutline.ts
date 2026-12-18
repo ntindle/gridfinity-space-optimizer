@@ -8,6 +8,13 @@ export const TOOL_OUTLINE_MAX_DISTANCE_MM = 5000;
 export const TOOL_OUTLINE_DEFAULT_DISTANCE_MM = 100;
 export const TOOL_OUTLINE_BLANK_WIDTH = 800;
 export const TOOL_OUTLINE_BLANK_HEIGHT = 600;
+export const TOOL_HOLDER_CELL_MM = 42;
+export const TOOL_HOLDER_WALL_MM = 3;
+export const TOOL_HOLDER_FLOOR_MM = 2;
+export const TOOL_HOLDER_MIN_DEPTH_MM = 5;
+export const TOOL_HOLDER_MAX_DEPTH_MM = 50;
+export const TOOL_HOLDER_DEPTH_STEP_MM = 5;
+export const TOOL_HOLDER_DEFAULT_DEPTH_MM = 20;
 
 export interface OutlinePoint {
   x: number;
@@ -22,11 +29,13 @@ export interface ToolOutlineCalibration {
 export interface ToolOutlineState {
   points: OutlinePoint[];
   calibration: ToolOutlineCalibration;
+  holderDepthMm: number;
 }
 
 export const emptyToolOutline = (): ToolOutlineState => ({
   points: [],
   calibration: { points: [], distanceMm: TOOL_OUTLINE_DEFAULT_DISTANCE_MM },
+  holderDepthMm: TOOL_HOLDER_DEFAULT_DEPTH_MM,
 });
 
 export const sampleToolOutline = (): ToolOutlineState => ({
@@ -45,6 +54,7 @@ export const sampleToolOutline = (): ToolOutlineState => ({
     ],
     distanceMm: 100,
   },
+  holderDepthMm: TOOL_HOLDER_DEFAULT_DEPTH_MM,
 });
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -69,6 +79,15 @@ const sanitizePoints = (value: unknown, max: number): OutlinePoint[] => {
     .filter((point): point is OutlinePoint => point !== null);
 };
 
+export const clampToolHolderDepthMm = (value: number): number => {
+  if (!Number.isFinite(value)) return TOOL_HOLDER_DEFAULT_DEPTH_MM;
+  const snapped = unitMath.multiply(
+    unitMath.round(unitMath.divide(value, TOOL_HOLDER_DEPTH_STEP_MM), 0),
+    TOOL_HOLDER_DEPTH_STEP_MM
+  );
+  return clamp(snapped, TOOL_HOLDER_MIN_DEPTH_MM, TOOL_HOLDER_MAX_DEPTH_MM);
+};
+
 export const sanitizeToolOutline = (value: unknown): ToolOutlineState => {
   if (typeof value !== "object" || value === null) return emptyToolOutline();
   const record = value as Record<string, unknown>;
@@ -91,6 +110,10 @@ export const sanitizeToolOutline = (value: unknown): ToolOutlineState => {
       points: sanitizePoints(calibration.points, 2),
       distanceMm,
     },
+    holderDepthMm:
+      typeof record.holderDepthMm === "number"
+        ? clampToolHolderDepthMm(record.holderDepthMm)
+        : TOOL_HOLDER_DEFAULT_DEPTH_MM,
   };
 };
 
@@ -305,6 +328,45 @@ export const toolOutlineExportable = (state: ToolOutlineState): boolean => {
     return false;
   }
   return outlineAreaMm2(points, scale) > 0;
+};
+
+export interface ToolHolderSize {
+  columns: number;
+  rows: number;
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+  pocketDepthMm: number;
+}
+
+export const toolHolderSize = (state: ToolOutlineState): ToolHolderSize | null => {
+  if (!toolOutlineExportable(state)) return null;
+  const scale = calibrationScaleMmPerPx(state.calibration);
+  if (scale === null) return null;
+  const bounds = outlineBoundsMm(dedupeOutlinePoints(state.points), scale);
+  if (bounds === null) return null;
+  const wall = unitMath.multiply(TOOL_HOLDER_WALL_MM, 2);
+  const columns = unitMath.max(
+    1,
+    unitMath.ceil(
+      unitMath.divide(unitMath.add(bounds.widthMm, wall), TOOL_HOLDER_CELL_MM)
+    )
+  );
+  const rows = unitMath.max(
+    1,
+    unitMath.ceil(
+      unitMath.divide(unitMath.add(bounds.heightMm, wall), TOOL_HOLDER_CELL_MM)
+    )
+  );
+  const pocketDepthMm = clampToolHolderDepthMm(state.holderDepthMm);
+  return {
+    columns,
+    rows,
+    widthMm: unitMath.multiply(columns, TOOL_HOLDER_CELL_MM),
+    depthMm: unitMath.multiply(rows, TOOL_HOLDER_CELL_MM),
+    heightMm: unitMath.add(pocketDepthMm, TOOL_HOLDER_FLOOR_MM),
+    pocketDepthMm,
+  };
 };
 
 const trim = (value: number): string => String(unitMath.round(value, 2));
