@@ -934,3 +934,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 77 / 81 ms | 1 click, 75 / 84 ms |
 
 Verdict: no credible regression past noise — Lighthouse, layout, and share flip or overlap between pairs, input-to-preview favors the branch in both pairs, and the small TTI offset (+51/+62 ms) sits inside the band seen all week while the shipped bundle got smaller. Parity unchanged at 91.0% (no F1–F50 cell change); printer presets grow 16 → 42 with every legacy name and size unchanged (share links keep validating), adding 26 modern models at manufacturer-spec build volumes — Bambu Lab P2S/X2D/A2L/H2C/H2D/H2S, Prusa MK4S/CORE One/CORE One L/MINI+/XL, Creality Ender-3 V3 SE/Hi/K1 Max/K1C/K2/K2 Plus, Elegoo Centauri Carbon/Neptune 4 Pro, Anycubic Kobra 3/Kobra S1, Qidi Plus4/Q1 Pro, Snapmaker U1, Sovol SV08, Flashforge Adventurer 5M — and the printer picker now searches by bed size (typing 340 finds the H2S). Vite 8.3.4 → 8.4.4 (Dependabot #228) folds in. Bundle delta: index chunk 346,360 → 345,556 B (−0.23%); ui-vendor 84,038 → 83,672 B (−0.44%); 3D chunk 914,287 → 914,007 B (−0.03%); export chunk unchanged at 53,632 B.
+
+## 2026-12-18, generated holder tray STL from traced outline (F49)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 91.0% (44 ✅ + 3 🟡 / 50) | 91.0% |
+| Lighthouse perf | 68 / 72 | 70 / 69 |
+| TTI | 3870 / 3699 ms | 3816 / 3865 ms |
+| Input-to-preview (median) | 38.7 / 36.1 ms | 48.7 / 37.9 ms |
+| Layout task | 4 steps, 554 / 539 ms | 4 steps, 534 / 560 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 77 / 77 ms | 1 click, 75 / 73 ms |
+
+Verdict: no credible regression past noise — Lighthouse, TTI, input-to-preview, and layout flip sign or overlap between pairs, and the small share offset (+2/+4 ms) sits inside the band seen all week on a path this diff does not touch; the holder mesh code loads only on the download click. Parity unchanged at 91.0% (F49 stays 🟡; manual trace only, automatic tracing remains open); the traced outline now also downloads as a generated holder tray STL (`tool-holder.stl`) sized to whole 42 mm Gridfinity cells with at least 3 mm of wall around the pocket, a 5–50 mm pocket-depth stepper in 5 mm steps (default 20 mm, persisted locally in `gridfinity_toolOutline`, legacy outlines default), a 2 mm floor under the pocket, and a flat bottom with no stacking foot or lip, stated honestly in the card copy alongside advice to trace about 1 mm outside the tool for clearance; the pocket is the traced polygon centred in the footprint, ear-clipping triangulated with the top ring bridged to the outer rectangle, closed and manifold in tests for sample, triangle, concave, and star outlines; share links, saved-layout snapshots, and layout JSON are unchanged. Bundle delta: index chunk 345,556 → 344,911 B (−0.19%); new lazy toolHolderMesh chunk 2,973 B plus a shared stl chunk 1,605 B extracted from the export chunk (53,632 → 52,173 B, −2.72%); ui-vendor and 3D chunks unchanged.

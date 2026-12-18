@@ -2,9 +2,24 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import ToolOutlineTrace from "./ToolOutlineTrace";
 import { TOOL_OUTLINE_STORAGE_KEY } from "@/utils/toolOutline";
+import { saveFile } from "@/utils/download";
+import { toolHolderStl } from "@/utils/export/toolHolderMesh";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
+
+vi.mock("@/utils/download", () => ({
+  saveFile: vi.fn(),
+}));
+
+vi.mock("@/utils/export/toolHolderMesh", () => ({
+  toolHolderStl: vi.fn(),
+}));
 
 const storedState = () => {
   const calls = vi.mocked(localStorage.setItem).mock.calls.filter(
@@ -13,12 +28,16 @@ const storedState = () => {
   return JSON.parse(String(calls[calls.length - 1]?.[1] ?? "{}")) as {
     points: unknown[];
     calibration: { points: unknown[]; distanceMm: number };
+    holderDepthMm: number;
   };
 };
 
 describe("ToolOutlineTrace", () => {
   beforeEach(() => {
     vi.mocked(localStorage.getItem).mockReturnValue(null);
+    vi.mocked(toast.error).mockClear();
+    vi.mocked(saveFile).mockClear();
+    vi.mocked(toolHolderStl).mockReset();
   });
 
   it("loads the sample outline with a millimetre readout and enabled downloads", () => {
@@ -211,5 +230,79 @@ describe("ToolOutlineTrace", () => {
     expect(calibrate.getAttribute("aria-pressed")).toBe("false");
     const photo = screen.getByLabelText(/Tool photo/) as HTMLInputElement;
     expect(photo.accept).toBe("image/*");
+  });
+
+  it("enables the holder STL for the sample and steps its depth", () => {
+    render(<ToolOutlineTrace />);
+    const stl = screen.getByRole("button", {
+      name: "Download holder STL",
+    }) as HTMLButtonElement;
+    expect(stl.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    expect(stl.disabled).toBe(false);
+    expect(
+      screen.getByText(/holder 7×3 cells · 294×126×22 mm/)
+    ).toBeTruthy();
+    const deeper = screen.getByRole("button", { name: "Deeper holder" });
+    fireEvent.click(deeper);
+    fireEvent.click(deeper);
+    fireEvent.click(deeper);
+    expect(
+      screen.getByText(/holder 7×3 cells · 294×126×37 mm/)
+    ).toBeTruthy();
+    expect(storedState().holderDepthMm).toBe(35);
+    fireEvent.click(screen.getByRole("button", { name: "Clear outline" }));
+    expect(stl.disabled).toBe(true);
+  });
+
+  it("defaults the holder depth for a legacy stored outline", () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(
+      JSON.stringify({
+        points: [
+          { x: 0, y: 0 },
+          { x: 100, y: 0 },
+          { x: 100, y: 60 },
+          { x: 0, y: 60 },
+        ],
+        calibration: {
+          points: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+          ],
+          distanceMm: 100,
+        },
+      })
+    );
+    render(<ToolOutlineTrace />);
+    expect(screen.getByText(/holder 3×2 cells · 126×84×22 mm/)).toBeTruthy();
+    expect(storedState().holderDepthMm).toBe(20);
+  });
+
+  it("toasts instead of silently doing nothing when no holder STL is produced", async () => {
+    vi.mocked(toolHolderStl).mockReturnValue(null);
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download holder STL" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't create the holder STL",
+      expect.anything()
+    );
+    expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  it("toasts when the holder generator fails", async () => {
+    vi.mocked(toolHolderStl).mockImplementation(() => {
+      throw new Error("chunk failed");
+    });
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Download holder STL" }));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't create the holder STL",
+      expect.anything()
+    );
+    expect(saveFile).not.toHaveBeenCalled();
   });
 });
