@@ -15,6 +15,10 @@ export const TOOL_HOLDER_MIN_DEPTH_MM = 5;
 export const TOOL_HOLDER_MAX_DEPTH_MM = 50;
 export const TOOL_HOLDER_DEPTH_STEP_MM = 5;
 export const TOOL_HOLDER_DEFAULT_DEPTH_MM = 20;
+export const TOOL_AUTO_TRACE_MIN_TOLERANCE = 0;
+export const TOOL_AUTO_TRACE_MAX_TOLERANCE = 120;
+export const TOOL_AUTO_TRACE_DEFAULT_TOLERANCE = 32;
+export const TOOL_AUTO_TRACE_MAX_DIMENSION = 1024;
 
 export interface OutlinePoint {
   x: number;

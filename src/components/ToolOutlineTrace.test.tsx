@@ -36,6 +36,7 @@ describe("ToolOutlineTrace", () => {
   beforeEach(() => {
     vi.mocked(localStorage.getItem).mockReturnValue(null);
     vi.mocked(toast.error).mockClear();
+    vi.mocked(toast.success).mockClear();
     vi.mocked(saveFile).mockClear();
     vi.mocked(toolHolderStl).mockReset();
   });
@@ -304,5 +305,187 @@ describe("ToolOutlineTrace", () => {
       expect.anything()
     );
     expect(saveFile).not.toHaveBeenCalled();
+  });
+
+  const loadPhotoWithRectangle = async (
+    photoWidth = 400,
+    photoHeight = 300,
+    traceWidth = 400,
+    traceHeight = 300
+  ) => {
+    const bitmap = { width: photoWidth, height: photoHeight, close: vi.fn() };
+    const originalCreateImageBitmap = globalThis.createImageBitmap;
+    globalThis.createImageBitmap = vi
+      .fn()
+      .mockResolvedValue(bitmap) as typeof createImageBitmap;
+    const data = new Uint8ClampedArray(traceWidth * traceHeight * 4);
+    for (let y = 0; y < traceHeight; y += 1) {
+      for (let x = 0; x < traceWidth; x += 1) {
+        const inside =
+          x >= traceWidth / 4 &&
+          x < (traceWidth * 3) / 4 &&
+          y >= traceHeight / 4 &&
+          y < (traceHeight * 3) / 4;
+        const offset = (y * traceWidth + x) * 4;
+        const value = inside ? 30 : 240;
+        data[offset] = value;
+        data[offset + 1] = value;
+        data[offset + 2] = value;
+        data[offset + 3] = 255;
+      }
+    }
+    const getContext = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue({
+        clearRect: vi.fn(),
+        drawImage: vi.fn(),
+        getImageData: vi.fn(() => ({ data, width: traceWidth, height: traceHeight })),
+      } as unknown as CanvasRenderingContext2D);
+    const photo = screen.getByLabelText(/Tool photo/) as HTMLInputElement;
+    fireEvent.change(photo, {
+      target: { files: [new File(["x"], "tool.png", { type: "image/png" })] },
+    });
+    await screen.findByLabelText(/Your tool, for tracing/);
+    return () => {
+      globalThis.createImageBitmap = originalCreateImageBitmap;
+      getContext.mockRestore();
+    };
+  };
+
+  const clickCanvasAt = (
+    clientX: number,
+    clientY: number,
+    width = 400,
+    height = 300
+  ) => {
+    const canvas = screen.getByLabelText(/Auto-trace canvas/);
+    canvas.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        top: 0,
+        width,
+        height,
+        right: width,
+        bottom: height,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    fireEvent.click(canvas, { clientX, clientY });
+  };
+
+  it("asks for a photo before auto-tracing", () => {
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    expect(screen.getByLabelText(/Auto-trace tolerance/)).toBeTruthy();
+    clickCanvasAt(200, 150);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Add a photo first",
+      expect.anything()
+    );
+    expect(screen.getByText(/0 outline points/)).toBeTruthy();
+  });
+
+  it("auto-traces the tool from a click and undoes back to the old outline", async () => {
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    expect(screen.getByText(/6 outline points/)).toBeTruthy();
+    const restore = await loadPhotoWithRectangle();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    const tolerance = screen.getByLabelText(
+      /Auto-trace tolerance/
+    ) as HTMLInputElement;
+    expect(tolerance.value).toBe("32");
+    fireEvent.change(tolerance, { target: { value: "48" } });
+    expect(tolerance.value).toBe("48");
+    clickCanvasAt(200, 150);
+    await waitFor(() =>
+      expect(screen.getByText(/4 outline points/)).toBeTruthy()
+    );
+    expect(storedState().points).toHaveLength(4);
+    expect(toast.success).toHaveBeenCalledWith(
+      "Auto-traced 4 outline points",
+      expect.anything()
+    );
+    clickCanvasAt(200, 150);
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2));
+    expect(screen.getByText(/4 outline points/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Undo auto-trace" }));
+    expect(screen.getByText(/6 outline points/)).toBeTruthy();
+    expect(storedState().points).toHaveLength(6);
+    restore();
+  });
+
+  it("keeps the existing outline when an auto-trace click hits background", async () => {
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    const restore = await loadPhotoWithRectangle();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    clickCanvasAt(10, 10);
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        "Couldn't auto-trace that click",
+        expect.objectContaining({
+          description: expect.stringMatching(/flooded most of the photo/),
+        })
+      )
+    );
+    expect(screen.getByText(/6 outline points/)).toBeTruthy();
+    expect(storedState().points).toHaveLength(6);
+    restore();
+  });
+
+  it("drops a pending auto-trace when the outline changes during the load", async () => {
+    render(<ToolOutlineTrace />);
+    const restore = await loadPhotoWithRectangle();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    clickCanvasAt(200, 150);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    expect(screen.getByText(/6 outline points/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    await waitFor(() =>
+      expect(screen.queryByText(/Tracing/)).toBeNull()
+    );
+    expect(screen.getByText(/6 outline points/)).toBeTruthy();
+    expect(storedState().points).toHaveLength(6);
+    expect(toast.success).not.toHaveBeenCalled();
+    restore();
+  });
+
+  it("clears the auto-trace undo snapshot on a manual undo", async () => {
+    render(<ToolOutlineTrace />);
+    fireEvent.click(screen.getByRole("button", { name: "Load sample outline" }));
+    const restore = await loadPhotoWithRectangle();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    clickCanvasAt(200, 150);
+    await waitFor(() =>
+      expect(screen.getByText(/4 outline points/)).toBeTruthy()
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Trace outline" }));
+    fireEvent.click(screen.getByRole("button", { name: "Undo point" }));
+    expect(screen.getByText(/3 outline points/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    expect(
+      screen.queryByRole("button", { name: "Undo auto-trace" })
+    ).toBeNull();
+    restore();
+  });
+
+  it("maps auto-trace points back through the photo downsample", async () => {
+    render(<ToolOutlineTrace />);
+    const restore = await loadPhotoWithRectangle(2000, 1500, 1024, 768);
+    fireEvent.click(screen.getByRole("button", { name: "Auto-trace" }));
+    clickCanvasAt(1000, 750, 2000, 1500);
+    await waitFor(() =>
+      expect(screen.getByText(/4 outline points/)).toBeTruthy()
+    );
+    const points = storedState().points as { x: number; y: number }[];
+    const xs = points.map((point) => point.x);
+    const ys = points.map((point) => point.y);
+    expect(Math.abs(Math.min(...xs) - 500)).toBeLessThan(2);
+    expect(Math.abs(Math.max(...xs) - 1500)).toBeLessThan(2);
+    expect(Math.abs(Math.min(...ys) - 375)).toBeLessThan(2);
+    expect(Math.abs(Math.max(...ys) - 1125)).toBeLessThan(2);
+    restore();
   });
 });

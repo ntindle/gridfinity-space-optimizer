@@ -219,7 +219,7 @@ const area = unitMath.multiply(width, height);
 const half = unitMath.divide(value, 2);
 ```
 
-**The one exception:** mesh geometry in `src/utils/export/` uses native float math. Its output is float32 STL and 3MF, it builds tens of thousands of vertices, and `unitMath` would be far too slow there. Layout, bin placement, and plate packing (`bins.ts`, `printPlan.ts`) still use `unitMath`.
+**The exceptions:** mesh geometry in `src/utils/export/` uses native float math — its output is float32 STL and 3MF, it builds tens of thousands of vertices, and `unitMath` would be far too slow there — and per-pixel image processing in `src/utils/toolAutoTrace.ts` uses native math on exact integer and half-integer pixel coordinates across roughly a million pixels, where `unitMath` per pixel would be absurd. Layout, bin placement, and plate packing (`bins.ts`, `printPlan.ts`) still use `unitMath`.
 
 ### ⚠️ Always test with half-size bins enabled
 - There was a long-standing bug where spacers weren't generated with half-size bins
