@@ -16,6 +16,10 @@ import {
   TOOL_OUTLINE_MAX_DISTANCE_MM,
   TOOL_OUTLINE_MAX_POINTS,
   TOOL_OUTLINE_MIN_DISTANCE_MM,
+  TOOL_AUTO_TRACE_DEFAULT_TOLERANCE,
+  TOOL_AUTO_TRACE_MAX_DIMENSION,
+  TOOL_AUTO_TRACE_MAX_TOLERANCE,
+  TOOL_AUTO_TRACE_MIN_TOLERANCE,
   TOOL_OUTLINE_STORAGE_KEY,
   calibrationScaleMmPerPx,
   outlineAreaMm2,
@@ -32,7 +36,7 @@ import {
   type ToolOutlineState,
 } from "@/utils/toolOutline";
 
-type TraceMode = "calibrate" | "trace";
+type TraceMode = "calibrate" | "trace" | "auto";
 
 const formatMm = (value: number): string =>
   String(unitMath.round(value, 1)).replace(/\.0$/, "");
@@ -52,9 +56,18 @@ const ToolOutlineTrace: React.FC = () => {
   );
   const photoBitmapRef = useRef<ImageBitmap | null>(null);
   const photoRequestRef = useRef(0);
+  const autoTraceRequestRef = useRef(0);
   const photoCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [tolerance, setTolerance] = useState(
+    TOOL_AUTO_TRACE_DEFAULT_TOLERANCE
+  );
+  const [autoUndoPoints, setAutoUndoPoints] = useState<OutlinePoint[] | null>(
+    null
+  );
+  const [autoTracing, setAutoTracing] = useState(false);
   const photoInputId = useId();
   const distanceInputId = useId();
+  const toleranceInputId = useId();
 
   useEffect(() => {
     window.localStorage.setItem(
@@ -88,6 +101,10 @@ const ToolOutlineTrace: React.FC = () => {
   const canvasHeight = photoSize?.height ?? TOOL_OUTLINE_BLANK_HEIGHT;
   const markerRadius = unitMath.max(3, unitMath.divide(canvasWidth, 160));
 
+  const invalidateAutoTrace = () => {
+    autoTraceRequestRef.current = unitMath.add(autoTraceRequestRef.current, 1);
+  };
+
   const handlePhoto = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -98,6 +115,7 @@ const ToolOutlineTrace: React.FC = () => {
     }
     const request = unitMath.add(photoRequestRef.current, 1);
     photoRequestRef.current = request;
+    invalidateAutoTrace();
     try {
       const bitmap = await createImageBitmap(file, {
         imageOrientation: "from-image",
@@ -109,6 +127,7 @@ const ToolOutlineTrace: React.FC = () => {
       photoBitmapRef.current?.close();
       photoBitmapRef.current = bitmap;
       setPhotoError(null);
+      setAutoUndoPoints(null);
       setPhotoSize({ width: bitmap.width, height: bitmap.height });
       setPhotoBitmap(bitmap);
     } catch {
@@ -137,6 +156,10 @@ const ToolOutlineTrace: React.FC = () => {
         1
       ),
     };
+    if (mode === "auto") {
+      void handleAutoTrace(point);
+      return;
+    }
     if (mode === "calibrate") {
       setState((previous) => {
         const existing = previous.calibration.points;
@@ -172,9 +195,119 @@ const ToolOutlineTrace: React.FC = () => {
       }
       return { ...previous, points: [...previous.points, point] };
     });
+    invalidateAutoTrace();
+    setAutoUndoPoints(null);
+  };
+
+  const handleAutoTrace = async (point: OutlinePoint) => {
+    const bitmap = photoBitmapRef.current;
+    if (!bitmap || !photoSize) {
+      toast.error("Add a photo first", {
+        description:
+          "Auto-trace works from a photo of the tool. Add one above, then click inside the tool.",
+      });
+      return;
+    }
+    if (autoTracing) return;
+    invalidateAutoTrace();
+    const request = autoTraceRequestRef.current;
+    setAutoTracing(true);
+    try {
+      const traceScale = unitMath.min(
+        1,
+        unitMath.divide(
+          TOOL_AUTO_TRACE_MAX_DIMENSION,
+          unitMath.max(photoSize.width, photoSize.height)
+        )
+      );
+      const traceWidth = unitMath.max(
+        1,
+        unitMath.round(unitMath.multiply(photoSize.width, traceScale))
+      );
+      const traceHeight = unitMath.max(
+        1,
+        unitMath.round(unitMath.multiply(photoSize.height, traceScale))
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = traceWidth;
+      canvas.height = traceHeight;
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) {
+        throw new Error("canvas unavailable");
+      }
+      context.drawImage(bitmap, 0, 0, traceWidth, traceHeight);
+      const imageData = context.getImageData(0, 0, traceWidth, traceHeight);
+      const { autoTraceOutline } = await import("@/utils/toolAutoTrace");
+      if (autoTraceRequestRef.current !== request) return;
+      const result = autoTraceOutline(
+        { data: imageData.data, width: traceWidth, height: traceHeight },
+        {
+          x: unitMath.multiply(
+            point.x,
+            unitMath.divide(traceWidth, photoSize.width)
+          ),
+          y: unitMath.multiply(
+            point.y,
+            unitMath.divide(traceHeight, photoSize.height)
+          ),
+        },
+        tolerance
+      );
+      if (result.ok === false) {
+        const descriptions = {
+          "too-large":
+            "That click flooded most of the photo, so it looks like background. Click inside the tool, or lower the tolerance and click again. Your existing outline is unchanged.",
+          "too-small":
+            "That spot matched almost nothing. Click inside the tool, or raise the tolerance and click again. Your existing outline is unchanged.",
+          degenerate:
+            "No outline could be traced there. Auto-trace works best when the tool stands out from a plain, contrasting background; tracing by hand still works. Your existing outline is unchanged.",
+        } as const;
+        toast.error("Couldn't auto-trace that click", {
+          description: descriptions[result.reason],
+        });
+        return;
+      }
+      const points = result.points.map((traced) => ({
+        x: unitMath.round(
+          unitMath.multiply(
+            traced.x,
+            unitMath.divide(photoSize.width, traceWidth)
+          ),
+          1
+        ),
+        y: unitMath.round(
+          unitMath.multiply(
+            traced.y,
+            unitMath.divide(photoSize.height, traceHeight)
+          ),
+          1
+        ),
+      }));
+      setAutoUndoPoints((previous) => previous ?? state.points);
+      setState((previous) => ({ ...previous, points }));
+      toast.success(`Auto-traced ${points.length} outline points`, {
+        description:
+          "Adjust the tolerance and click inside the tool again if it grabbed too much or too little.",
+      });
+    } catch {
+      toast.error("Couldn't auto-trace that click", {
+        description:
+          "The auto-tracer could not run on this photo. Tracing by hand still works, and your existing outline is unchanged.",
+      });
+    } finally {
+      setAutoTracing(false);
+    }
   };
 
   const handleUndo = () => {
+    if (mode === "auto" && autoUndoPoints !== null) {
+      const restored = autoUndoPoints;
+      setAutoUndoPoints(null);
+      setState((previous) => ({ ...previous, points: restored }));
+      return;
+    }
+    invalidateAutoTrace();
+    setAutoUndoPoints(null);
     setState((previous) =>
       mode === "calibrate"
         ? {
@@ -189,12 +322,14 @@ const ToolOutlineTrace: React.FC = () => {
   };
 
   const handleSample = () => {
+    invalidateAutoTrace();
     const sample = sampleToolOutline();
     setState((previous) => ({
       ...sample,
       holderDepthMm: previous.holderDepthMm,
     }));
     setDistanceText(String(sample.calibration.distanceMm));
+    setAutoUndoPoints(null);
     setMode("trace");
   };
 
@@ -250,7 +385,8 @@ const ToolOutlineTrace: React.FC = () => {
     >
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          Trace an odd-shaped tool by hand and download its true-size outline
+          Trace an odd-shaped tool by hand, or auto-trace it by clicking
+          inside it on the photo, and download its true-size outline
           for a foam pocket or laser cut, or a printable holder tray sized to
           whole Gridfinity cells with a flat bottom and no stacking foot or
           lip. Trace about 1 mm outside the tool so it drops into the pocket
@@ -297,22 +433,37 @@ const ToolOutlineTrace: React.FC = () => {
           </Button>
           <Button
             type="button"
+            variant={mode === "auto" ? "default" : "outline"}
+            size="sm"
+            aria-pressed={mode === "auto"}
+            onClick={() => setMode("auto")}
+          >
+            Auto-trace
+          </Button>
+          <Button
+            type="button"
             variant="outline"
             size="sm"
             onClick={handleUndo}
             disabled={
               mode === "calibrate"
                 ? state.calibration.points.length === 0
-                : state.points.length === 0
+                : state.points.length === 0 && autoUndoPoints === null
             }
           >
-            Undo point
+            {mode === "auto" && autoUndoPoints !== null
+              ? "Undo auto-trace"
+              : "Undo point"}
           </Button>
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setState((previous) => ({ ...previous, points: [] }))}
+            onClick={() => {
+              invalidateAutoTrace();
+              setAutoUndoPoints(null);
+              setState((previous) => ({ ...previous, points: [] }));
+            }}
             disabled={state.points.length === 0}
           >
             Clear outline
@@ -321,8 +472,31 @@ const ToolOutlineTrace: React.FC = () => {
         <p className="text-sm text-muted-foreground">
           {mode === "calibrate"
             ? "Calibrate: click two points on the photo a known distance apart, then enter that distance."
-            : "Trace: click around the edge of the tool to place outline points. The outline closes back to the first point."}
+            : mode === "auto"
+              ? "Auto-trace: click inside the tool and its outline is traced from the photo on this device. It works best when the tool stands out from a plain, contrasting background. If it grabs too much or too little, adjust the tolerance and click again; tracing by hand remains the fallback. Auto-trace follows the tool's exact edge with no clearance, so the pocket will be an exact fit — trace by hand about 1 mm outside the tool if you want clearance."
+              : "Trace: click around the edge of the tool to place outline points. The outline closes back to the first point."}
         </p>
+        {mode === "auto" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor={toleranceInputId}>Auto-trace tolerance</Label>
+            <input
+              id={toleranceInputId}
+              type="range"
+              min={TOOL_AUTO_TRACE_MIN_TOLERANCE}
+              max={TOOL_AUTO_TRACE_MAX_TOLERANCE}
+              step={1}
+              value={tolerance}
+              onChange={(event) => setTolerance(Number(event.target.value))}
+              className="w-40"
+            />
+            <span className="text-sm tabular-nums">{tolerance}</span>
+            {autoTracing ? (
+              <span aria-live="polite" className="text-sm text-muted-foreground">
+                Tracing…
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         <div
           className="relative w-full overflow-hidden rounded-md border bg-muted/40"
           style={{ aspectRatio: `${canvasWidth} / ${canvasHeight}` }}
@@ -366,7 +540,9 @@ const ToolOutlineTrace: React.FC = () => {
             aria-label={
               mode === "calibrate"
                 ? "Calibration canvas. Click two points a known distance apart."
-                : "Outline canvas. Click around the tool to place outline points."
+                : mode === "auto"
+                  ? "Auto-trace canvas. Click inside the tool to trace its outline."
+                  : "Outline canvas. Click around the tool to place outline points."
             }
             onClick={handleCanvasClick}
           >

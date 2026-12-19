@@ -950,3 +950,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 77 / 77 ms | 1 click, 75 / 73 ms |
 
 Verdict: no credible regression past noise — Lighthouse, TTI, input-to-preview, and layout flip sign or overlap between pairs, and the small share offset (+2/+4 ms) sits inside the band seen all week on a path this diff does not touch; the holder mesh code loads only on the download click. Parity unchanged at 91.0% (F49 stays 🟡; manual trace only, automatic tracing remains open); the traced outline now also downloads as a generated holder tray STL (`tool-holder.stl`) sized to whole 42 mm Gridfinity cells with at least 3 mm of wall around the pocket, a 5–50 mm pocket-depth stepper in 5 mm steps (default 20 mm, persisted locally in `gridfinity_toolOutline`, legacy outlines default), a 2 mm floor under the pocket, and a flat bottom with no stacking foot or lip, stated honestly in the card copy alongside advice to trace about 1 mm outside the tool for clearance; the pocket is the traced polygon centred in the footprint, ear-clipping triangulated with the top ring bridged to the outer rectangle, closed and manifold in tests for sample, triangle, concave, and star outlines; share links, saved-layout snapshots, and layout JSON are unchanged. Bundle delta: index chunk 345,556 → 344,911 B (−0.19%); new lazy toolHolderMesh chunk 2,973 B plus a shared stl chunk 1,605 B extracted from the export chunk (53,632 → 52,173 B, −2.72%); ui-vendor and 3D chunks unchanged.
+
+## 2026-12-19, photo auto-trace (F49)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 92.0% (45 ✅ + 2 🟡 / 50) | 91.0% |
+| Lighthouse perf | 71 / 74 | 71 / 71 |
+| TTI | 3744 / 3655 ms | 3705 / 3721 ms |
+| Input-to-preview (median) | 43.0 / 39.9 ms | 40.1 / 39.1 ms |
+| Layout task | 4 steps, 521 / 551 ms | 4 steps, 547 / 560 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 68 / 77 ms | 1 click, 77 / 77 ms |
+
+Verdict: no credible regression past noise — Lighthouse and TTI favor or match the branch, and input-to-preview, layout, and share overlap inside the bands seen all week on paths this diff does not touch; the auto-trace pipeline loads only on the auto-trace click. Parity 91.0% to 92.0% (F49 🟡 to ✅); the "Trace a tool outline" card gains an Auto-trace mode — with a photo loaded, clicking inside the tool runs a client-side flood fill (seed colour averaged over its 3×3 neighbourhood, tolerance slider 0–120, default 32, re-click to re-seed) on a copy of the photo downsampled to at most 1024 px, extracts the region contour with marching squares, and Douglas–Peucker-simplifies it into at most 200 outline points in the existing calibration coordinate space, replacing the manual points with a one-step undo back to the pre-auto-trace points, kept across re-traces and cleared by any manual edit; the photo is still never uploaded or saved, points persist in the existing `gridfinity_toolOutline` key, and share links, saved-layout snapshots, and layout JSON are unchanged; clicks that flood the background (over 85% of the photo or reaching every border), match almost nothing, or produce a degenerate or self-intersecting outline toast an honest explanation and keep the existing outline, and the card copy states auto-trace works best on a plain, contrasting background with manual tracing as the fallback, and that it follows the tool's exact edge with no clearance (an exact-fit pocket; trace by hand about 1 mm outside for clearance). Bundle delta: index chunk 345,190 → 348,760 B (+1.03%); new lazy toolAutoTrace chunk 4,080 B loaded only on an auto-trace click; export, ui-vendor, and 3D chunks unchanged.
