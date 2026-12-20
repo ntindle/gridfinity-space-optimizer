@@ -144,7 +144,7 @@ const GridfinityCalculator: React.FC = () => {
   const binSummary =
     [
       settings.useHalfSize && "Half-size grid",
-      settings.preferHalfSize && "Half-size gaps",
+      settings.preferHalfSize && !settings.useHalfSize && !settings.spacerless && "Half-size gaps",
       settings.preferUniformBaseplates && !settings.useHalfSize && "Uniform",
       settings.spacerless && "Spacerless",
       settings.connectors && "Connectors",

@@ -253,7 +253,6 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
   const handleUseHalfSizeChange = (value: boolean) => {
     setUseHalfSize(value);
-    if (value) setPreferHalfSize(false);
   };
 
   const handlePreferHalfSizeChange = (value: boolean) => {

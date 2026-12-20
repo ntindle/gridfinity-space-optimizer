@@ -1,4 +1,3 @@
-import React from "react";
 import { LogoMark } from "@/components/icons";
 import { GUIDES } from "@/components/guides";
 
