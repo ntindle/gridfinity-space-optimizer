@@ -91,21 +91,20 @@ const BinOptions: React.FC<BinOptionsProps> = ({
         title="Half-size grid"
         description="Lay out on a 21 × 21 mm grid instead of 42 × 42 mm. Bins get 21 mm feet."
         checked={useHalfSize}
-        onCheckedChange={(checked) => {
-          setUseHalfSize(checked);
-          if (checked) setPreferHalfSize(false);
-        }}
+        onCheckedChange={setUseHalfSize}
       />
       <OptionRow
         id="prefer-half-size"
         title="Fill gaps with half-size baseplates"
         description={
-          spacerless
-            ? "Not used with spacerless fitting — the edge baseplates already fill the gaps."
-            : "Where a spacer would go, use 21 mm baseplate strips that half-size bins fit in."
+          useHalfSize
+            ? "Not used with a half-size grid — the whole grid is already 21 mm. Turn the half-size grid off to use it again."
+            : spacerless
+              ? "Not used with spacerless fitting — the edge baseplates already fill the gaps."
+              : "Where a spacer would go, use 21 mm baseplate strips that half-size bins fit in."
         }
-        checked={preferHalfSize && !spacerless}
-        disabled={spacerless}
+        checked={preferHalfSize && !useHalfSize && !spacerless}
+        disabled={useHalfSize || spacerless}
         onCheckedChange={(checked) => {
           setPreferHalfSize(checked);
           if (checked) setUseHalfSize(false);

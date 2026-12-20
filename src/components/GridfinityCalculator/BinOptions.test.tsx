@@ -57,14 +57,33 @@ describe('BinOptions', () => {
     expect(screen.getByRole('switch', { name: 'Uniform baseplates' })).toBeEnabled();
   });
 
-  it('turns the gap filler off when the half-size grid is switched on', async () => {
+  it('keeps the gap filler setting when the half-size grid is switched on', async () => {
     const user = userEvent.setup();
     const props = renderOptions({ preferHalfSize: true });
 
     await user.click(screen.getByRole('switch', { name: 'Half-size grid' }));
 
     expect(props.setUseHalfSize).toHaveBeenCalledWith(true);
-    expect(props.setPreferHalfSize).toHaveBeenCalledWith(false);
+    expect(props.setPreferHalfSize).not.toHaveBeenCalled();
+  });
+
+  it('disables the gap filler unchecked on a half-size grid, since it has no effect', () => {
+    renderOptions({ useHalfSize: true, preferHalfSize: true });
+    const filler = screen.getByRole('switch', { name: 'Fill gaps with half-size baseplates' });
+
+    expect(filler).toBeDisabled();
+    expect(filler).not.toBeChecked();
+    expect(filler).toHaveAccessibleDescription(/Not used with a half-size grid/);
+  });
+
+  it('switches the half-size grid off when the gap filler is switched on', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions({ useHalfSize: false });
+
+    await user.click(screen.getByRole('switch', { name: 'Fill gaps with half-size baseplates' }));
+
+    expect(props.setPreferHalfSize).toHaveBeenCalledWith(true);
+    expect(props.setUseHalfSize).toHaveBeenCalledWith(false);
   });
 
   it('toggles spacerless fitting', async () => {
@@ -119,9 +138,9 @@ describe('BinOptions', () => {
 
   it('disables the gap filler while spacerless fitting is on', () => {
     renderOptions({ spacerless: true, preferHalfSize: true });
-    expect(
-      screen.getByRole('switch', { name: 'Fill gaps with half-size baseplates' })
-    ).toBeDisabled();
+    const filler = screen.getByRole('switch', { name: 'Fill gaps with half-size baseplates' });
+    expect(filler).toBeDisabled();
+    expect(filler).not.toBeChecked();
   });
 
   it('toggles label tabs on bins', async () => {

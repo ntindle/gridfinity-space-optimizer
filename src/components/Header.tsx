@@ -1,4 +1,3 @@
-import React from "react";
 import { Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GithubIcon, LogoMark } from "@/components/icons";

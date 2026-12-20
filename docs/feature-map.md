@@ -241,6 +241,7 @@ Five rows were added because the full 35-tool inventory reveals features the 45-
 - 2026-12-17 refresh: andymai's Dec 15 printer-preset expansion reached 34 presets; ours now ships 42 presets (16 legacy names unchanged, 26 modern models added at manufacturer-spec build volumes, picker searchable by bed size) — matched and exceeded on preset count, no F1–F50 cell change.
 - 2026-12-18 refresh: ours F49 deepened (generated holder tray STL from the traced outline: whole-cell footprint with at least 3 mm wall, pocket depth 5–50 mm in 5 mm steps persisted locally, 2 mm floor, flat bottom with no stacking foot or lip; manual trace only, automatic tracing remains open), stays 🟡. Parity unchanged at 91.0%.
 - 2026-12-19 refresh: gridfinitygenerator.com Dec 18 changelog (faster editor, 3D drag handles — no cell change); andymai no release past 4.581.0; no competitor cell changes, no new planner tool. Ours F49 flipped to ✅ (auto-trace shipped: click inside the tool on the on-device photo and a flood fill with tolerance control extracts the outline into the existing calibration/persistence; manual trace remains the fallback). Parity 91.0% to 92.0%.
+- 2026-12-20 refresh: andymai 4.589.0/4.590.0 (Ask AI sees 3D/layout; raised shapes in bin designer) — no F1–F50 cell change; GridfinityStudio latest Dec 10, gridfinitygenerator Dec 18 editor speed — no cell change. Ours: half-size toggle no longer clears prefer-half-size (print-plan count round-trip bug fix); parity unchanged 92.0%.
 
 ## Sources
 

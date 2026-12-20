@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useGridfinitySettings } from './useGridfinitySettings';
+import { calculateGrids } from '@/utils/gridfinityUtils';
 
 interface MockStorage {
   [key: string]: string;
@@ -94,6 +95,39 @@ describe('useGridfinitySettings scoop/vase mode', () => {
     });
     expect(result.current.vaseMode).toBe(true);
     expect(result.current.scoop).toBe(false);
+  });
+
+  it('restores the gap filler after a half-size grid round-trip', () => {
+    const { result } = renderHook(() => useGridfinitySettings());
+    const printer = { x: 256, y: 256, z: 256 };
+    const layoutCount = () =>
+      calculateGrids(
+        result.current.drawerSize,
+        printer,
+        result.current.useHalfSize,
+        result.current.preferHalfSize,
+        result.current.preferUniformBaseplates,
+        result.current.spacerless
+      ).layout.length;
+    act(() => {
+      result.current.setPreferHalfSize(true);
+    });
+    const before = layoutCount();
+    act(() => {
+      result.current.setUseHalfSize(true);
+    });
+    expect(result.current.useHalfSize).toBe(true);
+    expect(result.current.preferHalfSize).toBe(true);
+    expect(mockStorage['gridfinity_preferHalfSize']).toBe('true');
+    expect(layoutCount()).toBe(
+      calculateGrids(result.current.drawerSize, printer, true, false).layout.length
+    );
+    act(() => {
+      result.current.setUseHalfSize(false);
+    });
+    expect(result.current.useHalfSize).toBe(false);
+    expect(result.current.preferHalfSize).toBe(true);
+    expect(layoutCount()).toBe(before);
   });
 
   it('drops vase mode when persisted settings restore both on', () => {

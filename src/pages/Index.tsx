@@ -1,4 +1,3 @@
-import React from "react";
 import Header from "@/components/Header";
 import GridfinityCalculator from "@/components/GridfinityCalculator";
 import About from "@/components/About";
