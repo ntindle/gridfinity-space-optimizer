@@ -34,6 +34,7 @@ import {
   formatUnits,
   placeBin,
   stackedFootprintOf,
+  stackedFourthFootprintOf,
   stackedLayerHeights,
   stackedThirdFootprintOf,
   snapMove,
@@ -719,6 +720,15 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                       (stackedThirdFootprint.columns <
                         stackedThirdFootprint.baseColumns ||
                         stackedThirdFootprint.rows < stackedThirdFootprint.baseRows);
+                    const stackedFourthFootprint = stackedFourthFootprintOf(
+                      bin,
+                      binStep(bin, index, baseStep)
+                    );
+                    const stackedFourthSmaller =
+                      stackedLayers.length > 2 &&
+                      (stackedFourthFootprint.columns <
+                        stackedFourthFootprint.baseColumns ||
+                        stackedFourthFootprint.rows < stackedFourthFootprint.baseRows);
                     return (
                       <div
                         key={bin.id}
@@ -747,7 +757,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}${stackedThirdSmaller ? `, third stacked size ${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}, offset ${formatUnits(stackedThirdFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedThirdFootprint.absoluteOffsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : stackedLayers.length === 2 ? `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins` : `stacked ${stackedLayers[0]}, ${stackedLayers[1]} and ${stackedLayers[2]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}${stackedThirdSmaller ? `, third stacked size ${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}, offset ${formatUnits(stackedThirdFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedThirdFootprint.absoluteOffsetYMm)} down` : ""}${stackedFourthSmaller ? `, fourth stacked size ${binSizeLabel({ width: stackedFourthFootprint.width, depth: stackedFourthFootprint.depth })}, offset ${formatUnits(stackedFourthFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedFourthFootprint.absoluteOffsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
                           {stackedSmaller ? (
                             <span
@@ -778,6 +788,25 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                                 ),
                                 width: percent(stackedThirdFootprint.width, bin.width),
                                 height: percent(stackedThirdFootprint.depth, bin.depth),
+                              }}
+                            />
+                          ) : null}
+                          {stackedFourthSmaller ? (
+                            <span
+                              aria-hidden="true"
+                              data-stacked-fourth-footprint=""
+                              className="bin-stacked-fourth-footprint"
+                              style={{
+                                left: percent(
+                                  stackedFourthFootprint.absoluteOffsetXMm,
+                                  bin.width
+                                ),
+                                top: percent(
+                                  stackedFourthFootprint.absoluteOffsetYMm,
+                                  bin.depth
+                                ),
+                                width: percent(stackedFourthFootprint.width, bin.width),
+                                height: percent(stackedFourthFootprint.depth, bin.depth),
                               }}
                             />
                           ) : null}

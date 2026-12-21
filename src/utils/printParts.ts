@@ -21,6 +21,8 @@ import {
   groupBins,
   indexCells,
   stackedFootprintOf,
+  stackedFourthFootprintOf,
+  stackedFourthHeightOf,
   stackedLayerHeights,
   stackedThirdFootprintOf,
   stackedThirdHeightOf,
@@ -173,12 +175,15 @@ const binParts = (
       ? stackedLayerHeights(bin).filter((height) => height <= maxUnits)
       : [];
     const thirdHeight = stackingEnabled ? stackedThirdHeightOf(bin) : undefined;
+    const fourthHeight = stackingEnabled ? stackedFourthHeightOf(bin) : undefined;
     const footprint =
-      thirdHeight !== undefined && thirdHeight <= maxUnits
-        ? stackedThirdFootprintOf(bin, cellSize)
-        : printedLayers.length > 0
-          ? stackedFootprintOf(bin, cellSize)
-          : null;
+      fourthHeight !== undefined && fourthHeight <= maxUnits
+        ? stackedFourthFootprintOf(bin, cellSize)
+        : thirdHeight !== undefined && thirdHeight <= maxUnits
+          ? stackedThirdFootprintOf(bin, cellSize)
+          : printedLayers.length > 0
+            ? stackedFootprintOf(bin, cellSize)
+            : null;
     const topWidth = footprint
       ? unitMath.max(footprint.width, footprint.depth)
       : unitMath.max(bin.width, bin.depth);

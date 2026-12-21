@@ -414,6 +414,14 @@
     pointer-events: none;
   }
 
+  .bin-stacked-fourth-footprint {
+    position: absolute;
+    border: 1.5px solid currentColor;
+    border-radius: 3px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
   .bin-label {
     display: none;
     max-width: 100%;

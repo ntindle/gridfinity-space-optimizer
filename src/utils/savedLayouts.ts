@@ -148,7 +148,7 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
     drawerSize,
     selectedPrinter: value.selectedPrinter,
     useHalfSize: value.useHalfSize,
-    preferHalfSize: value.useHalfSize ? false : value.preferHalfSize,
+    preferHalfSize: value.preferHalfSize,
     preferUniformBaseplates: value.preferUniformBaseplates,
     numDrawers: sanitizeNumDrawers(value.numDrawers),
     useMm: value.useMm,

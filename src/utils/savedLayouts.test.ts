@@ -121,6 +121,34 @@ describe("parseSavedLayouts", () => {
     expect(parsed[0].snapshot.bins.map((item) => item.stackedThirdOffsetY)).toEqual([1, undefined, undefined]);
   });
 
+  it("keeps the gap-filler setting in a snapshot saved with the half-size grid on", () => {
+    const layouts = [
+      entry({ snapshot: { ...snapshot(), useHalfSize: true, preferHalfSize: true } }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.useHalfSize).toBe(true);
+    expect(parsed[0].snapshot.preferHalfSize).toBe(true);
+  });
+
+  it("carries fourth stacked layers through a snapshot round-trip and drops orphans", () => {
+    const layouts = [
+      entry({
+        snapshot: {
+          ...snapshot(),
+          bins: [
+            { id: "b1", x: 0, y: 0, width: 168, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedThirdHeight: 2, stackedFourthHeight: 999, stackedFourthLabel: "Washers", stackedColumns: 4, stackedThirdColumns: 2, stackedFourthColumns: 1, stackedFourthOffsetX: 1 },
+            { id: "b2", x: 168, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 2, stackedFourthHeight: 2, stackedFourthLabel: "Orphan" },
+          ],
+        },
+      }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFourthHeight)).toEqual([20, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFourthLabel)).toEqual(["Washers", undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFourthColumns)).toEqual([1, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFourthOffsetX)).toEqual([1, undefined]);
+  });
+
   it("defaults magnets to false for a legacy snapshot without the field", () => {
     const legacy = entry({
       snapshot: { ...snapshot(), magnets: undefined } as unknown as SavedLayoutSnapshot,

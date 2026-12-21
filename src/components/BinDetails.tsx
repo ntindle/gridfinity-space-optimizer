@@ -26,6 +26,8 @@ import {
   sanitizeHolder,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedFourthFootprintOf,
+  stackedFourthHeightOf,
   stackedThirdFootprintOf,
   stackedThirdHeightOf,
   stackedTotalHeightMm,
@@ -118,6 +120,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
         : `Matches the ${sheetThickness} mm sheet — cut through one sheet.`;
   const stackedHeight = sanitizeStackedHeight(bin.stackedHeight);
   const stackedThirdHeight = stackedThirdHeightOf(bin);
+  const stackedFourthHeight = stackedFourthHeightOf(bin);
   const stackedFootprint = stackedFootprintOf(bin, step);
   const stackedSmaller =
     stackedFootprint.columns < stackedFootprint.baseColumns ||
@@ -126,6 +129,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   const stackedThirdSmaller =
     stackedThirdFootprint.columns < stackedThirdFootprint.baseColumns ||
     stackedThirdFootprint.rows < stackedThirdFootprint.baseRows;
+  const stackedFourthFootprint = stackedFourthFootprintOf(bin, step);
+  const stackedFourthSmaller =
+    stackedFourthFootprint.columns < stackedFourthFootprint.baseColumns ||
+    stackedFourthFootprint.rows < stackedFourthFootprint.baseRows;
   const setStackedFootprint = (patch: Partial<Bin>) =>
     onChange(clampStackedFootprint({ ...bin, ...patch }, step));
   const stackingBlocked = labelTabs || scoop;
@@ -134,8 +141,12 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     ? "Not used with label tabs — a tabbed bin can't have another bin stacked on top of it."
     : scoop
       ? "Not used with scoop bins — the dipped front wall leaves no stacking lip to hold another bin."
-      : stackedHeight !== undefined && stackedThirdHeight !== undefined
-        ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+      : stackedHeight !== undefined &&
+          stackedThirdHeight !== undefined &&
+          stackedFourthHeight !== undefined
+        ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u and ${stackedFourthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+        : stackedHeight !== undefined && stackedThirdHeight !== undefined
+          ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined
           ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate. You can add a third layer on top of it.`
           : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
@@ -147,8 +158,14 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     stackedThirdHeight !== undefined && stackedThirdSmaller
       ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total. The smaller third bin (${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}) sits on the stacked bin's lip at the chosen offset and can slide — nothing locks it in place.`
       : stackedThirdHeight !== undefined
-        ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total.`
+        ? `A plain ${stackedThirdHeight}u bin stacks on the stacked bin's lip, three layers in total. You can add a fourth layer on top of it.`
         : "Add a third plain bin on the stacked bin's lip, with its own height and contents.";
+  const stackedFourthHintText =
+    stackedFourthHeight !== undefined && stackedFourthSmaller
+      ? `A plain ${stackedFourthHeight}u bin stacks on the third bin's lip, four layers in total. The smaller fourth bin (${binSizeLabel({ width: stackedFourthFootprint.width, depth: stackedFourthFootprint.depth })}) sits on the third bin's lip at the chosen offset and can slide — nothing locks it in place.`
+      : stackedFourthHeight !== undefined
+        ? `A plain ${stackedFourthHeight}u bin stacks on the third bin's lip, four layers in total.`
+        : "Add a fourth plain bin on the third bin's lip, with its own height and contents.";
 
   return (
     <section
@@ -266,6 +283,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                 ? {
                     stackedThirdHeight: undefined,
                     stackedThirdLabel: undefined,
+                    stackedFourthHeight: undefined,
+                    stackedFourthLabel: undefined,
                     stackedColumns: undefined,
                     stackedRows: undefined,
                     stackedOffsetX: undefined,
@@ -274,6 +293,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     stackedThirdRows: undefined,
                     stackedThirdOffsetX: undefined,
                     stackedThirdOffsetY: undefined,
+                    stackedFourthColumns: undefined,
+                    stackedFourthRows: undefined,
+                    stackedFourthOffsetX: undefined,
+                    stackedFourthOffsetY: undefined,
                   }
                 : {}),
             })
@@ -415,10 +438,17 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                       : unitMath.subtract(stackedThirdHeight ?? MIN_BIN_HEIGHT, 1),
                   ...(stackedThirdHeight === MIN_BIN_HEIGHT
                     ? {
+                        stackedThirdLabel: undefined,
+                        stackedFourthHeight: undefined,
+                        stackedFourthLabel: undefined,
                         stackedThirdColumns: undefined,
                         stackedThirdRows: undefined,
                         stackedThirdOffsetX: undefined,
                         stackedThirdOffsetY: undefined,
+                        stackedFourthColumns: undefined,
+                        stackedFourthRows: undefined,
+                        stackedFourthOffsetX: undefined,
+                        stackedFourthOffsetY: undefined,
                       }
                     : {}),
                 })
@@ -571,6 +601,187 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     }
                     decreaseLabel="Move third stacked bin up"
                     increaseLabel="Move third stacked bin down"
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {stackedThirdHeight !== undefined && !stackingBlocked ? (
+          <div className="mt-3">
+            <Stepper
+              label="Fourth stacked bin"
+              value={stackedFourthHeight !== undefined ? `${stackedFourthHeight}u` : "Off"}
+              canDecrease={stackedFourthHeight !== undefined}
+              canIncrease={
+                stackedFourthHeight === undefined || stackedFourthHeight < stackedMax
+              }
+              onDecrease={() =>
+                onChange({
+                  ...bin,
+                  stackedFourthHeight:
+                    stackedFourthHeight === MIN_BIN_HEIGHT
+                      ? undefined
+                      : unitMath.subtract(stackedFourthHeight ?? MIN_BIN_HEIGHT, 1),
+                  ...(stackedFourthHeight === MIN_BIN_HEIGHT
+                    ? {
+                        stackedFourthLabel: undefined,
+                        stackedFourthColumns: undefined,
+                        stackedFourthRows: undefined,
+                        stackedFourthOffsetX: undefined,
+                        stackedFourthOffsetY: undefined,
+                      }
+                    : {}),
+                })
+              }
+              onIncrease={() =>
+                onChange({
+                  ...bin,
+                  stackedFourthHeight:
+                    stackedFourthHeight === undefined
+                      ? MIN_BIN_HEIGHT
+                      : unitMath.min(stackedMax, unitMath.add(stackedFourthHeight, 1)),
+                })
+              }
+              decreaseLabel="Lower fourth stacked bin"
+              increaseLabel="Taller fourth stacked bin"
+            />
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {stackedFourthHintText}
+            </p>
+            {stackedFourthHeight !== undefined ? (
+              <div className="mt-3">
+                <BinContentsInput
+                  value={bin.stackedFourthLabel ?? ""}
+                  inputId={`bin-stacked-fourth-contents-${bin.id}`}
+                  label="Fourth stacked bin contents"
+                  hint="Printed on the fourth stacked bin's label."
+                  onCommit={(label) =>
+                    onChange({
+                      ...bin,
+                      stackedFourthLabel: label === "" ? undefined : label,
+                    })
+                  }
+                />
+              </div>
+            ) : null}
+            {stackedFourthHeight !== undefined ? (
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+                {stackedFourthFootprint.baseColumns > 1 ? (
+                  <Stepper
+                    label="Fourth stacked width"
+                    value={formatUnits(stackedFourthFootprint.width)}
+                    canDecrease={stackedFourthFootprint.columns > 1}
+                    canIncrease={
+                      stackedFourthFootprint.columns < stackedFourthFootprint.baseColumns
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFourthColumns: unitMath.subtract(
+                          stackedFourthFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFourthColumns: unitMath.add(
+                          stackedFourthFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Narrower fourth stacked bin"
+                    increaseLabel="Wider fourth stacked bin"
+                  />
+                ) : null}
+                {stackedFourthFootprint.baseRows > 1 ? (
+                  <Stepper
+                    label="Fourth stacked depth"
+                    value={formatUnits(stackedFourthFootprint.depth)}
+                    canDecrease={stackedFourthFootprint.rows > 1}
+                    canIncrease={
+                      stackedFourthFootprint.rows < stackedFourthFootprint.baseRows
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFourthRows: unitMath.subtract(
+                          stackedFourthFootprint.rows,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFourthRows: unitMath.add(stackedFourthFootprint.rows, 1),
+                      })
+                    }
+                    decreaseLabel="Shallower fourth stacked bin"
+                    increaseLabel="Deeper fourth stacked bin"
+                  />
+                ) : null}
+                {stackedFourthFootprint.columns < stackedFourthFootprint.baseColumns ? (
+                  <Stepper
+                    label="Fourth stacked offset across"
+                    value={formatUnits(stackedFourthFootprint.offsetXMm)}
+                    canDecrease={stackedFourthFootprint.offsetX > 0}
+                    canIncrease={
+                      stackedFourthFootprint.offsetX <
+                      unitMath.subtract(
+                        stackedFourthFootprint.baseColumns,
+                        stackedFourthFootprint.columns
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFourthOffsetX: unitMath.subtract(
+                          stackedFourthFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFourthOffsetX: unitMath.add(
+                          stackedFourthFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move fourth stacked bin left"
+                    increaseLabel="Move fourth stacked bin right"
+                  />
+                ) : null}
+                {stackedFourthFootprint.rows < stackedFourthFootprint.baseRows ? (
+                  <Stepper
+                    label="Fourth stacked offset down"
+                    value={formatUnits(stackedFourthFootprint.offsetYMm)}
+                    canDecrease={stackedFourthFootprint.offsetY > 0}
+                    canIncrease={
+                      stackedFourthFootprint.offsetY <
+                      unitMath.subtract(
+                        stackedFourthFootprint.baseRows,
+                        stackedFourthFootprint.rows
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFourthOffsetY: unitMath.subtract(
+                          stackedFourthFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFourthOffsetY: unitMath.add(
+                          stackedFourthFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move fourth stacked bin up"
+                    increaseLabel="Move fourth stacked bin down"
                   />
                 ) : null}
               </div>

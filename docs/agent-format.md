@@ -90,11 +90,14 @@ even though the planner stores them locally and layout JSON carries them:
 - Per-bin detail: divider positions (`dividerPositions`), holder presets
   (`holder`), foam pocket depth (`foamPocketDepthMm`), stacked height and
   stacked label (`stackedHeight`, `stackedLabel`), third stacked height
-  and label (`stackedThirdHeight`, `stackedThirdLabel`), the stacked
-  footprint and offset (`stackedColumns`, `stackedRows`, `stackedOffsetX`,
-  `stackedOffsetY`), and the third stacked footprint and offset
-  (`stackedThirdColumns`, `stackedThirdRows`, `stackedThirdOffsetX`,
-  `stackedThirdOffsetY`).
+  and label (`stackedThirdHeight`, `stackedThirdLabel`), fourth stacked
+  height and label (`stackedFourthHeight`, `stackedFourthLabel`), the
+  stacked footprint and offset (`stackedColumns`, `stackedRows`,
+  `stackedOffsetX`, `stackedOffsetY`), the third stacked footprint and
+  offset (`stackedThirdColumns`, `stackedThirdRows`,
+  `stackedThirdOffsetX`, `stackedThirdOffsetY`), and the fourth stacked
+  footprint and offset (`stackedFourthColumns`, `stackedFourthRows`,
+  `stackedFourthOffsetX`, `stackedFourthOffsetY`).
 
 A layout opened from a share link therefore loses exactly that state; use
 layout JSON (below) for a lossless transfer.
@@ -178,6 +181,9 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   `stackedHeight`, `stackedLabel`, `stackedThirdHeight`,
   `stackedThirdLabel` (the third layer is valid only when `stackedHeight`
   is present; an orphan third layer is dropped on import),
+  `stackedFourthHeight`, `stackedFourthLabel` (the fourth layer is valid
+  only when `stackedThirdHeight` is present; an orphan fourth layer is
+  dropped on import),
   `stackedColumns`, `stackedRows`, `stackedOffsetX`, `stackedOffsetY`
   (the stacked bin's footprint and offset in cells of the bin's own cell
   size, 42 mm or 21 mm half-grid; absent means the same footprint as the
@@ -188,7 +194,13 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   within the stacked bin, in the same cells; absent means the third
   layer inherits the stacked footprint at offset 0 within it, values are
   clamped to the stacked footprint on import, and the fields are dropped
-  when `stackedThirdHeight` is absent).
+  when `stackedThirdHeight` is absent), `stackedFourthColumns`,
+  `stackedFourthRows`, `stackedFourthOffsetX`, `stackedFourthOffsetY`
+  (the fourth layer's footprint and its offset within the third bin, in
+  the same cells; absent means the fourth layer inherits the third
+  footprint at offset 0 within it, values are clamped to the third
+  footprint on import, and the fields are dropped when
+  `stackedFourthHeight` is absent).
 
 ### Import behaviour
 

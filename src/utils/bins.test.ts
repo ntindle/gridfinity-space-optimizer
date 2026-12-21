@@ -35,6 +35,8 @@ import {
   sanitizeFoamPocketDepthMm,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedFourthFootprintOf,
+  stackedFourthHeightOf,
   stackedThirdFootprintOf,
   stackedLayerHeights,
   stackedThirdHeightOf,
@@ -388,6 +390,67 @@ describe('groupBins', () => {
     expect(groups.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(3);
   });
 
+  it('adds all stacked layers of a four-layer stack to their groups', () => {
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+        }),
+      ],
+      index
+    );
+    expect(groups.map((group) => [group.key, group.bins.length, group.stackedCount])).toEqual([
+      ['bin:42:84x42x4', 0, 1],
+      ['bin:42:84x42x3', 1, 1],
+      ['bin:42:84x42x2', 0, 1],
+    ]);
+    expect(groups.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(4);
+    const orphan = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 3, stackedFourthHeight: 2 })],
+      index
+    );
+    expect(orphan.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(2);
+    const blocked = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+        }),
+      ],
+      index,
+      undefined,
+      0,
+      { scoop: true }
+    );
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0].stackedCount).toBeUndefined();
+  });
+
+  it('drops only the too-tall fourth layer when it exceeds the height limit', () => {
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          stackedHeight: 2,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 5,
+        }),
+      ],
+      index,
+      { width: 256, depth: 256, height: 3 }
+    );
+    expect(groups.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(3);
+    expect(groups.map((group) => group.key)).not.toContain('bin:42:84x42x5');
+  });
+
   it('ignores a third layer without a second layer and while stacking is blocked', () => {
     const orphan = groupBins([bin({ id: 'a', width: 84, stackedThirdHeight: 2 })], index);
     expect(orphan).toHaveLength(1);
@@ -469,6 +532,27 @@ describe('stacked bins', () => {
       MAX_BIN_HEIGHT
     );
     expect(stackedThirdHeightOf(bin({ stackedThirdHeight: 2 }))).toBeUndefined();
+    expect(
+      stackedLayerHeights(
+        bin({ stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 })
+      )
+    ).toEqual([3, 2, 4]);
+    expect(stackedLayerHeights(bin({ stackedHeight: 3, stackedFourthHeight: 4 }))).toEqual([
+      3,
+    ]);
+    expect(
+      stackedFourthHeightOf(
+        bin({ stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 999 })
+      )
+    ).toBe(MAX_BIN_HEIGHT);
+    expect(
+      stackedFourthHeightOf(bin({ stackedHeight: 3, stackedFourthHeight: 2 }))
+    ).toBeUndefined();
+    expect(
+      stackedTotalHeightMm(
+        bin({ height: 3, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 })
+      )
+    ).toBeCloseTo(12 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM);
   });
 });
 
@@ -728,6 +812,175 @@ describe('stacked footprint', () => {
     expect(orphan.stackedThirdOffsetX).toBeUndefined();
   });
 
+  it('inherits the third footprint for the fourth layer by default', () => {
+    const footprint = stackedFourthFootprintOf(
+      bin({
+        width: 168,
+        depth: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 1,
+        stackedThirdOffsetX: 1,
+        stackedThirdOffsetY: 1,
+      }),
+      42
+    );
+    expect(footprint).toEqual({
+      baseColumns: 2,
+      baseRows: 1,
+      columns: 2,
+      rows: 1,
+      offsetX: 0,
+      offsetY: 0,
+      width: 84,
+      depth: 42,
+      offsetXMm: 0,
+      offsetYMm: 0,
+      absoluteOffsetXMm: 84,
+      absoluteOffsetYMm: 84,
+    });
+  });
+
+  it('clamps the fourth footprint to the third bin, not the stacked or base bin', () => {
+    const smaller = stackedFourthFootprintOf(
+      bin({
+        width: 168,
+        depth: 126,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 2,
+        stackedThirdOffsetX: 1,
+        stackedFourthColumns: 1,
+        stackedFourthRows: 1,
+        stackedFourthOffsetX: 1,
+        stackedFourthOffsetY: 1,
+      }),
+      42
+    );
+    expect([smaller.width, smaller.depth, smaller.offsetXMm, smaller.offsetYMm]).toEqual([
+      42, 42, 42, 42,
+    ]);
+    expect([smaller.absoluteOffsetXMm, smaller.absoluteOffsetYMm]).toEqual([126, 84]);
+    const hostile = stackedFourthFootprintOf(
+      bin({
+        width: 168,
+        depth: 84,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedColumns: 3,
+        stackedThirdColumns: 2,
+        stackedFourthColumns: 99,
+        stackedFourthRows: -3,
+        stackedFourthOffsetX: 99,
+        stackedFourthOffsetY: '1' as unknown as number,
+      }),
+      42
+    );
+    expect([hostile.columns, hostile.rows, hostile.offsetX, hostile.offsetY]).toEqual([
+      2, 1, 0, 0,
+    ]);
+    const half = stackedFourthFootprintOf(
+      bin({
+        width: 84,
+        depth: 84,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 2,
+        stackedFourthColumns: 1,
+        stackedFourthRows: 1,
+        stackedFourthOffsetX: 1,
+        stackedFourthOffsetY: 1,
+      }),
+      21
+    );
+    expect([half.baseColumns, half.width, half.absoluteOffsetXMm]).toEqual([2, 21, 21]);
+  });
+
+  it('clamps stored fourth fields when lower layers shrink or are absent', () => {
+    const kept = clampStackedFootprint(
+      bin({
+        width: 168,
+        depth: 42,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedColumns: 3,
+        stackedThirdColumns: 2,
+        stackedFourthColumns: 1,
+        stackedFourthOffsetX: 99,
+      }),
+      42
+    );
+    expect(kept.stackedFourthColumns).toBe(1);
+    expect(kept.stackedFourthOffsetX).toBe(1);
+    const noFourth = clampStackedFootprint(
+      bin({
+        width: 168,
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthColumns: 1,
+        stackedFourthOffsetX: 1,
+      }),
+      42
+    );
+    expect(noFourth.stackedFourthColumns).toBeUndefined();
+    expect(noFourth.stackedFourthOffsetX).toBeUndefined();
+    const orphan = clampStackedFootprint(
+      bin({
+        width: 168,
+        stackedHeight: 2,
+        stackedFourthHeight: 2,
+        stackedFourthColumns: 1,
+        stackedFourthOffsetX: 1,
+      }),
+      42
+    );
+    expect(orphan.stackedFourthColumns).toBeUndefined();
+    expect(orphan.stackedFourthOffsetX).toBeUndefined();
+  });
+
+  it('groups the fourth layer by its own footprint, not the third footprint', () => {
+    const index = indexCells(gridCells(fullLayout));
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 168,
+          depth: 42,
+          stackedHeight: 2,
+          stackedThirdHeight: 3,
+          stackedFourthHeight: 4,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+          stackedFourthOffsetX: 1,
+        }),
+      ],
+      index
+    );
+    const stacked = groups.filter((group) => group.bins.length === 0);
+    expect(stacked.map((group) => [group.key, group.stackedCount])).toEqual([
+      ['bin:42:126x42x2', 1],
+      ['bin:42:84x42x3', 1],
+      ['bin:42:42x42x4', 1],
+    ]);
+  });
+
   it('groups the third layer by its own footprint, not the stacked footprint', () => {
     const index = indexCells(gridCells(fullLayout));
     const groups = groupBins(
@@ -894,6 +1147,53 @@ describe('sanitizeBins', () => {
     expect(bins[6].stackedHeight).toBeUndefined();
   });
 
+
+  it('carries fourth stacked layers, clamps them, and drops orphans', () => {
+    const bins = sanitizeBins([
+      bin({
+        id: 'a',
+        width: 168,
+        depth: 84,
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 4,
+        stackedFourthLabel: 'Washers',
+        stackedColumns: 4,
+        stackedThirdColumns: 2,
+        stackedFourthColumns: 1,
+        stackedFourthOffsetX: 1,
+      }),
+      bin({ id: 'b', stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 999 }),
+      bin({ id: 'c', stackedHeight: 3, stackedFourthHeight: 2, stackedFourthLabel: 'Orphan' }),
+      bin({ id: 'd', stackedFourthHeight: 2, stackedFourthLabel: 'Orphan' }),
+      bin({
+        id: 'e',
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: '2' as unknown as number,
+      }),
+      bin({
+        id: 'f',
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedFourthLabel: 'x'.repeat(500),
+      }),
+    ]);
+    expect(bins.map((item) => [item.id, item.stackedFourthHeight])).toEqual([
+      ['a', 4],
+      ['b', MAX_BIN_HEIGHT],
+      ['c', undefined],
+      ['d', undefined],
+      ['e', undefined],
+      ['f', 2],
+    ]);
+    expect(bins[0].stackedFourthLabel).toBe('Washers');
+    expect(bins[0].stackedFourthColumns).toBe(1);
+    expect(bins[0].stackedFourthOffsetX).toBe(1);
+    expect(bins[2].stackedFourthLabel).toBeUndefined();
+    expect(bins[5].stackedFourthLabel).toHaveLength(MAX_LABEL_LENGTH);
+  });
 
   it('carries stacked footprint fields, clamping hostile values and dropping orphans', () => {
     const bins = sanitizeBins([

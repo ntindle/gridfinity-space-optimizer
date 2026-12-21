@@ -674,6 +674,72 @@ describe('collectPrintParts holders', () => {
   });
 
 
+  it('prints all stacked layers of a four-layer stack with one lid sized to the fourth', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          width: 168,
+          depth: 84,
+          height: 3,
+          stackedHeight: 2,
+          stackedThirdHeight: 4,
+          stackedFourthHeight: 5,
+          stackedColumns: 3,
+          stackedRows: 2,
+          stackedThirdColumns: 2,
+          stackedThirdRows: 1,
+          stackedFourthColumns: 1,
+          stackedFourthRows: 1,
+          stackedFourthOffsetX: 1,
+        }),
+      ],
+      numDrawers: 2,
+      printerSize: A1,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => [part.stem, part.count])).toEqual([
+      ['bin-4x2-3u', 2],
+      ['bin-3x2-2u', 2],
+      ['bin-2x1-4u', 2],
+      ['bin-1x1-5u', 2],
+    ]);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-1x1', 2],
+    ]);
+  });
+
+  it('sizes the lid to the third layer when only the fourth layer is too tall', () => {
+    const shortPrinter: PrinterSize = { x: 256, y: 256, z: 30 };
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          width: 168,
+          depth: 42,
+          height: 3,
+          stackedHeight: 2,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 20,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      numDrawers: 1,
+      printerSize: shortPrinter,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => part.stem)).not.toContain(
+      'bin-1x1-20u'
+    );
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-2x1', 1],
+    ]);
+  });
+
   it('prints a smaller stacked footprint with a normalized stem and a top-sized lid', () => {
     const { parts } = collectPrintParts({
       layout,

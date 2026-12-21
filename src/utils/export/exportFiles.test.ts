@@ -69,7 +69,7 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(threeLayerFiles)).toContain('stl/bin-2x1-2u-x1.stl');
     expect(Object.keys(threeLayerFiles)).toContain('stl/lid-2x1-x1.stl');
     expect(Object.keys(threeLayerFiles)).not.toContain('stl/lid-2x1-x2.stl');
-    expect(strFromU8(threeLayerFiles['README.txt'])).toContain('up to three layers total');
+    expect(strFromU8(threeLayerFiles['README.txt'])).toContain('up to four layers total');
 
     const smaller = createPrintFiles(
       request({
@@ -118,8 +118,35 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(smallerThirdFiles)).toContain('stl/lid-1x1-x1.stl');
     expect(Object.keys(smallerThirdFiles)).not.toContain('stl/lid-2x1-x1.stl');
     expect(strFromU8(smallerThirdFiles['README.txt'])).toContain(
-      'the third layer can be smaller than the second'
+      'the third and fourth layers can each be smaller than the layer below'
     );
+
+    const fourLayer = createPrintFiles(
+      request({
+        bins: [
+          bin({
+            id: 'a',
+            width: 168,
+            depth: 42,
+            height: 3,
+            stackedHeight: 2,
+            stackedThirdHeight: 4,
+            stackedFourthHeight: 5,
+            stackedColumns: 3,
+            stackedThirdColumns: 2,
+            stackedFourthColumns: 1,
+            stackedFourthOffsetX: 1,
+          }),
+        ],
+        lids: true,
+      })
+    );
+    const fourLayerFiles = files(fourLayer);
+    expect(Object.keys(fourLayerFiles)).toContain('stl/bin-3x1-2u-x1.stl');
+    expect(Object.keys(fourLayerFiles)).toContain('stl/bin-2x1-4u-x1.stl');
+    expect(Object.keys(fourLayerFiles)).toContain('stl/bin-1x1-5u-x1.stl');
+    expect(Object.keys(fourLayerFiles)).toContain('stl/lid-1x1-x1.stl');
+    expect(Object.keys(fourLayerFiles)).not.toContain('stl/lid-2x1-x1.stl');
 
     const tabbed = createPrintFiles(
       request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], labelTabs: true })

@@ -641,11 +641,18 @@ export const stackedThirdHeightOf = (bin: Bin): number | undefined =>
     ? undefined
     : sanitizeStackedHeight(bin.stackedThirdHeight);
 
+export const stackedFourthHeightOf = (bin: Bin): number | undefined =>
+  stackedThirdHeightOf(bin) === undefined
+    ? undefined
+    : sanitizeStackedHeight(bin.stackedFourthHeight);
+
 export const stackedLayerHeights = (bin: Bin): number[] => {
   const stacked = sanitizeStackedHeight(bin.stackedHeight);
   if (stacked === undefined) return [];
   const third = sanitizeStackedHeight(bin.stackedThirdHeight);
-  return third === undefined ? [stacked] : [stacked, third];
+  if (third === undefined) return [stacked];
+  const fourth = sanitizeStackedHeight(bin.stackedFourthHeight);
+  return fourth === undefined ? [stacked, third] : [stacked, third, fourth];
 };
 
 export interface StackedFootprint {
@@ -745,6 +752,49 @@ export const stackedThirdFootprintOf = (
   };
 };
 
+export type StackedFourthFootprint = StackedThirdFootprint;
+
+export const stackedFourthFootprintOf = (
+  bin: Bin,
+  cellSize: number
+): StackedFourthFootprint => {
+  const host = stackedThirdFootprintOf(bin, cellSize);
+  const cell =
+    typeof cellSize === "number" && Number.isFinite(cellSize) && cellSize > 0
+      ? cellSize
+      : FULL_GRID_SIZE;
+  const columns = clampStackedCells(bin.stackedFourthColumns, host.columns);
+  const rows = clampStackedCells(bin.stackedFourthRows, host.rows);
+  const offsetX = clampStackedOffset(
+    bin.stackedFourthOffsetX,
+    unitMath.subtract(host.columns, columns)
+  );
+  const offsetY = clampStackedOffset(
+    bin.stackedFourthOffsetY,
+    unitMath.subtract(host.rows, rows)
+  );
+  return {
+    baseColumns: host.columns,
+    baseRows: host.rows,
+    columns,
+    rows,
+    offsetX,
+    offsetY,
+    width: unitMath.multiply(columns, cell),
+    depth: unitMath.multiply(rows, cell),
+    offsetXMm: unitMath.multiply(offsetX, cell),
+    offsetYMm: unitMath.multiply(offsetY, cell),
+    absoluteOffsetXMm: unitMath.add(
+      host.absoluteOffsetXMm,
+      unitMath.multiply(offsetX, cell)
+    ),
+    absoluteOffsetYMm: unitMath.add(
+      host.absoluteOffsetYMm,
+      unitMath.multiply(offsetY, cell)
+    ),
+  };
+};
+
 export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
   if (sanitizeStackedHeight(bin.stackedHeight) === undefined) {
     return {
@@ -757,6 +807,10 @@ export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
       stackedThirdRows: undefined,
       stackedThirdOffsetX: undefined,
       stackedThirdOffsetY: undefined,
+      stackedFourthColumns: undefined,
+      stackedFourthRows: undefined,
+      stackedFourthOffsetX: undefined,
+      stackedFourthOffsetY: undefined,
     };
   }
   const footprint = stackedFootprintOf(bin, cellSize);
@@ -764,6 +818,10 @@ export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
     stackedThirdHeightOf(bin) === undefined
       ? null
       : stackedThirdFootprintOf(bin, cellSize);
+  const fourth =
+    stackedFourthHeightOf(bin) === undefined
+      ? null
+      : stackedFourthFootprintOf(bin, cellSize);
   return {
     ...bin,
     stackedColumns:
@@ -777,6 +835,12 @@ export const clampStackedFootprint = (bin: Bin, cellSize: number): Bin => {
       third && third.rows < third.baseRows ? third.rows : undefined,
     stackedThirdOffsetX: third && third.offsetX > 0 ? third.offsetX : undefined,
     stackedThirdOffsetY: third && third.offsetY > 0 ? third.offsetY : undefined,
+    stackedFourthColumns:
+      fourth && fourth.columns < fourth.baseColumns ? fourth.columns : undefined,
+    stackedFourthRows:
+      fourth && fourth.rows < fourth.baseRows ? fourth.rows : undefined,
+    stackedFourthOffsetX: fourth && fourth.offsetX > 0 ? fourth.offsetX : undefined,
+    stackedFourthOffsetY: fourth && fourth.offsetY > 0 ? fourth.offsetY : undefined,
   };
 };
 
@@ -845,6 +909,7 @@ export const groupBins = (
     const footprints = [
       stackedFootprintOf(bin, cellSize),
       stackedThirdFootprintOf(bin, cellSize),
+      stackedFourthFootprintOf(bin, cellSize),
     ];
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       if (limits?.height !== undefined && stackedHeight > limits.height) return;
@@ -907,6 +972,10 @@ export const sanitizeBins = (value: unknown): Bin[] => {
     const stackedHeight = sanitizeStackedHeight(raw.stackedHeight);
     const stackedThirdHeight =
       stackedHeight === undefined ? undefined : sanitizeStackedHeight(raw.stackedThirdHeight);
+    const stackedFourthHeight =
+      stackedThirdHeight === undefined
+        ? undefined
+        : sanitizeStackedHeight(raw.stackedFourthHeight);
     const sanitizedBin: Bin = {
       id,
       x: raw.x,
@@ -935,6 +1004,12 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       raw.stackedThirdLabel.length > 0
         ? { stackedThirdLabel: raw.stackedThirdLabel.slice(0, MAX_LABEL_LENGTH) }
         : {}),
+      ...(stackedFourthHeight !== undefined ? { stackedFourthHeight } : {}),
+      ...(stackedFourthHeight !== undefined &&
+      typeof raw.stackedFourthLabel === "string" &&
+      raw.stackedFourthLabel.length > 0
+        ? { stackedFourthLabel: raw.stackedFourthLabel.slice(0, MAX_LABEL_LENGTH) }
+        : {}),
       stackedColumns: raw.stackedColumns as number | undefined,
       stackedRows: raw.stackedRows as number | undefined,
       stackedOffsetX: raw.stackedOffsetX as number | undefined,
@@ -943,6 +1018,10 @@ export const sanitizeBins = (value: unknown): Bin[] => {
       stackedThirdRows: raw.stackedThirdRows as number | undefined,
       stackedThirdOffsetX: raw.stackedThirdOffsetX as number | undefined,
       stackedThirdOffsetY: raw.stackedThirdOffsetY as number | undefined,
+      stackedFourthColumns: raw.stackedFourthColumns as number | undefined,
+      stackedFourthRows: raw.stackedFourthRows as number | undefined,
+      stackedFourthOffsetX: raw.stackedFourthOffsetX as number | undefined,
+      stackedFourthOffsetY: raw.stackedFourthOffsetY as number | undefined,
     };
     bins.push(clampStackedFootprint(sanitizedBin, HALF_GRID_SIZE));
   }
