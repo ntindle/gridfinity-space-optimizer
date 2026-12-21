@@ -194,6 +194,53 @@ describe("buildThreeDBoxes", () => {
     expect((third?.centerZ ?? 0) - (stacked?.centerZ ?? 0)).toBeCloseTo(21, 9);
   });
 
+  it("stacks a fourth box on the third layer at its own footprint and offset", () => {
+    const stackedBins: Bin[] = [
+      {
+        id: "b1",
+        x: 0,
+        y: 0,
+        width: 168,
+        depth: 126,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 4,
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedOffsetX: 1,
+        stackedOffsetY: 1,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 2,
+        stackedThirdOffsetX: 1,
+        stackedFourthColumns: 1,
+        stackedFourthRows: 1,
+        stackedFourthOffsetX: 1,
+        stackedFourthOffsetY: 1,
+      },
+    ];
+    const boxes = buildThreeDBoxes(layout, stackedBins, drawerMm);
+    const binBoxes = boxes.filter((box) => box.kind === "bin");
+    expect(binBoxes).toHaveLength(4);
+    const fourth = binBoxes.find((box) => box.key === "bin:b1:stacked-fourth");
+    const third = binBoxes.find((box) => box.key === "bin:b1:stacked-third");
+    expect(fourth?.binId).toBe("b1");
+    expect(fourth).toMatchObject({ width: 42, depth: 42 });
+    expect(fourth?.baseY).toBeCloseTo(5 + 7 * 7 + STACKING_LIP_HEIGHT_MM, 9);
+    expect(fourth?.height).toBeCloseTo(binTotalHeight(4), 9);
+    expect((fourth?.centerX ?? 0) - (third?.centerX ?? 0)).toBeCloseTo(21, 9);
+    expect((fourth?.centerZ ?? 0) - (third?.centerZ ?? 0)).toBeCloseTo(21, 9);
+    const fourthIndex = binBoxes.findIndex((box) => box.key === "bin:b1:stacked-fourth");
+    expect(boxForPointerClick(binBoxes, fourthIndex, 0)?.binId).toBe("b1");
+    const orphan: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedHeight: 2, stackedFourthHeight: 2 },
+    ];
+    expect(
+      buildThreeDBoxes(layout, orphan, drawerMm).filter((box) => box.kind === "bin")
+    ).toHaveLength(2);
+  });
+
   it("draws no third box for an orphan third layer", () => {
     const stackedBins: Bin[] = [
       { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedThirdHeight: 2 },

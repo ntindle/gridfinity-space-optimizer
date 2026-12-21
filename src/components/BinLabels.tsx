@@ -11,6 +11,7 @@ import {
   gridCells,
   indexCells,
   stackedFootprintOf,
+  stackedFourthFootprintOf,
   stackedThirdFootprintOf,
   stackedLayerHeights,
   tileSize,
@@ -111,6 +112,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({
     const footprints = [
       stackedFootprintOf(bin, cellSizeOf(bin)),
       stackedThirdFootprintOf(bin, cellSizeOf(bin)),
+      stackedFourthFootprintOf(bin, cellSizeOf(bin)),
     ];
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       entries.push({
@@ -118,9 +120,19 @@ const BinLabels: React.FC<BinLabelsProps> = ({
         label:
           layerIndex === 0
             ? bin.stackedLabel || bin.label
-            : bin.stackedThirdLabel || bin.stackedLabel || bin.label,
+            : layerIndex === 1
+              ? bin.stackedThirdLabel || bin.stackedLabel || bin.label
+              : bin.stackedFourthLabel ||
+                bin.stackedThirdLabel ||
+                bin.stackedLabel ||
+                bin.label,
         height: stackedHeight,
-        suffix: layerIndex === 0 ? "-stacked" : "-stacked-third",
+        suffix:
+          layerIndex === 0
+            ? "-stacked"
+            : layerIndex === 1
+              ? "-stacked-third"
+              : "-stacked-fourth",
         width: footprints[layerIndex].width,
         depth: footprints[layerIndex].depth,
       });

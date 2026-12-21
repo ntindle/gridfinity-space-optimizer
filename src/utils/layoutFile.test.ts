@@ -249,12 +249,37 @@ describe("layoutFile", () => {
     expect(parsed?.snapshot.bins[1].height).toBe(20);
   });
 
-  it("clears preferHalfSize when useHalfSize is on", () => {
+  it("keeps preferHalfSize when useHalfSize is on so the gap-filler setting survives", () => {
     const parsed = parseLayoutFile(
       fileText({ snapshot: { ...snapshot(), useHalfSize: true, preferHalfSize: true } })
     );
     expect(parsed?.snapshot.useHalfSize).toBe(true);
-    expect(parsed?.snapshot.preferHalfSize).toBe(false);
+    expect(parsed?.snapshot.preferHalfSize).toBe(true);
+    const roundTripped = parseLayoutFile(
+      serializeLayoutFile(
+        { ...snapshot(), useHalfSize: true, preferHalfSize: true },
+        "Workshop"
+      )
+    );
+    expect(roundTripped?.snapshot.useHalfSize).toBe(true);
+    expect(roundTripped?.snapshot.preferHalfSize).toBe(true);
+  });
+
+  it("carries fourth stacked layers through the file round-trip and drops orphans", () => {
+    const withFourth = {
+      ...snapshot(),
+      bins: [
+        { id: "b1", x: 0, y: 0, width: 168, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 2, stackedThirdLabel: "Bolts", stackedFourthHeight: 3, stackedFourthLabel: "Washers", stackedColumns: 4, stackedRows: 2, stackedOffsetX: 1, stackedOffsetY: 1, stackedThirdColumns: 2, stackedThirdRows: 1, stackedThirdOffsetX: 1, stackedThirdOffsetY: 1, stackedFourthColumns: 1, stackedFourthRows: 1, stackedFourthOffsetX: 1, stackedFourthOffsetY: 0 },
+        { id: "b2", x: 168, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 2, stackedFourthHeight: 2, stackedFourthLabel: "Orphan" },
+      ],
+    };
+    const parsed = parseLayoutFile(serializeLayoutFile(withFourth, "Workshop"));
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthHeight)).toEqual([3, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthLabel)).toEqual(["Washers", undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthColumns)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthRows)).toEqual([undefined, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthOffsetX)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthOffsetY)).toEqual([undefined, undefined]);
   });
 
   it("slugifies the download filename", () => {

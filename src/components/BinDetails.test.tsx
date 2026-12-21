@@ -262,7 +262,21 @@ describe('BinDetails stacked bin', () => {
     await user.click(screen.getByRole('button', { name: 'Taller third stacked bin' }));
     expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdHeight: 3 });
     await user.click(screen.getByRole('button', { name: 'Lower third stacked bin' }));
-    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedThirdHeight: undefined });
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedThirdHeight: undefined,
+      stackedThirdLabel: undefined,
+      stackedFourthHeight: undefined,
+      stackedFourthLabel: undefined,
+      stackedThirdColumns: undefined,
+      stackedThirdRows: undefined,
+      stackedThirdOffsetX: undefined,
+      stackedThirdOffsetY: undefined,
+      stackedFourthColumns: undefined,
+      stackedFourthRows: undefined,
+      stackedFourthOffsetX: undefined,
+      stackedFourthOffsetY: undefined,
+    });
     const input = screen.getByLabelText('Third stacked bin contents');
     await user.type(input, 'Bolts');
     await user.tab();
@@ -280,6 +294,158 @@ describe('BinDetails stacked bin', () => {
       stackedThirdHeight: undefined,
       stackedThirdLabel: undefined,
     });
+  });
+
+  it('hides the fourth stacked bin until a third layer is set', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 3 } });
+    expect(screen.queryByRole('group', { name: 'Fourth stacked bin' })).toBeNull();
+    expect(screen.queryByLabelText('Fourth stacked bin contents')).toBeNull();
+    cleanup();
+    renderDetails();
+    expect(screen.queryByRole('group', { name: 'Fourth stacked bin' })).toBeNull();
+  });
+
+  it('adds, steps, and removes a fourth stacked bin', async () => {
+    const user = userEvent.setup();
+    const base = { ...bin, stackedHeight: 3, stackedThirdHeight: 2 };
+    const props = renderDetails({ bin: base });
+    expect(screen.getByRole('group', { name: 'Fourth stacked bin' })).toHaveTextContent('Off');
+    await user.click(screen.getByRole('button', { name: 'Taller fourth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFourthHeight: 2 });
+    cleanup();
+    const withFourth = { ...base, stackedFourthHeight: 2 };
+    const props2 = renderDetails({ bin: withFourth });
+    expect(screen.getByRole('group', { name: 'Fourth stacked bin' })).toHaveTextContent('2u');
+    await user.click(screen.getByRole('button', { name: 'Taller fourth stacked bin' }));
+    expect(props2.onChange).toHaveBeenCalledWith({ ...withFourth, stackedFourthHeight: 3 });
+    await user.click(screen.getByRole('button', { name: 'Lower fourth stacked bin' }));
+    expect(props2.onChange).toHaveBeenCalledWith({
+      ...withFourth,
+      stackedFourthHeight: undefined,
+      stackedFourthLabel: undefined,
+      stackedFourthColumns: undefined,
+      stackedFourthRows: undefined,
+      stackedFourthOffsetX: undefined,
+      stackedFourthOffsetY: undefined,
+    });
+    const input = screen.getByLabelText('Fourth stacked bin contents');
+    await user.type(input, 'Washers');
+    await user.tab();
+    expect(props2.onChange).toHaveBeenCalledWith({ ...withFourth, stackedFourthLabel: 'Washers' });
+  });
+
+  it('clears the fourth layer when the third or stacked bin is removed', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedThirdLabel: 'Bolts',
+      stackedFourthHeight: 2,
+      stackedFourthLabel: 'Washers',
+    };
+    const props = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower third stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedThirdHeight: undefined,
+      stackedThirdLabel: undefined,
+      stackedFourthHeight: undefined,
+      stackedFourthLabel: undefined,
+      stackedThirdColumns: undefined,
+      stackedThirdRows: undefined,
+      stackedThirdOffsetX: undefined,
+      stackedThirdOffsetY: undefined,
+      stackedFourthColumns: undefined,
+      stackedFourthRows: undefined,
+      stackedFourthOffsetX: undefined,
+      stackedFourthOffsetY: undefined,
+    });
+    cleanup();
+    const props2 = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower stacked bin' }));
+    const calls = (props2.onChange as unknown as { mock: { calls: [Bin][] } }).mock.calls;
+    const next = calls[calls.length - 1][0];
+    expect(next.stackedHeight).toBeUndefined();
+    expect(next.stackedThirdHeight).toBeUndefined();
+    expect(next.stackedFourthHeight).toBeUndefined();
+    expect(next.stackedFourthLabel).toBeUndefined();
+  });
+
+  it('shows the combined four-layer height on the baseplate', () => {
+    renderDetails({
+      bin: { ...bin, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 },
+    });
+    expect(screen.getByText(/Together they stand 92\.6 mm tall on the baseplate/)).toBeInTheDocument();
+  });
+
+  it('hides the fourth stacked bin while label tabs or scoop are on', () => {
+    const base = { ...bin, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 2 };
+    renderDetails({ labelTabs: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Fourth stacked bin' })).toBeNull();
+    cleanup();
+    renderDetails({ scoop: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Fourth stacked bin' })).toBeNull();
+  });
+
+  it('steps the fourth footprint within the third footprint only with a fourth layer', async () => {
+    const user = userEvent.setup();
+    const noFourth = {
+      ...bin,
+      width: 168,
+      depth: 168,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedColumns: 3,
+      stackedRows: 3,
+      stackedThirdColumns: 2,
+      stackedThirdRows: 2,
+    };
+    renderDetails({ bin: noFourth, step: 42 });
+    expect(screen.queryByRole('group', { name: 'Fourth stacked width' })).toBeNull();
+    cleanup();
+    const base = { ...noFourth, stackedFourthHeight: 2 };
+    const props = renderDetails({ bin: base, step: 42 });
+    expect(screen.getByRole('group', { name: 'Fourth stacked width' })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: 'Wider fourth stacked bin' })).toBeDisabled();
+    expect(screen.queryByRole('group', { name: 'Fourth stacked offset across' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Narrower fourth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFourthColumns: 1 });
+    await user.click(screen.getByRole('button', { name: 'Shallower fourth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFourthRows: 1 });
+  });
+
+  it('steps the fourth offset and clamps it when the fourth footprint grows', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      width: 168,
+      depth: 168,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedFourthHeight: 2,
+      stackedColumns: 3,
+      stackedRows: 3,
+      stackedThirdColumns: 2,
+      stackedThirdRows: 2,
+      stackedFourthColumns: 1,
+      stackedFourthRows: 1,
+      stackedFourthOffsetX: 1,
+      stackedFourthOffsetY: 1,
+    };
+    const props = renderDetails({ bin: base, step: 42 });
+    expect(screen.getByRole('group', { name: 'Fourth stacked offset across' })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Move fourth stacked bin right' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move fourth stacked bin down' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Move fourth stacked bin left' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFourthOffsetX: undefined });
+    await user.click(screen.getByRole('button', { name: 'Wider fourth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedFourthColumns: undefined,
+      stackedFourthOffsetX: undefined,
+    });
+    expect(screen.getByText(/smaller fourth bin/)).toBeInTheDocument();
   });
 
   it('shows the combined three-layer height on the baseplate', () => {
@@ -445,10 +611,17 @@ describe('BinDetails stacked bin', () => {
     expect(props.onChange).toHaveBeenCalledWith({
       ...base,
       stackedThirdHeight: undefined,
+      stackedThirdLabel: undefined,
+      stackedFourthHeight: undefined,
+      stackedFourthLabel: undefined,
       stackedThirdColumns: undefined,
       stackedThirdRows: undefined,
       stackedThirdOffsetX: undefined,
       stackedThirdOffsetY: undefined,
+      stackedFourthColumns: undefined,
+      stackedFourthRows: undefined,
+      stackedFourthOffsetX: undefined,
+      stackedFourthOffsetY: undefined,
     });
   });
 

@@ -73,6 +73,51 @@ describe("BinLabels", () => {
     expect(screen.getByText(/^3 labels, one for every bin/)).toBeInTheDocument();
   });
 
+  it("prints a fourth label at the fourth footprint with its own contents", () => {
+    const stacked: Bin[] = [
+      {
+        id: "a",
+        x: 0,
+        y: 0,
+        width: 168,
+        depth: 84,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedLabel: "Nails",
+        stackedThirdHeight: 4,
+        stackedThirdLabel: "Bolts",
+        stackedFourthHeight: 5,
+        stackedFourthLabel: "Washers",
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 1,
+        stackedFourthColumns: 1,
+        stackedFourthRows: 1,
+        stackedFourthOffsetX: 1,
+      },
+    ];
+    render(<BinLabels bins={stacked} useMm={true} numDrawers={1} />);
+    expect(screen.getByText("Washers")).toBeInTheDocument();
+    expect(screen.getByText("Bin 1 × 1 · 5u")).toBeInTheDocument();
+    expect(screen.getByText(/^4 labels, one for every bin/)).toBeInTheDocument();
+  });
+
+  it("prints no fourth label for an orphan fourth layer or while stacking is blocked", () => {
+    const orphan: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedFourthHeight: 2, stackedFourthLabel: "Washers" },
+    ];
+    const { rerender } = render(<BinLabels bins={orphan} useMm={true} numDrawers={1} />);
+    expect(screen.queryByText("Washers")).toBeNull();
+    const stacked: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 2, stackedFourthLabel: "Washers" },
+    ];
+    rerender(<BinLabels bins={stacked} useMm={true} numDrawers={1} labelTabs />);
+    expect(screen.queryByText("Washers")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+  });
+
   it("prints no third label for an orphan third layer or while stacking is blocked", () => {
     const orphan: Bin[] = [
       { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedThirdHeight: 2, stackedThirdLabel: "Bolts" },

@@ -198,6 +198,43 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(parseFloat(inset.style.height)).toBeCloseTo(100 / 3, 6);
   });
 
+  it("marks a four-layer stack and draws a fourth inset at its absolute offset", () => {
+    const { container } = render(
+      <Harness
+        initial={[
+          bin({
+            width: 168,
+            depth: 126,
+            stackedHeight: 2,
+            stackedThirdHeight: 3,
+            stackedFourthHeight: 4,
+            stackedColumns: 3,
+            stackedRows: 2,
+            stackedOffsetX: 1,
+            stackedOffsetY: 1,
+            stackedThirdColumns: 2,
+            stackedThirdRows: 2,
+            stackedThirdOffsetX: 1,
+            stackedFourthColumns: 1,
+            stackedFourthRows: 1,
+            stackedFourthOffsetX: 1,
+            stackedFourthOffsetY: 1,
+          }),
+        ]}
+      />
+    );
+    expect(binButtons()[0]).toHaveAccessibleName(
+      /with stacked 2, 3 and 4 unit bins on top, stacked size 3 × 2, offset 1 across and 1 down, third stacked size 2 × 2, offset 2 across and 1 down, fourth stacked size 1 × 1, offset 3 across and 2 down/
+    );
+    expect(screen.getByText("3u +3")).toBeInTheDocument();
+    const inset = container.querySelector("[data-stacked-fourth-footprint]") as HTMLElement;
+    expect(inset).not.toBeNull();
+    expect(inset.style.left).toBe("75%");
+    expect(parseFloat(inset.style.top)).toBeCloseTo(200 / 3, 6);
+    expect(inset.style.width).toBe("25%");
+    expect(parseFloat(inset.style.height)).toBeCloseTo(100 / 3, 6);
+  });
+
   it("draws only the third inset when the stacked bin matches the base", () => {
     const { container } = render(
       <Harness
