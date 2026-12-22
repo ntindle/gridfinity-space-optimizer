@@ -15,7 +15,7 @@ import {
   type EstimateSettings,
 } from '@/utils/partVolumes';
 import PrintPlanCard from './PrintPlanCard';
-import { buildPrintListText } from '@/utils/printList';
+import { buildPrintListCsv, buildPrintListText } from '@/utils/printList';
 import { planPlates } from '@/utils/printPlan';
 import type { Bin, DrawerSize, PrinterSize } from '@/types';
 
@@ -252,6 +252,37 @@ describe('PrintPlanCard', () => {
     expect(copied).toContain('Print plan · 1 drawer · Bambu Lab A1');
     expect(copied).toMatch(/× Baseplate .* \(.*\)/);
     expect(screen.getByRole('button', { name: /copied/i })).toBeInTheDocument();
+  });
+
+  it('downloads the print plan as a CSV file', async () => {
+    const createObjectURL = vi.fn(() => 'blob:print-plan');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL }));
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+    vi.useFakeTimers();
+    try {
+      render(<StatefulCard />);
+      fireEvent.click(screen.getByRole('button', { name: /download csv/i }));
+      expect(createObjectURL).toHaveBeenCalledTimes(1);
+      const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0];
+      expect(blob.type).toBe('text/csv');
+      const anchor = click.mock.instances[0] as unknown as HTMLAnchorElement;
+      expect(anchor.download).toBe('gridfinity-print-plan.csv');
+      expect(anchor.href).toContain('blob:print-plan');
+      vi.runAllTimers();
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:print-plan');
+    } finally {
+      vi.useRealTimers();
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
+    const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0];
+    const { parts } = collectPrintParts({ layout, bins: [], numDrawers: 1, printerSize: A1 });
+    await expect(blob.text()).resolves.toBe(
+      buildPrintListCsv(parts, { numDrawers: 1, printerName: 'Bambu Lab A1' })
+    );
   });
 
   it('shows an error state when copying fails', async () => {

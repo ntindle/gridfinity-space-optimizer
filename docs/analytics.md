@@ -34,7 +34,7 @@ error message — `download_error` carries only a coarse kind (`timeout`,
 | `share_opened` | A visit opens with a `?share=` link that parses | none |
 | `example_selected` | An example layout is loaded | `example`: the example id (`kitchen-utensils`, `screws-fasteners`, `desk-tools`, `craft-sewing`) |
 | `preset_selected` | A drawer preset is picked | `preset`: the preset id (`ikea-alex`, `husky-52-full-length`, `husky-52-right-hand`, `husky-52-left-large`) |
-| `export_format_selected` | A standalone export format is chosen | `format`: `json` (layout JSON download) |
+| `export_format_selected` | A standalone export format is chosen | `format`: `json` (layout JSON download) or `csv` (print-plan CSV download) |
 | `download_error` | The print-files download fails | `format`: `zip` (the bundled download), `error`: `timeout`, `aborted`, or `failed` |
 | `pwa_installed` | The app is installed from the browser (`appinstalled`) | none |
 | `pwa_offline_state` | Connectivity changes while the app is open | `online`: `true` or `false` |
@@ -46,9 +46,10 @@ error message — `download_error` carries only a coarse kind (`timeout`,
 The Download files button ships one zip, so there is no per-format choice to
 count there. Instead `files_downloaded` carries `formats`, the formats the
 bundle held: `stl` and `step` when it holds parts, `3mf` when it holds print
-plates, and always `dxf` and `svg` for the to-scale layout plans. The only
-standalone format choice today is the layout JSON download, which fires
-`export_format_selected` with `format: json`. If a per-format download menu
+plates, and always `dxf` and `svg` for the to-scale layout plans. The standalone
+format choices today are the layout JSON download and the print-plan CSV
+download, which fire `export_format_selected` with `format: json` and
+`format: csv` respectively. If a per-format download menu
 is added later, it should fire `export_format_selected` with `stl`, `3mf`,
 `dxf`, `svg`, or `step` for the format the person picks.
 

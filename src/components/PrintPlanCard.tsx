@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardCopy, TriangleAlert } from "lucide-react";
+import { Check, ClipboardCopy, Download, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import EstimateSettingsPanel from "@/components/EstimateSettings";
@@ -13,7 +13,9 @@ import {
   testFitParts,
   type PrintPartSummary,
 } from "@/utils/printParts";
-import { buildPrintListText } from "@/utils/printList";
+import { buildPrintListCsv, buildPrintListText } from "@/utils/printList";
+import { saveFile } from "@/utils/download";
+import { track } from "@/services/analytics";
 import { connectorProtrusion } from "@/utils/export/gridfinityProfiles";
 import { planPlates, plateStackDepth, usableBed, type Plate } from "@/utils/printPlan";
 import {
@@ -257,6 +259,15 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
     resetTimer.current = setTimeout(() => setStatus("idle"), 2500);
   };
 
+  const handleDownloadCsv = () => {
+    track("export_format_selected", { format: "csv" });
+    saveFile(
+      "gridfinity-print-plan.csv",
+      buildPrintListCsv(copyParts, { numDrawers, printerName }),
+      "text/csv"
+    );
+  };
+
   return (
     <Card className="p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
@@ -268,16 +279,22 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
             {formatSize(bed.width, bed.depth, true)})
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
-          {status === "copied" ? (
-            <Check />
-          ) : status === "error" ? (
-            <TriangleAlert />
-          ) : (
-            <ClipboardCopy />
-          )}
-          {status === "copied" ? "Copied" : status === "error" ? "Copy failed" : "Copy list"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="outline" size="sm" onClick={handleDownloadCsv}>
+            <Download />
+            Download CSV
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={handleCopy}>
+            {status === "copied" ? (
+              <Check />
+            ) : status === "error" ? (
+              <TriangleAlert />
+            ) : (
+              <ClipboardCopy />
+            )}
+            {status === "copied" ? "Copied" : status === "error" ? "Copy failed" : "Copy list"}
+          </Button>
+        </div>
       </div>
       <div className="mt-4 rounded-md border border-border/70 px-3">
         <OptionRow

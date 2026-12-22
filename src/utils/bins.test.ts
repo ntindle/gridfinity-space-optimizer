@@ -378,6 +378,69 @@ describe('groupBins', () => {
     expect(tooTall[0].stackedCount).toBeUndefined();
   });
 
+  it('suppresses layers above a too-tall stacked layer', () => {
+    const limits = { width: 256, depth: 256, height: 3 };
+    const thirdTooTall = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 168,
+          stackedHeight: 2,
+          stackedThirdHeight: 20,
+          stackedFourthHeight: 2,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      index,
+      limits
+    );
+    expect(thirdTooTall.map((group) => group.key)).toEqual([
+      'bin:42:168x42x3',
+      'bin:42:126x42x2',
+    ]);
+    const secondTooTall = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 168,
+          stackedHeight: 20,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 2,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      index,
+      limits
+    );
+    expect(secondTooTall.map((group) => group.key)).toEqual(['bin:42:168x42x3']);
+    const allFit = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 168,
+          stackedHeight: 2,
+          stackedThirdHeight: 3,
+          stackedFourthHeight: 2,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      index,
+      limits
+    );
+    expect(allFit.map((group) => group.key)).toEqual([
+      'bin:42:168x42x3',
+      'bin:42:126x42x2',
+      'bin:42:84x42x3',
+      'bin:42:42x42x2',
+    ]);
+  });
+
   it('adds both stacked layers of a three-layer stack to their groups', () => {
     const groups = groupBins(
       [bin({ id: 'a', width: 84, stackedHeight: 3, stackedThirdHeight: 2 })],

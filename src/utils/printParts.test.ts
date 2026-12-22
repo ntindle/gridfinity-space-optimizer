@@ -881,6 +881,67 @@ describe('collectPrintParts holders', () => {
     ]);
   });
 
+  it('suppresses the fourth layer and sizes the lid to the second when the third is too tall', () => {
+    const shortPrinter: PrinterSize = { x: 256, y: 256, z: 30 };
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          width: 168,
+          depth: 42,
+          height: 3,
+          stackedHeight: 2,
+          stackedThirdHeight: 20,
+          stackedFourthHeight: 2,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      numDrawers: 1,
+      printerSize: shortPrinter,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => part.stem)).toEqual([
+      'bin-4x1-3u',
+      'bin-3x1-2u',
+    ]);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-3x1', 1],
+    ]);
+  });
+
+  it('suppresses every stacked layer and sizes the lid to the base when the second is too tall', () => {
+    const shortPrinter: PrinterSize = { x: 256, y: 256, z: 30 };
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [
+        bin({
+          id: 'a',
+          width: 168,
+          depth: 42,
+          height: 3,
+          stackedHeight: 20,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 2,
+          stackedColumns: 3,
+          stackedThirdColumns: 2,
+          stackedFourthColumns: 1,
+        }),
+      ],
+      numDrawers: 1,
+      printerSize: shortPrinter,
+      lids: true,
+    });
+    expect(parts.filter((part) => part.kind === 'bin').map((part) => part.stem)).toEqual([
+      'bin-4x1-3u',
+    ]);
+    expect(parts.filter((part) => part.kind === 'lid').map((part) => [part.stem, part.count])).toEqual([
+      ['lid-4x1', 1],
+    ]);
+  });
+
   it('sizes the lid to the base while stacking is blocked', () => {
     const { parts } = collectPrintParts({
       layout,

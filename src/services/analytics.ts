@@ -15,7 +15,7 @@ export const POSTHOG_PROBE_TIMEOUT_MS = 3000;
 export const LAYOUT_EDIT_INTERVAL_MS = 2000;
 export const MAX_QUEUED_EVENTS = 100;
 
-export type ExportFormat = "stl" | "3mf" | "dxf" | "svg" | "json" | "step";
+export type ExportFormat = "stl" | "3mf" | "dxf" | "svg" | "json" | "step" | "csv";
 
 export type DownloadErrorKind = "timeout" | "aborted" | "failed";
 
