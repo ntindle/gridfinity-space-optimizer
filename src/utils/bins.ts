@@ -911,8 +911,8 @@ export const groupBins = (
       stackedThirdFootprintOf(bin, cellSize),
       stackedFourthFootprintOf(bin, cellSize),
     ];
-    stackedLayers.forEach((stackedHeight, layerIndex) => {
-      if (limits?.height !== undefined && stackedHeight > limits.height) return;
+    for (const [layerIndex, stackedHeight] of stackedLayers.entries()) {
+      if (limits?.height !== undefined && stackedHeight > limits.height) break;
       const footprint = footprints[layerIndex];
       const stackedWidth = unitMath.max(footprint.width, footprint.depth);
       const stackedDepth = unitMath.min(footprint.width, footprint.depth);
@@ -931,7 +931,7 @@ export const groupBins = (
           stackedCount: 1,
         });
       }
-    });
+    }
   }
   return [...groups.values()].sort(
     (a, b) =>
