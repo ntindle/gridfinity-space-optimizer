@@ -655,6 +655,15 @@ export const stackedLayerHeights = (bin: Bin): number[] => {
   return fourth === undefined ? [stacked, third] : [stacked, third, fourth];
 };
 
+export const printableStackedLayers = (bin: Bin, maxUnits: number): number[] => {
+  const printable: number[] = [];
+  for (const height of stackedLayerHeights(bin)) {
+    if (height > maxUnits) break;
+    printable.push(height);
+  }
+  return printable;
+};
+
 export interface StackedFootprint {
   baseColumns: number;
   baseRows: number;
@@ -905,14 +914,15 @@ export const groupBins = (
         ...(holder ? { holder } : {}),
       });
     }
-    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    const stackedLayers = stackingEnabled
+      ? printableStackedLayers(bin, limits?.height ?? MAX_BIN_HEIGHT)
+      : [];
     const footprints = [
       stackedFootprintOf(bin, cellSize),
       stackedThirdFootprintOf(bin, cellSize),
       stackedFourthFootprintOf(bin, cellSize),
     ];
     for (const [layerIndex, stackedHeight] of stackedLayers.entries()) {
-      if (limits?.height !== undefined && stackedHeight > limits.height) break;
       const footprint = footprints[layerIndex];
       const stackedWidth = unitMath.max(footprint.width, footprint.depth);
       const stackedDepth = unitMath.min(footprint.width, footprint.depth);

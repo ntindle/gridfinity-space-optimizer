@@ -6,14 +6,15 @@ import { cn } from "@/lib/utils";
 import { unitMath } from "@/services/unitMath";
 import { track } from "@/services/analytics";
 import {
+  MAX_BIN_HEIGHT,
   binOuterSize,
   binSizeLabel,
   gridCells,
   indexCells,
+  printableStackedLayers,
   stackedFootprintOf,
   stackedFourthFootprintOf,
   stackedThirdFootprintOf,
-  stackedLayerHeights,
   tileSize,
 } from "@/utils/bins";
 import { FULL_GRID_SIZE, HALF_GRID_SIZE } from "@/utils/gridfinityUtils";
@@ -28,6 +29,7 @@ interface BinLabelsProps {
   numDrawers: number;
   labelTabs?: boolean;
   scoop?: boolean;
+  maxStackedHeight?: number;
 }
 
 type LabelStyle = "paper" | "cullenect" | "pred-slot";
@@ -78,6 +80,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   numDrawers,
   labelTabs = false,
   scoop = false,
+  maxStackedHeight = MAX_BIN_HEIGHT,
 }) => {
   const [storedStyle, setStyle] = usePersistedState<LabelStyle>("gridfinity_labelStyle", "paper");
 
@@ -108,7 +111,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({
     const entries = [
       { bin, label: bin.label, height: bin.height, suffix: "", width: bin.width, depth: bin.depth },
     ];
-    const stackedLayers = stackingEnabled ? stackedLayerHeights(bin) : [];
+    const stackedLayers = stackingEnabled ? printableStackedLayers(bin, maxStackedHeight) : [];
     const footprints = [
       stackedFootprintOf(bin, cellSizeOf(bin)),
       stackedThirdFootprintOf(bin, cellSizeOf(bin)),

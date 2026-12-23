@@ -280,9 +280,9 @@ describe('PrintPlanCard', () => {
     }
     const blob = (createObjectURL.mock.calls[0] as unknown as [Blob])[0];
     const { parts } = collectPrintParts({ layout, bins: [], numDrawers: 1, printerSize: A1 });
-    await expect(blob.text()).resolves.toBe(
-      buildPrintListCsv(parts, { numDrawers: 1, printerName: 'Bambu Lab A1' })
-    );
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
+    await expect(blob.text()).resolves.toBe(buildPrintListCsv(parts).slice(1));
   });
 
   it('shows an error state when copying fails', async () => {

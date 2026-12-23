@@ -461,6 +461,7 @@ const GridfinityCalculator: React.FC = () => {
               numDrawers={settings.numDrawers}
               labelTabs={settings.labelTabs}
               scoop={settings.scoop}
+              maxStackedHeight={maxBinHeight(printerSize.z)}
             />
           </>
         ) : (

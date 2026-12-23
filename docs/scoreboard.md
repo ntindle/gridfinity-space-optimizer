@@ -1016,3 +1016,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 64 / 78 ms | 1 click, 78 / 77 ms |
 
 Verdict: no credible regression past noise — Lighthouse, TTI, input-to-preview, and share flip sign or overlap between pairs, and the layout offset (+29/+12 ms) sits inside the 534–585 ms band seen all week on a path this diff does not touch (the CSV builder runs only on its button click; the height-skip change is a loop break in bin grouping). Parity unchanged at 92.0% (F28 stays ✅, F9 stays 🟡); the Print plan card gains a "Download CSV" button beside Copy list that saves the same parts as `gridfinity-print-plan.csv` (part, count, width/depth/height in mm, kind, and the file stem matching the Download files zip STL names, RFC-4180 quoting, CRLF line endings, no metadata rows), firing the existing `export_format_selected` event with `format: csv`. A stacked layer too tall for the printer's Z now also suppresses every layer above it in the print plan and estimates (previously a short fourth layer still printed above a skipped third), and the lid falls back to the highest contiguous printed layer instead of the highest layer that individually fits; the fields stay persisted and inert, and the 3D view and bin labels still show every configured layer because neither receives the printer height. posthog-js 1.465.1 → 1.467.0 folds in from Dependabot #239 (its deferred majors remain). Bundle delta: index chunk 357,180 → 357,714 B (+0.15%, CSV builder + button); posthog module.slim chunk 170,304 → 167,924 B (−1.40%); ui-vendor, export, and 3D chunks unchanged.
+
+## 2026-12-23, stacked-layer label printability (F9) + CSV BOM (F28) + posthog-js bump
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 92.0% (45 ✅ + 2 🟡 / 50) | 92.0% |
+| Lighthouse perf | 80 / 82 | 81 / 81 |
+| TTI | 3416 / 3401 ms | 3471 / 3363 ms |
+| Input-to-preview (median) | 35.3 / 34.8 ms | 38.0 / 50.8 ms |
+| Layout task | 4 steps, 571 / 554 ms | 4 steps, 522 / 543 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 74 / 84 ms | 1 click, 83 / 76 ms |
+
+Verdict: no credible regression past noise — Lighthouse, TTI, input-to-preview, and share favor the branch or overlap between pairs, and the layout offset (+49/+11 ms) sits inside the 522–585 ms band seen this week on a path this diff does not meaningfully change (a prefix loop over at most three stacked heights). Parity unchanged at 92.0% (F9 stays 🟡, F28 stays ✅); the bin-label sheet now receives the printer's max bin height and only labels the contiguous printable stacked layers, matching the print plan, estimates, and lid fallback — a too-tall stacked layer suppresses labels for itself and every layer above it, while the 2D and 3D design views still show every configured layer and the fields stay persisted and inert. The contiguous rule is extracted into a shared `printableStackedLayers` helper reused by bin grouping, lid footprint selection, and the label sheet. The print-plan CSV now starts with a UTF-8 BOM so Excel on Windows decodes it as UTF-8 (header remains the first line, no metadata rows, RFC-4180 quoting and CRLF unchanged), and its dead options parameter is removed. posthog-js 1.467.0 → 1.467.2 folds in from Dependabot #239 (its deferred majors remain). Bundle delta: index chunk 357,714 → 357,789 B (+0.02%); posthog module.slim chunk unchanged at 167,924 B; ui-vendor, export, and 3D chunks unchanged.

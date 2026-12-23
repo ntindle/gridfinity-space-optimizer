@@ -29,6 +29,7 @@ import {
   indexCells,
   isCustomDividerPositions,
   maxBinHeight,
+  printableStackedLayers,
   sanitizeBins,
   sanitizeDividerCount,
   sanitizeDividerPositions,
@@ -616,6 +617,37 @@ describe('stacked bins', () => {
         bin({ height: 3, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 })
       )
     ).toBeCloseTo(12 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM);
+  });
+});
+
+describe('printableStackedLayers', () => {
+  it('returns every layer when all heights fit', () => {
+    expect(
+      printableStackedLayers(
+        bin({ stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 }),
+        4
+      )
+    ).toEqual([3, 2, 4]);
+  });
+
+  it('suppresses fitting layers above a too-tall layer', () => {
+    expect(
+      printableStackedLayers(
+        bin({ stackedHeight: 9, stackedThirdHeight: 4, stackedFourthHeight: 2 }),
+        8
+      )
+    ).toEqual([]);
+    expect(
+      printableStackedLayers(
+        bin({ stackedHeight: 3, stackedThirdHeight: 9, stackedFourthHeight: 2 }),
+        8
+      )
+    ).toEqual([3]);
+  });
+
+  it('returns nothing when the first stacked layer is too tall', () => {
+    expect(printableStackedLayers(bin({ stackedHeight: 9 }), 8)).toEqual([]);
+    expect(printableStackedLayers(bin({}), 8)).toEqual([]);
   });
 });
 
