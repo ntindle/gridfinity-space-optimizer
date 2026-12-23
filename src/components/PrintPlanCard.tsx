@@ -263,7 +263,7 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
     track("export_format_selected", { format: "csv" });
     saveFile(
       "gridfinity-print-plan.csv",
-      buildPrintListCsv(copyParts, { numDrawers, printerName }),
+      buildPrintListCsv(copyParts),
       "text/csv"
     );
   };

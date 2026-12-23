@@ -196,6 +196,49 @@ describe("BinLabels", () => {
     expect(screen.queryByText("Nails")).toBeNull();
   });
 
+  it("labels only contiguous printable stacked layers for the printer height", () => {
+    const stacked: Bin[] = [
+      {
+        id: "a",
+        x: 0,
+        y: 0,
+        width: 21,
+        depth: 42,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 9,
+        stackedLabel: "Nails",
+        stackedThirdHeight: 4,
+        stackedThirdLabel: "Bolts",
+        stackedFourthHeight: 2,
+        stackedFourthLabel: "Washers",
+      },
+    ];
+    const { rerender } = render(
+      <BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={8} />
+    );
+    expect(screen.getByText("Screws")).toBeInTheDocument();
+    expect(screen.queryByText("Nails")).toBeNull();
+    expect(screen.queryByText("Bolts")).toBeNull();
+    expect(screen.queryByText("Washers")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+    rerender(<BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={9} />);
+    expect(screen.getByText("Nails")).toBeInTheDocument();
+    expect(screen.getByText("Bolts")).toBeInTheDocument();
+    expect(screen.getByText("Washers")).toBeInTheDocument();
+    expect(screen.getByText(/^4 labels, one for every bin/)).toBeInTheDocument();
+    rerender(
+      <BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={9} labelTabs />
+    );
+    expect(screen.queryByText("Nails")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+    rerender(
+      <BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={9} scoop />
+    );
+    expect(screen.queryByText("Nails")).toBeNull();
+    expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
+  });
+
   it("shows the bin's outside size in the chosen unit", () => {
     const { rerender } = render(<BinLabels bins={bins} useMm={true} numDrawers={1} />);
     expect(screen.getByText("83.5 × 41.5 mm")).toBeInTheDocument();

@@ -15,12 +15,11 @@ const part = (overrides: Partial<PrintPartSummary> = {}): PrintPartSummary => ({
   ...overrides,
 });
 
-const options = { numDrawers: 2, printerName: 'Bambu Lab A1' };
 
 describe('buildPrintListCsv', () => {
   it('writes the header and one row per part with mm dims and file stem', () => {
-    expect(buildPrintListCsv([part()], options)).toBe(
-      'part,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n' +
+    expect(buildPrintListCsv([part()])).toBe(
+      '\uFEFFpart,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n' +
         'Bin 2 × 1 · 6u,4,83.5,41.5,46.4,bin,bin-2x1-6u\r\n'
     );
   });
@@ -28,25 +27,31 @@ describe('buildPrintListCsv', () => {
   it('quotes fields containing commas, quotes, or newlines', () => {
     const csv = buildPrintListCsv(
       [part({ label: 'Bin "special", large\nsecond line', stem: 'bin,"x"' })],
-      options
     );
     expect(csv).toBe(
-      'part,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n' +
+      '\uFEFFpart,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n' +
         '"Bin ""special"", large\nsecond line",4,83.5,41.5,46.4,bin,"bin,""x"""\r\n'
+    );
+  });
+
+  it('starts with a UTF-8 BOM so Excel on Windows reads it as UTF-8', () => {
+    const csv = buildPrintListCsv([part()]);
+    expect(csv.charCodeAt(0)).toBe(0xfeff);
+    expect(csv.split('\r\n')[0]).toBe(
+      '\uFEFFpart,count,width_mm,depth_mm,height_mm,kind,file_stem'
     );
   });
 
   it('rounds dimensions to two decimals', () => {
     const csv = buildPrintListCsv(
       [part({ width: 19.199999999, depth: 252.004, height: 5 })],
-      options
     );
     expect(csv).toContain(',19.2,252,5,bin,');
   });
 
   it('returns only the header for an empty plan', () => {
-    expect(buildPrintListCsv([], options)).toBe(
-      'part,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n'
+    expect(buildPrintListCsv([])).toBe(
+      '\uFEFFpart,count,width_mm,depth_mm,height_mm,kind,file_stem\r\n'
     );
   });
 });

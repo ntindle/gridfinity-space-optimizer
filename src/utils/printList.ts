@@ -21,11 +21,8 @@ const csvField = (value: string | number): string => {
 
 const csvNumber = (value: number): string => String(unitMath.round(value, 2));
 
-export const buildPrintListCsv = (
-  parts: PrintPartSummary[],
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  _options: { numDrawers: number; printerName: string }
-): string =>
+export const buildPrintListCsv = (parts: PrintPartSummary[]): string =>
+  "\uFEFF" +
   [
     "part,count,width_mm,depth_mm,height_mm,kind,file_stem",
     ...parts.map((part) =>

@@ -20,9 +20,9 @@ import {
   gridCells,
   groupBins,
   indexCells,
+  printableStackedLayers,
   stackedFootprintOf,
   stackedFourthFootprintOf,
-  stackedLayerHeights,
   stackedThirdFootprintOf,
   tileSize,
 } from "@/utils/bins";
@@ -169,9 +169,9 @@ const binParts = (
   for (const bin of bins) {
     if (issues.has(bin.id)) continue;
     const cellSize = tileSize(index, bin) ?? FULL_GRID_SIZE;
-    const layerHeights = stackingEnabled ? stackedLayerHeights(bin) : [];
-    const firstTooTall = layerHeights.findIndex((height) => height > maxUnits);
-    const contiguousLayers = firstTooTall === -1 ? layerHeights.length : firstTooTall;
+    const contiguousLayers = stackingEnabled
+      ? printableStackedLayers(bin, maxUnits).length
+      : 0;
     const footprint =
       contiguousLayers >= 3
         ? stackedFourthFootprintOf(bin, cellSize)
