@@ -239,6 +239,72 @@ describe("BinLabels", () => {
     expect(screen.getByText(/^1 label, one for every bin/)).toBeInTheDocument();
   });
 
+  it("prints no base or stacked labels for bins skipped by the print plan", () => {
+    const mixed: Bin[] = [
+      { id: "tall", x: 0, y: 0, width: 84, depth: 42, height: 30, label: "Too tall", stackedHeight: 2, stackedLabel: "Tall stack" },
+      { id: "big", x: 0, y: 42, width: 294, depth: 42, height: 3, label: "Too big", stackedHeight: 2, stackedLabel: "Big stack" },
+      { id: "ok", x: 84, y: 0, width: 42, depth: 42, height: 3, label: "Screws", stackedHeight: 2, stackedLabel: "Nails" },
+    ];
+    render(
+      <BinLabels
+        bins={mixed}
+        useMm={true}
+        numDrawers={1}
+        skippedBinIds={new Set(["tall", "big"])}
+      />
+    );
+    expect(screen.queryByText("Too tall")).toBeNull();
+    expect(screen.queryByText("Tall stack")).toBeNull();
+    expect(screen.queryByText("Too big")).toBeNull();
+    expect(screen.queryByText("Big stack")).toBeNull();
+    expect(screen.getByText("Screws")).toBeInTheDocument();
+    expect(screen.getByText("Nails")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^2 labels, one for every bin in the print plan\. 2 bins left out of the print plan aren't labeled\./
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "2 labels on the print sheet, one per bin in the print plan. 2 bins left out of the print plan aren't labeled."
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("uses singular skipped-bin copy for one skipped bin", () => {
+    const mixed: Bin[] = [
+      { id: "big", x: 0, y: 0, width: 294, depth: 42, height: 3, label: "Too big" },
+      { id: "ok", x: 0, y: 42, width: 42, depth: 42, height: 3, label: "Screws" },
+    ];
+    render(
+      <BinLabels bins={mixed} useMm={true} numDrawers={1} skippedBinIds={new Set(["big"])} />
+    );
+    expect(screen.queryByText("Too big")).toBeNull();
+    expect(screen.getByText("Screws")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /^1 label, one for every bin in the print plan\. 1 bin left out of the print plan isn't labeled\./
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("shows the skipped message instead of a sheet when every bin is skipped", () => {
+    const skipped: Bin[] = [
+      { id: "big", x: 0, y: 0, width: 294, depth: 42, height: 3, label: "Too big", stackedHeight: 2, stackedLabel: "Big stack" },
+    ];
+    const { rerender } = render(
+      <BinLabels bins={skipped} useMm={true} numDrawers={1} skippedBinIds={new Set(["big"])} />
+    );
+    expect(screen.getByText("Bin labels")).toBeInTheDocument();
+    expect(screen.getByText(/No labels to print: 1 bin left out of the print plan isn't labeled/)).toBeInTheDocument();
+    expect(screen.queryByText("Too big")).toBeNull();
+    expect(screen.queryByText("Big stack")).toBeNull();
+    expect(screen.queryByRole("button", { name: /print labels/i })).not.toBeInTheDocument();
+    rerender(<BinLabels bins={[]} useMm={true} numDrawers={1} skippedBinIds={new Set(["big", "tall"])} />);
+    expect(screen.getByText(/No labels to print: 2 bins left out of the print plan aren't labeled/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /print labels/i })).not.toBeInTheDocument();
+  });
+
   it("shows the bin's outside size in the chosen unit", () => {
     const { rerender } = render(<BinLabels bins={bins} useMm={true} numDrawers={1} />);
     expect(screen.getByText("83.5 × 41.5 mm")).toBeInTheDocument();

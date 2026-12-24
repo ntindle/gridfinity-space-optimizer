@@ -136,6 +136,16 @@ const GridfinityCalculator: React.FC = () => {
     });
     return settings.bins.filter((bin) => !issues.has(bin.id));
   }, [layout, printerSize, settings.bins]);
+  const skippedBinIds = useMemo(
+    () =>
+      new Set(
+        binIssues(settings.bins, indexCells(gridCells(layout)), {
+          ...usableBed(printerSize),
+          height: maxBinHeight(printerSize.z, settings.labelTabs),
+        }).keys()
+      ),
+    [layout, printerSize, settings.bins, settings.labelTabs]
+  );
   const drawerEntered = settings.drawerSize.width > 0 && settings.drawerSize.height > 0;
 
   const drawerSummary = `${formatDrawerSize(settings.drawerSize, settings.useMm)}${
@@ -455,13 +465,14 @@ const GridfinityCalculator: React.FC = () => {
               onEstimateSettingsChange={settings.setEstimateSettings}
             />
             <BinLabels
-              bins={placedBins}
+              bins={settings.bins}
               layout={layout}
               useMm={settings.useMm}
               numDrawers={settings.numDrawers}
               labelTabs={settings.labelTabs}
               scoop={settings.scoop}
               maxStackedHeight={maxBinHeight(printerSize.z)}
+              skippedBinIds={skippedBinIds}
             />
           </>
         ) : (

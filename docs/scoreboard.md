@@ -1032,3 +1032,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 74 / 84 ms | 1 click, 83 / 76 ms |
 
 Verdict: no credible regression past noise — Lighthouse, TTI, input-to-preview, and share favor the branch or overlap between pairs, and the layout offset (+49/+11 ms) sits inside the 522–585 ms band seen this week on a path this diff does not meaningfully change (a prefix loop over at most three stacked heights). Parity unchanged at 92.0% (F9 stays 🟡, F28 stays ✅); the bin-label sheet now receives the printer's max bin height and only labels the contiguous printable stacked layers, matching the print plan, estimates, and lid fallback — a too-tall stacked layer suppresses labels for itself and every layer above it, while the 2D and 3D design views still show every configured layer and the fields stay persisted and inert. The contiguous rule is extracted into a shared `printableStackedLayers` helper reused by bin grouping, lid footprint selection, and the label sheet. The print-plan CSV now starts with a UTF-8 BOM so Excel on Windows decodes it as UTF-8 (header remains the first line, no metadata rows, RFC-4180 quoting and CRLF unchanged), and its dead options parameter is removed. posthog-js 1.467.0 → 1.467.2 folds in from Dependabot #239 (its deferred majors remain). Bundle delta: index chunk 357,714 → 357,789 B (+0.02%); posthog module.slim chunk unchanged at 167,924 B; ui-vendor, export, and 3D chunks unchanged.
+
+## 2026-12-24, label sheet matches print-plan skips (F9)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 92.0% (45 ✅ + 2 🟡 / 50) | 92.0% |
+| Lighthouse perf | 81 / 79 | 83 / 80 |
+| TTI | 3508 / 3447 ms | 3349 / 3563 ms |
+| Input-to-preview (median) | 55.9 / 50.6 ms | 39.8 / 47.8 ms |
+| Layout task | 4 steps, 559 / 558 ms | 4 steps, 555 / 544 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 76 / 66 ms | 1 click, 77 / 72 ms |
+
+Verdict: no credible regression past noise — Lighthouse, TTI, and share overlap or flip sign between pairs, the layout offset (+4/+14 ms) sits inside the 522–585 ms band seen this week, and the input-to-preview offset (+16.1/+2.8 ms) shrinks to noise in the reversed pair on a metric that has ranged 34–61 ms all week; the diff adds one set-membership filter per bin plus copy. Parity unchanged at 92.0% (F9 stays 🟡); the bin-label sheet now receives every bin plus the print plan's skipped bin IDs (derived with the same `binIssues` limits the print plan uses, including the 12 mm label-tab allowance in the shared `maxBinHeight` helper, so a bin the plan skips only because tabs are on is unlabeled too) and labels exactly the bins the plan prints — including a shorter bin that only fits because a tab-skipped tall bin frees its cell — and none of the skipped ones — no base label and no stacked labels — matching the print plan, which skips such a bin wholesale; the sheet copy no longer claims one label for every bin when some are left out, instead stating how many bins left out of the print plan aren't labeled, and a layout where every bin is skipped shows that message with no print button instead of an empty sheet. The download README stacked-bin sentence is now printable-only (one extra plain bin for each stacked layer that fits the printer, up to the first layer that doesn't; each printed stacked bin gets its own label, and bins left out of the print plan get no label). No URL, saved-design, share-format, or storage change. Bundle delta: index chunk 357,789 → 358,420 B (+0.18%); export chunk 52,703 → 52,828 B (+0.24%); ui-vendor, posthog module.slim, and 3D chunks unchanged.

@@ -57,6 +57,18 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(stackedFiles)).toContain('stl/bin-2x1-2u-x1.stl');
     expect(Object.keys(stackedFiles)).toContain('stl/lid-2x1-x1.stl');
     expect(strFromU8(stackedFiles['README.txt'])).toContain('Stacked bins on top');
+    expect(strFromU8(stackedFiles['README.txt'])).toContain(
+      "prints one extra plain bin for each stacked layer that fits the printer, up to the first layer that doesn't"
+    );
+    expect(strFromU8(stackedFiles['README.txt'])).toContain(
+      'each printed stacked bin gets its own label, and bins left out of the print plan get no label'
+    );
+    expect(strFromU8(stackedFiles['README.txt'])).not.toContain(
+      'prints one extra plain bin per stacked layer'
+    );
+    expect(strFromU8(stackedFiles['README.txt'])).not.toContain(
+      'each stacked bin gets its own label'
+    );
 
     const threeLayer = createPrintFiles(
       request({
@@ -91,7 +103,7 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(smallerFiles)).toContain('stl/lid-1x1-x1.stl');
     expect(Object.keys(smallerFiles)).not.toContain('stl/lid-2x1-x1.stl');
     expect(strFromU8(smallerFiles['README.txt'])).toContain('can be smaller than the bin below');
-    expect(strFromU8(smallerFiles['README.txt'])).toContain('one lid sized to its top bin');
+    expect(strFromU8(smallerFiles['README.txt'])).toContain('one lid sized to its top printed bin');
 
     const smallerThird = createPrintFiles(
       request({

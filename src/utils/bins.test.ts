@@ -206,6 +206,18 @@ describe('bin sizes', () => {
     expect(maxBinHeight(256)).toBe(MAX_BIN_HEIGHT);
     expect(maxBinHeight(50)).toBe(6);
   });
+
+  it('reserves the label-tab allowance above the lip when tabs are on', () => {
+    expect(maxBinHeight(50, true)).toBe(4);
+    expect(maxBinHeight(256, true)).toBe(MAX_BIN_HEIGHT);
+    const index = indexCells(gridCells(fullLayout));
+    const bed = { width: 256, depth: 256 };
+    const tall = [bin({ height: 6 })];
+    expect(binIssues(tall, index, { ...bed, height: maxBinHeight(50) }).size).toBe(0);
+    expect([...binIssues(tall, index, { ...bed, height: maxBinHeight(50, true) })]).toEqual([
+      ['b1', 'too-tall'],
+    ]);
+  });
 });
 
 describe('groupBins', () => {

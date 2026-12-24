@@ -30,6 +30,7 @@ interface BinLabelsProps {
   labelTabs?: boolean;
   scoop?: boolean;
   maxStackedHeight?: number;
+  skippedBinIds?: ReadonlySet<string>;
 }
 
 type LabelStyle = "paper" | "cullenect" | "pred-slot";
@@ -81,6 +82,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   labelTabs = false,
   scoop = false,
   maxStackedHeight = MAX_BIN_HEIGHT,
+  skippedBinIds = new Set<string>(),
 }) => {
   const [storedStyle, setStyle] = usePersistedState<LabelStyle>("gridfinity_labelStyle", "paper");
 
@@ -107,7 +109,9 @@ const BinLabels: React.FC<BinLabelsProps> = ({
       ) === mm;
     return halfOnly(bin.width) || halfOnly(bin.depth) ? HALF_GRID_SIZE : FULL_GRID_SIZE;
   };
-  const labelEntries = bins.flatMap((bin) => {
+  const printableBins = bins.filter((bin) => !skippedBinIds.has(bin.id));
+  const skippedCount = skippedBinIds.size;
+  const labelEntries = printableBins.flatMap((bin) => {
     const entries = [
       { bin, label: bin.label, height: bin.height, suffix: "", width: bin.width, depth: bin.depth },
     ];
@@ -144,18 +148,20 @@ const BinLabels: React.FC<BinLabelsProps> = ({
   });
   const totalLabels = unitMath.multiply(labelEntries.length, numDrawers);
 
-  if (bins.length === 0) {
+  if (printableBins.length === 0) {
     return (
       <Card className="p-5 sm:p-6">
         <h2 className="text-base font-semibold tracking-[-0.01em]">Bin labels</h2>
         <p className="mt-1 max-w-[65ch] text-sm text-muted-foreground">
-          Add bins to the drawer and a label for each one shows up here, ready to print.
+          {skippedCount > 0
+            ? `No labels to print: ${pluralize(skippedCount, "bin")} left out of the print plan ${skippedCount === 1 ? "isn't" : "aren't"} labeled. Make ${skippedCount === 1 ? "it" : "them"} fit the grid and the printer and ${skippedCount === 1 ? "its label" : "their labels"} will show up here.`
+            : "Add bins to the drawer and a label for each one shows up here, ready to print."}
         </p>
       </Card>
     );
   }
 
-  const widestLabelMm = bins.reduce(
+  const widestLabelMm = printableBins.reduce(
     (widest, bin) => unitMath.max(widest, binOuterSize(bin).width),
     0
   );
@@ -229,9 +235,11 @@ const BinLabels: React.FC<BinLabelsProps> = ({
         <div className="min-w-0 max-w-[65ch]">
           <h2 className="text-base font-semibold tracking-[-0.01em]">Bin labels</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {pluralize(totalLabels, "label")}, one for every bin. Select a bin in the drawing and
-            name what goes in it, and the name prints here. Print the sheet, cut the labels out, and
-            stick one on each bin.
+            {skippedCount > 0
+              ? `${pluralize(totalLabels, "label")}, one for every bin in the print plan. ${pluralize(skippedCount, "bin")} left out of the print plan ${skippedCount === 1 ? "isn't" : "aren't"} labeled. `
+              : `${pluralize(totalLabels, "label")}, one for every bin. `}
+            Select a bin in the drawing and name what goes in it, and the name prints here. Print
+            the sheet, cut the labels out, and stick one on each bin.
           </p>
         </div>
         <Button type="button" onClick={handlePrint}>
@@ -294,7 +302,10 @@ const BinLabels: React.FC<BinLabelsProps> = ({
         </div>
       </div>
       <p className="sr-only">
-        {pluralize(unitMath.min(totalLabels, MAX_LABELS), "label")} on the print sheet, one per bin.
+        {pluralize(unitMath.min(totalLabels, MAX_LABELS), "label")} on the print sheet,{" "}
+        {skippedCount > 0
+          ? `one per bin in the print plan. ${pluralize(skippedCount, "bin")} left out of the print plan ${skippedCount === 1 ? "isn't" : "aren't"} labeled.`
+          : "one per bin."}
       </p>
     </Card>
   );
