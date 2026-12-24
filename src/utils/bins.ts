@@ -602,11 +602,17 @@ export const binOuterSize = (bin: Pick<Bin, "width" | "depth" | "height">) => ({
   height: binTotalHeight(bin.height),
 });
 
-export const maxBinHeight = (printerZ: number): number =>
+export const maxBinHeight = (printerZ: number, labelTabs = false): number =>
   unitMath.min(
     MAX_BIN_HEIGHT,
     unitMath.floor(
-      unitMath.divide(unitMath.subtract(printerZ, STACKING_LIP_HEIGHT_MM), BIN_HEIGHT_UNIT_MM)
+      unitMath.divide(
+        unitMath.subtract(
+          unitMath.subtract(printerZ, STACKING_LIP_HEIGHT_MM),
+          labelTabs ? LABEL_TAB_ABOVE_LIP_MM : 0
+        ),
+        BIN_HEIGHT_UNIT_MM
+      )
     )
   );
 

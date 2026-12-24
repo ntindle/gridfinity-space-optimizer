@@ -7,7 +7,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import GridfinityCalculator from './GridfinityCalculator';
 import { SettingsProvider } from '../contexts/SettingsContext';
-import { TEST_FIT_STORAGE_KEY } from '../hooks/useGridfinitySettings';
+import { LABEL_TABS_STORAGE_KEY, TEST_FIT_STORAGE_KEY } from '../hooks/useGridfinitySettings';
 import { saveUserSettings, loadUserSettings } from '../lib/utils';
 import { toast } from 'sonner';
 import type { Settings } from '@/types/gridfinity';
@@ -558,6 +558,48 @@ describe('GridfinityCalculator', () => {
       click.mockRestore();
     }
   }, 30_000);
+
+  it('labels the shorter bin that prints when a tab-skipped tall bin frees its cell', async () => {
+    const getItem = localStorage.getItem as unknown as Mock;
+    getItem.mockImplementation((key: string) =>
+      key === LABEL_TABS_STORAGE_KEY ? 'true' : undefined,
+    );
+    try {
+      const { encodeShareSettings } = await import('../utils/shareLayout');
+      const shared = encodeShareSettings({
+        drawerSize: { width: 15, height: 12 },
+        selectedPrinter: 'Custom Printer',
+        customPrinterSize: { x: 200, y: 200, z: 50 },
+        useHalfSize: false,
+        preferHalfSize: false,
+        preferUniformBaseplates: false,
+        numDrawers: 1,
+        useMm: false,
+        bins: [
+          { id: 'tall', x: 0, y: 0, width: 42, depth: 42, height: 6, label: 'Too tall' },
+          { id: 'short', x: 0, y: 0, width: 42, depth: 42, height: 3, label: 'Screws' },
+        ],
+      });
+      window.history.pushState(null, '', `/?share=${shared}`);
+      try {
+        const { container } = renderWithProviders(<GridfinityCalculator />);
+
+        expect(
+          await screen.findByText(
+            /^1 label, one for every bin in the print plan\. 1 bin left out of the print plan isn't labeled\./,
+          ),
+        ).toBeInTheDocument();
+        const sheet = container.querySelector('.bin-label-sheet');
+        expect(sheet?.textContent).toContain('Screws');
+        expect(sheet?.textContent).not.toContain('Too tall');
+        expect(screen.queryByText(/No labels to print/)).not.toBeInTheDocument();
+      } finally {
+        window.history.pushState(null, '', '/');
+      }
+    } finally {
+      getItem.mockReset();
+    }
+  });
 
   it('explains when the printer bed is too small to print a single grid cell', async () => {
     vi.mocked(loadUserSettings).mockReturnValue(null);

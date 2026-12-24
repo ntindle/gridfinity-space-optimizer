@@ -6,12 +6,9 @@ import {
   type BaseplateConnectors,
 } from "@/utils/export/gridfinityProfiles";
 import {
-  BIN_HEIGHT_UNIT_MM,
   LABEL_TAB_ABOVE_LIP_MM,
   LID_LIP_DEPTH_MM,
   LID_THICKNESS_MM,
-  MAX_BIN_HEIGHT,
-  STACKING_LIP_HEIGHT_MM,
   binGroupCount,
   binIssues,
   binOuterSize,
@@ -20,6 +17,7 @@ import {
   gridCells,
   groupBins,
   indexCells,
+  maxBinHeight,
   printableStackedLayers,
   stackedFootprintOf,
   stackedFourthFootprintOf,
@@ -109,18 +107,7 @@ const binParts = (
   const index = indexCells(gridCells(layout));
   const bed = usableBed(printerSize);
   const tabAllowance = labelTabs ? LABEL_TAB_ABOVE_LIP_MM : 0;
-  const maxUnits = unitMath.min(
-    MAX_BIN_HEIGHT,
-    unitMath.floor(
-      unitMath.divide(
-        unitMath.subtract(
-          unitMath.subtract(printerSize.z, STACKING_LIP_HEIGHT_MM),
-          tabAllowance
-        ),
-        BIN_HEIGHT_UNIT_MM
-      )
-    )
-  );
+  const maxUnits = maxBinHeight(printerSize.z, labelTabs);
   const limits = { ...bed, height: maxUnits };
   const skipped = binIssues(bins, index, limits).size;
   const groups = groupBins(bins, index, limits, dividerCount, { labelTabs, scoop });
