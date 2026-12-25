@@ -20,6 +20,7 @@ import {
   maxBinHeight,
   printableStackedLayers,
   stackedFootprintOf,
+  stackedFifthFootprintOf,
   stackedFourthFootprintOf,
   stackedThirdFootprintOf,
   tileSize,
@@ -160,9 +161,11 @@ const binParts = (
       ? printableStackedLayers(bin, maxUnits).length
       : 0;
     const footprint =
-      contiguousLayers >= 3
-        ? stackedFourthFootprintOf(bin, cellSize)
-        : contiguousLayers === 2
+      contiguousLayers >= 4
+        ? stackedFifthFootprintOf(bin, cellSize)
+        : contiguousLayers === 3
+          ? stackedFourthFootprintOf(bin, cellSize)
+          : contiguousLayers === 2
           ? stackedThirdFootprintOf(bin, cellSize)
           : contiguousLayers === 1
             ? stackedFootprintOf(bin, cellSize)

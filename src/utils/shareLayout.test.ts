@@ -118,6 +118,12 @@ describe('shareLayout', () => {
           stackedFourthRows: 1,
           stackedFourthOffsetX: 0,
           stackedFourthOffsetY: 0,
+          stackedFifthHeight: 2,
+          stackedFifthLabel: 'Pins',
+          stackedFifthColumns: 1,
+          stackedFifthRows: 1,
+          stackedFifthOffsetX: 0,
+          stackedFifthOffsetY: 0,
         },
       ],
     };
@@ -126,6 +132,7 @@ describe('shareLayout', () => {
     expect(json).not.toContain('Nails');
     expect(json).not.toContain('Bolts');
     expect(json).not.toContain('Washers');
+    expect(json).not.toContain('Pins');
     expect(json).not.toContain('stacked');
     const decoded = decodeShareSettings(encoded);
     expect(decoded?.bins).toHaveLength(1);
@@ -147,6 +154,12 @@ describe('shareLayout', () => {
     expect(decoded?.bins[0].stackedFourthRows).toBeUndefined();
     expect(decoded?.bins[0].stackedFourthOffsetX).toBeUndefined();
     expect(decoded?.bins[0].stackedFourthOffsetY).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthHeight).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthLabel).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthColumns).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthRows).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthOffsetX).toBeUndefined();
+    expect(decoded?.bins[0].stackedFifthOffsetY).toBeUndefined();
     expect(decoded?.bins[0].label).toBe('Screws');
   });
 

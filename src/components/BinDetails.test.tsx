@@ -372,6 +372,133 @@ describe('BinDetails stacked bin', () => {
     expect(next.stackedFourthLabel).toBeUndefined();
   });
 
+  it('hides the fifth stacked bin until a fourth layer is set or while stacking is blocked', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 3, stackedThirdHeight: 2 } });
+    expect(screen.queryByRole('group', { name: 'Fifth stacked bin' })).toBeNull();
+    expect(screen.queryByLabelText('Fifth stacked bin contents')).toBeNull();
+    cleanup();
+    const base = {
+      ...bin,
+      stackedHeight: 3,
+      stackedThirdHeight: 2,
+      stackedFourthHeight: 2,
+      stackedFifthHeight: 2,
+    };
+    renderDetails({ labelTabs: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Fifth stacked bin' })).toBeNull();
+    cleanup();
+    renderDetails({ scoop: true, bin: base });
+    expect(screen.queryByRole('group', { name: 'Fifth stacked bin' })).toBeNull();
+  });
+
+  it('adds, steps, and removes a fifth stacked bin', async () => {
+    const user = userEvent.setup();
+    const base = { ...bin, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 2 };
+    const props = renderDetails({ bin: base });
+    expect(screen.getByRole('group', { name: 'Fifth stacked bin' })).toHaveTextContent('Off');
+    await user.click(screen.getByRole('button', { name: 'Taller fifth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFifthHeight: 2 });
+    cleanup();
+    const withFifth = { ...base, stackedFifthHeight: 2 };
+    const props2 = renderDetails({ bin: withFifth });
+    expect(screen.getByRole('group', { name: 'Fifth stacked bin' })).toHaveTextContent('2u');
+    await user.click(screen.getByRole('button', { name: 'Taller fifth stacked bin' }));
+    expect(props2.onChange).toHaveBeenCalledWith({ ...withFifth, stackedFifthHeight: 3 });
+    await user.click(screen.getByRole('button', { name: 'Lower fifth stacked bin' }));
+    expect(props2.onChange).toHaveBeenCalledWith({
+      ...withFifth,
+      stackedFifthHeight: undefined,
+      stackedFifthLabel: undefined,
+      stackedFifthColumns: undefined,
+      stackedFifthRows: undefined,
+      stackedFifthOffsetX: undefined,
+      stackedFifthOffsetY: undefined,
+    });
+    const input = screen.getByLabelText('Fifth stacked bin contents');
+    await user.type(input, 'Pins');
+    await user.tab();
+    expect(props2.onChange).toHaveBeenCalledWith({ ...withFifth, stackedFifthLabel: 'Pins' });
+  });
+
+  it('clears the fifth layer when the fourth, third, or stacked bin is removed', async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...bin,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedFourthHeight: 2,
+      stackedFourthLabel: 'Washers',
+      stackedFifthHeight: 2,
+      stackedFifthLabel: 'Pins',
+    };
+    const props = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower fourth stacked bin' }));
+    const calls = (props.onChange as unknown as { mock: { calls: [Bin][] } }).mock.calls;
+    const next = calls[calls.length - 1][0];
+    expect(next.stackedFourthHeight).toBeUndefined();
+    expect(next.stackedFifthHeight).toBeUndefined();
+    expect(next.stackedFifthLabel).toBeUndefined();
+    cleanup();
+    const props2 = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower third stacked bin' }));
+    const calls2 = (props2.onChange as unknown as { mock: { calls: [Bin][] } }).mock.calls;
+    expect(calls2[calls2.length - 1][0].stackedFifthHeight).toBeUndefined();
+    cleanup();
+    const props3 = renderDetails({ bin: base });
+    await user.click(screen.getByRole('button', { name: 'Lower stacked bin' }));
+    const calls3 = (props3.onChange as unknown as { mock: { calls: [Bin][] } }).mock.calls;
+    expect(calls3[calls3.length - 1][0].stackedFifthHeight).toBeUndefined();
+    expect(calls3[calls3.length - 1][0].stackedFifthLabel).toBeUndefined();
+  });
+
+  it('shows the combined five-layer height on the baseplate', () => {
+    renderDetails({
+      bin: {
+        ...bin,
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 4,
+        stackedFifthHeight: 2,
+      },
+    });
+    expect(screen.getByText(/Together they stand 106\.6 mm tall on the baseplate/)).toBeInTheDocument();
+  });
+
+  it('steps the fifth footprint within the fourth footprint only with a fifth layer', async () => {
+    const user = userEvent.setup();
+    const noFifth = {
+      ...bin,
+      width: 210,
+      depth: 210,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedFourthHeight: 2,
+      stackedColumns: 4,
+      stackedRows: 4,
+      stackedThirdColumns: 3,
+      stackedThirdRows: 3,
+      stackedFourthColumns: 2,
+      stackedFourthRows: 2,
+    };
+    renderDetails({ bin: noFifth, step: 42 });
+    expect(screen.queryByRole('group', { name: 'Fifth stacked width' })).toBeNull();
+    cleanup();
+    const base = { ...noFifth, stackedFifthHeight: 2, stackedFifthColumns: 1, stackedFifthRows: 1, stackedFifthOffsetX: 1, stackedFifthOffsetY: 1 };
+    const props = renderDetails({ bin: base, step: 42 });
+    expect(screen.getByRole('group', { name: 'Fifth stacked width' })).toHaveTextContent('1');
+    expect(screen.getByRole('group', { name: 'Fifth stacked offset across' })).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: 'Move fifth stacked bin right' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Move fifth stacked bin left' }));
+    expect(props.onChange).toHaveBeenCalledWith({ ...base, stackedFifthOffsetX: undefined });
+    await user.click(screen.getByRole('button', { name: 'Wider fifth stacked bin' }));
+    expect(props.onChange).toHaveBeenCalledWith({
+      ...base,
+      stackedFifthColumns: undefined,
+      stackedFifthOffsetX: undefined,
+    });
+    expect(screen.getByText(/smaller fifth bin/)).toBeInTheDocument();
+  });
+
   it('shows the combined four-layer height on the baseplate', () => {
     renderDetails({
       bin: { ...bin, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 },

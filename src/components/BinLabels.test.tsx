@@ -104,6 +104,52 @@ describe("BinLabels", () => {
     expect(screen.getByText(/^4 labels, one for every bin/)).toBeInTheDocument();
   });
 
+  it("prints a fifth label at the fifth footprint and suppresses it above a too-tall fourth", () => {
+    const stacked: Bin[] = [
+      {
+        id: "a",
+        x: 0,
+        y: 0,
+        width: 168,
+        depth: 84,
+        height: 3,
+        label: "Screws",
+        stackedHeight: 2,
+        stackedLabel: "Nails",
+        stackedThirdHeight: 4,
+        stackedThirdLabel: "Bolts",
+        stackedFourthHeight: 9,
+        stackedFourthLabel: "Washers",
+        stackedFifthHeight: 5,
+        stackedFifthLabel: "Pins",
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 1,
+        stackedFourthColumns: 2,
+        stackedFourthRows: 1,
+        stackedFifthColumns: 1,
+        stackedFifthRows: 1,
+        stackedFifthOffsetX: 1,
+      },
+    ];
+    const { rerender } = render(
+      <BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={8} />
+    );
+    expect(screen.queryByText("Washers")).toBeNull();
+    expect(screen.queryByText("Pins")).toBeNull();
+    expect(screen.getByText(/^3 labels, one for every bin/)).toBeInTheDocument();
+    rerender(<BinLabels bins={stacked} useMm={true} numDrawers={1} maxStackedHeight={9} />);
+    expect(screen.getByText("Pins")).toBeInTheDocument();
+    expect(screen.getByText("Bin 1 × 1 · 5u")).toBeInTheDocument();
+    expect(screen.getByText(/^5 labels, one for every bin/)).toBeInTheDocument();
+    const orphan: Bin[] = [
+      { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedThirdHeight: 2, stackedFifthHeight: 2, stackedFifthLabel: "Pins" },
+    ];
+    rerender(<BinLabels bins={orphan} useMm={true} numDrawers={1} />);
+    expect(screen.queryByText("Pins")).toBeNull();
+  });
+
   it("prints no fourth label for an orphan fourth layer or while stacking is blocked", () => {
     const orphan: Bin[] = [
       { id: "a", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "Screws", stackedHeight: 3, stackedFourthHeight: 2, stackedFourthLabel: "Washers" },

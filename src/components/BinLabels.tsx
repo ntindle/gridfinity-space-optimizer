@@ -13,6 +13,7 @@ import {
   indexCells,
   printableStackedLayers,
   stackedFootprintOf,
+  stackedFifthFootprintOf,
   stackedFourthFootprintOf,
   stackedThirdFootprintOf,
   tileSize,
@@ -120,6 +121,7 @@ const BinLabels: React.FC<BinLabelsProps> = ({
       stackedFootprintOf(bin, cellSizeOf(bin)),
       stackedThirdFootprintOf(bin, cellSizeOf(bin)),
       stackedFourthFootprintOf(bin, cellSizeOf(bin)),
+      stackedFifthFootprintOf(bin, cellSizeOf(bin)),
     ];
     stackedLayers.forEach((stackedHeight, layerIndex) => {
       entries.push({
@@ -129,17 +131,25 @@ const BinLabels: React.FC<BinLabelsProps> = ({
             ? bin.stackedLabel || bin.label
             : layerIndex === 1
               ? bin.stackedThirdLabel || bin.stackedLabel || bin.label
-              : bin.stackedFourthLabel ||
-                bin.stackedThirdLabel ||
-                bin.stackedLabel ||
-                bin.label,
+              : layerIndex === 2
+                ? bin.stackedFourthLabel ||
+                  bin.stackedThirdLabel ||
+                  bin.stackedLabel ||
+                  bin.label
+                : bin.stackedFifthLabel ||
+                  bin.stackedFourthLabel ||
+                  bin.stackedThirdLabel ||
+                  bin.stackedLabel ||
+                  bin.label,
         height: stackedHeight,
         suffix:
           layerIndex === 0
             ? "-stacked"
             : layerIndex === 1
               ? "-stacked-third"
-              : "-stacked-fourth",
+              : layerIndex === 2
+                ? "-stacked-fourth"
+                : "-stacked-fifth",
         width: footprints[layerIndex].width,
         depth: footprints[layerIndex].depth,
       });

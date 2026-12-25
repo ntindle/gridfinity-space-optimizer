@@ -26,6 +26,8 @@ import {
   sanitizeHolder,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedFifthFootprintOf,
+  stackedFifthHeightOf,
   stackedFourthFootprintOf,
   stackedFourthHeightOf,
   stackedThirdFootprintOf,
@@ -121,6 +123,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   const stackedHeight = sanitizeStackedHeight(bin.stackedHeight);
   const stackedThirdHeight = stackedThirdHeightOf(bin);
   const stackedFourthHeight = stackedFourthHeightOf(bin);
+  const stackedFifthHeight = stackedFifthHeightOf(bin);
   const stackedFootprint = stackedFootprintOf(bin, step);
   const stackedSmaller =
     stackedFootprint.columns < stackedFootprint.baseColumns ||
@@ -133,6 +136,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   const stackedFourthSmaller =
     stackedFourthFootprint.columns < stackedFourthFootprint.baseColumns ||
     stackedFourthFootprint.rows < stackedFourthFootprint.baseRows;
+  const stackedFifthFootprint = stackedFifthFootprintOf(bin, step);
+  const stackedFifthSmaller =
+    stackedFifthFootprint.columns < stackedFifthFootprint.baseColumns ||
+    stackedFifthFootprint.rows < stackedFifthFootprint.baseRows;
   const setStackedFootprint = (patch: Partial<Bin>) =>
     onChange(clampStackedFootprint({ ...bin, ...patch }, step));
   const stackingBlocked = labelTabs || scoop;
@@ -143,8 +150,13 @@ const BinDetails: React.FC<BinDetailsProps> = ({
       ? "Not used with scoop bins — the dipped front wall leaves no stacking lip to hold another bin."
       : stackedHeight !== undefined &&
           stackedThirdHeight !== undefined &&
-          stackedFourthHeight !== undefined
-        ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u and ${stackedFourthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+          stackedFourthHeight !== undefined &&
+          stackedFifthHeight !== undefined
+        ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u, ${stackedFourthHeight}u and ${stackedFifthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+        : stackedHeight !== undefined &&
+            stackedThirdHeight !== undefined &&
+            stackedFourthHeight !== undefined
+          ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u and ${stackedFourthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined && stackedThirdHeight !== undefined
           ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined
@@ -164,8 +176,14 @@ const BinDetails: React.FC<BinDetailsProps> = ({
     stackedFourthHeight !== undefined && stackedFourthSmaller
       ? `A plain ${stackedFourthHeight}u bin stacks on the third bin's lip, four layers in total. The smaller fourth bin (${binSizeLabel({ width: stackedFourthFootprint.width, depth: stackedFourthFootprint.depth })}) sits on the third bin's lip at the chosen offset and can slide — nothing locks it in place.`
       : stackedFourthHeight !== undefined
-        ? `A plain ${stackedFourthHeight}u bin stacks on the third bin's lip, four layers in total.`
+        ? `A plain ${stackedFourthHeight}u bin stacks on the third bin's lip, four layers in total. You can add a fifth layer on top of it.`
         : "Add a fourth plain bin on the third bin's lip, with its own height and contents.";
+  const stackedFifthHintText =
+    stackedFifthHeight !== undefined && stackedFifthSmaller
+      ? `A plain ${stackedFifthHeight}u bin stacks on the fourth bin's lip, five layers in total. The smaller fifth bin (${binSizeLabel({ width: stackedFifthFootprint.width, depth: stackedFifthFootprint.depth })}) sits on the fourth bin's lip at the chosen offset and can slide — nothing locks it in place.`
+      : stackedFifthHeight !== undefined
+        ? `A plain ${stackedFifthHeight}u bin stacks on the fourth bin's lip, five layers in total.`
+        : "Add a fifth plain bin on the fourth bin's lip, with its own height and contents.";
 
   return (
     <section
@@ -285,6 +303,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     stackedThirdLabel: undefined,
                     stackedFourthHeight: undefined,
                     stackedFourthLabel: undefined,
+                    stackedFifthHeight: undefined,
+                    stackedFifthLabel: undefined,
                     stackedColumns: undefined,
                     stackedRows: undefined,
                     stackedOffsetX: undefined,
@@ -297,6 +317,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     stackedFourthRows: undefined,
                     stackedFourthOffsetX: undefined,
                     stackedFourthOffsetY: undefined,
+                    stackedFifthColumns: undefined,
+                    stackedFifthRows: undefined,
+                    stackedFifthOffsetX: undefined,
+                    stackedFifthOffsetY: undefined,
                   }
                 : {}),
             })
@@ -441,6 +465,8 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                         stackedThirdLabel: undefined,
                         stackedFourthHeight: undefined,
                         stackedFourthLabel: undefined,
+                        stackedFifthHeight: undefined,
+                        stackedFifthLabel: undefined,
                         stackedThirdColumns: undefined,
                         stackedThirdRows: undefined,
                         stackedThirdOffsetX: undefined,
@@ -449,6 +475,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                         stackedFourthRows: undefined,
                         stackedFourthOffsetX: undefined,
                         stackedFourthOffsetY: undefined,
+                        stackedFifthColumns: undefined,
+                        stackedFifthRows: undefined,
+                        stackedFifthOffsetX: undefined,
+                        stackedFifthOffsetY: undefined,
                       }
                     : {}),
                 })
@@ -626,10 +656,16 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                   ...(stackedFourthHeight === MIN_BIN_HEIGHT
                     ? {
                         stackedFourthLabel: undefined,
+                        stackedFifthHeight: undefined,
+                        stackedFifthLabel: undefined,
                         stackedFourthColumns: undefined,
                         stackedFourthRows: undefined,
                         stackedFourthOffsetX: undefined,
                         stackedFourthOffsetY: undefined,
+                        stackedFifthColumns: undefined,
+                        stackedFifthRows: undefined,
+                        stackedFifthOffsetX: undefined,
+                        stackedFifthOffsetY: undefined,
                       }
                     : {}),
                 })
@@ -782,6 +818,187 @@ const BinDetails: React.FC<BinDetailsProps> = ({
                     }
                     decreaseLabel="Move fourth stacked bin up"
                     increaseLabel="Move fourth stacked bin down"
+                  />
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+        {stackedFourthHeight !== undefined && !stackingBlocked ? (
+          <div className="mt-3">
+            <Stepper
+              label="Fifth stacked bin"
+              value={stackedFifthHeight !== undefined ? `${stackedFifthHeight}u` : "Off"}
+              canDecrease={stackedFifthHeight !== undefined}
+              canIncrease={
+                stackedFifthHeight === undefined || stackedFifthHeight < stackedMax
+              }
+              onDecrease={() =>
+                onChange({
+                  ...bin,
+                  stackedFifthHeight:
+                    stackedFifthHeight === MIN_BIN_HEIGHT
+                      ? undefined
+                      : unitMath.subtract(stackedFifthHeight ?? MIN_BIN_HEIGHT, 1),
+                  ...(stackedFifthHeight === MIN_BIN_HEIGHT
+                    ? {
+                        stackedFifthLabel: undefined,
+                        stackedFifthColumns: undefined,
+                        stackedFifthRows: undefined,
+                        stackedFifthOffsetX: undefined,
+                        stackedFifthOffsetY: undefined,
+                      }
+                    : {}),
+                })
+              }
+              onIncrease={() =>
+                onChange({
+                  ...bin,
+                  stackedFifthHeight:
+                    stackedFifthHeight === undefined
+                      ? MIN_BIN_HEIGHT
+                      : unitMath.min(stackedMax, unitMath.add(stackedFifthHeight, 1)),
+                })
+              }
+              decreaseLabel="Lower fifth stacked bin"
+              increaseLabel="Taller fifth stacked bin"
+            />
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {stackedFifthHintText}
+            </p>
+            {stackedFifthHeight !== undefined ? (
+              <div className="mt-3">
+                <BinContentsInput
+                  value={bin.stackedFifthLabel ?? ""}
+                  inputId={`bin-stacked-fifth-contents-${bin.id}`}
+                  label="Fifth stacked bin contents"
+                  hint="Printed on the fifth stacked bin's label."
+                  onCommit={(label) =>
+                    onChange({
+                      ...bin,
+                      stackedFifthLabel: label === "" ? undefined : label,
+                    })
+                  }
+                />
+              </div>
+            ) : null}
+            {stackedFifthHeight !== undefined ? (
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+                {stackedFifthFootprint.baseColumns > 1 ? (
+                  <Stepper
+                    label="Fifth stacked width"
+                    value={formatUnits(stackedFifthFootprint.width)}
+                    canDecrease={stackedFifthFootprint.columns > 1}
+                    canIncrease={
+                      stackedFifthFootprint.columns < stackedFifthFootprint.baseColumns
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFifthColumns: unitMath.subtract(
+                          stackedFifthFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFifthColumns: unitMath.add(
+                          stackedFifthFootprint.columns,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Narrower fifth stacked bin"
+                    increaseLabel="Wider fifth stacked bin"
+                  />
+                ) : null}
+                {stackedFifthFootprint.baseRows > 1 ? (
+                  <Stepper
+                    label="Fifth stacked depth"
+                    value={formatUnits(stackedFifthFootprint.depth)}
+                    canDecrease={stackedFifthFootprint.rows > 1}
+                    canIncrease={
+                      stackedFifthFootprint.rows < stackedFifthFootprint.baseRows
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFifthRows: unitMath.subtract(
+                          stackedFifthFootprint.rows,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFifthRows: unitMath.add(stackedFifthFootprint.rows, 1),
+                      })
+                    }
+                    decreaseLabel="Shallower fifth stacked bin"
+                    increaseLabel="Deeper fifth stacked bin"
+                  />
+                ) : null}
+                {stackedFifthFootprint.columns < stackedFifthFootprint.baseColumns ? (
+                  <Stepper
+                    label="Fifth stacked offset across"
+                    value={formatUnits(stackedFifthFootprint.offsetXMm)}
+                    canDecrease={stackedFifthFootprint.offsetX > 0}
+                    canIncrease={
+                      stackedFifthFootprint.offsetX <
+                      unitMath.subtract(
+                        stackedFifthFootprint.baseColumns,
+                        stackedFifthFootprint.columns
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFifthOffsetX: unitMath.subtract(
+                          stackedFifthFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFifthOffsetX: unitMath.add(
+                          stackedFifthFootprint.offsetX,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move fifth stacked bin left"
+                    increaseLabel="Move fifth stacked bin right"
+                  />
+                ) : null}
+                {stackedFifthFootprint.rows < stackedFifthFootprint.baseRows ? (
+                  <Stepper
+                    label="Fifth stacked offset down"
+                    value={formatUnits(stackedFifthFootprint.offsetYMm)}
+                    canDecrease={stackedFifthFootprint.offsetY > 0}
+                    canIncrease={
+                      stackedFifthFootprint.offsetY <
+                      unitMath.subtract(
+                        stackedFifthFootprint.baseRows,
+                        stackedFifthFootprint.rows
+                      )
+                    }
+                    onDecrease={() =>
+                      setStackedFootprint({
+                        stackedFifthOffsetY: unitMath.subtract(
+                          stackedFifthFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    onIncrease={() =>
+                      setStackedFootprint({
+                        stackedFifthOffsetY: unitMath.add(
+                          stackedFifthFootprint.offsetY,
+                          1
+                        ),
+                      })
+                    }
+                    decreaseLabel="Move fifth stacked bin up"
+                    increaseLabel="Move fifth stacked bin down"
                   />
                 ) : null}
               </div>

@@ -281,7 +281,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       request.labelTabs !== true &&
       request.scoop !== true &&
       request.bins.some((bin) => sanitizeStackedHeight(bin.stackedHeight) !== undefined) &&
-      "- Stacked bins on top: each bin with stacked bins prints one extra plain bin for each stacked layer that fits the printer, up to the first layer that doesn't, of that layer's height, to sit on the stacking lip below it (up to four layers total); a stacked bin can be smaller than the bin below and sit at an offset on its lip, where it can slide, and the third and fourth layers can each be smaller than the layer below and offset within it the same way; each stack gets one lid sized to its top printed bin, each printed stacked bin gets its own label, and bins left out of the print plan get no label.",
+      "- Stacked bins on top: each bin with stacked bins prints one extra plain bin for each stacked layer that fits the printer, up to the first layer that doesn't, of that layer's height, to sit on the stacking lip below it (up to five layers total); a stacked bin can be smaller than the bin below and sit at an offset on its lip, where it can slide, and the third, fourth, and fifth layers can each be smaller than the layer below and offset within it the same way; each stack gets one lid sized to its top printed bin, each printed stacked bin gets its own label, and bins left out of the print plan get no label.",
     bins.length > 0 &&
       request.labelTabs &&
       "- Label tabs: every bin has a raised tab above the stacking lip for a stuck-on label; another bin cannot stack on top of a tabbed bin.",

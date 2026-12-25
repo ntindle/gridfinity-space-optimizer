@@ -241,6 +241,48 @@ describe("buildThreeDBoxes", () => {
     ).toHaveLength(2);
   });
 
+  it("draws a fifth box on a five-layer stack and none for an orphan fifth", () => {
+    const stackedBins: Bin[] = [
+      {
+        id: "b1",
+        x: 0,
+        y: 0,
+        width: 168,
+        depth: 84,
+        height: 3,
+        label: "",
+        stackedHeight: 2,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedFifthHeight: 4,
+        stackedColumns: 3,
+        stackedRows: 2,
+        stackedThirdColumns: 2,
+        stackedThirdRows: 1,
+        stackedFourthColumns: 2,
+        stackedFourthRows: 1,
+        stackedFifthColumns: 1,
+        stackedFifthRows: 1,
+        stackedFifthOffsetX: 1,
+      },
+    ];
+    const binBoxes = buildThreeDBoxes(layout, stackedBins, drawerMm).filter(
+      (box) => box.kind === "bin"
+    );
+    expect(binBoxes).toHaveLength(5);
+    const fifth = binBoxes.find((box) => box.key === "bin:b1:stacked-fifth");
+    const fourth = binBoxes.find((box) => box.key === "bin:b1:stacked-fourth");
+    expect(fifth?.binId).toBe("b1");
+    expect(fifth?.width).toBe(42);
+    expect(fifth?.baseY).toBeGreaterThan(fourth?.baseY ?? 0);
+    const orphan: Bin[] = [
+      { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedHeight: 2, stackedThirdHeight: 2, stackedFifthHeight: 2 },
+    ];
+    expect(
+      buildThreeDBoxes(layout, orphan, drawerMm).filter((box) => box.kind === "bin")
+    ).toHaveLength(3);
+  });
+
   it("draws no third box for an orphan third layer", () => {
     const stackedBins: Bin[] = [
       { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "", stackedThirdHeight: 2 },

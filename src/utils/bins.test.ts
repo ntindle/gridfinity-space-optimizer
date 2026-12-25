@@ -36,6 +36,8 @@ import {
   sanitizeFoamPocketDepthMm,
   sanitizeStackedHeight,
   stackedFootprintOf,
+  stackedFifthFootprintOf,
+  stackedFifthHeightOf,
   stackedFourthFootprintOf,
   stackedFourthHeightOf,
   stackedThirdFootprintOf,
@@ -509,6 +511,44 @@ describe('groupBins', () => {
     expect(blocked[0].stackedCount).toBeUndefined();
   });
 
+  it('adds all stacked layers of a five-layer stack and drops an orphan fifth', () => {
+    const groups = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+          stackedFifthHeight: 5,
+        }),
+      ],
+      index
+    );
+    expect(groups.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(5);
+    expect(groups.map((group) => group.key)).toContain('bin:42:84x42x5');
+    const orphan = groupBins(
+      [bin({ id: 'a', width: 84, stackedHeight: 3, stackedThirdHeight: 2, stackedFifthHeight: 2 })],
+      index
+    );
+    expect(orphan.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(3);
+    const fourthTooTall = groupBins(
+      [
+        bin({
+          id: 'a',
+          width: 84,
+          stackedHeight: 2,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 9,
+          stackedFifthHeight: 2,
+        }),
+      ],
+      index,
+      { width: 256, depth: 256, height: 3 }
+    );
+    expect(fourthTooTall.reduce((sum, group) => sum + binGroupCount(group), 0)).toBe(3);
+  });
+
   it('drops only the too-tall fourth layer when it exceeds the height limit', () => {
     const groups = groupBins(
       [
@@ -629,6 +669,43 @@ describe('stacked bins', () => {
         bin({ height: 3, stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 4 })
       )
     ).toBeCloseTo(12 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM);
+    expect(
+      stackedLayerHeights(
+        bin({
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+          stackedFifthHeight: 5,
+        })
+      )
+    ).toEqual([3, 2, 4, 5]);
+    expect(
+      stackedLayerHeights(bin({ stackedHeight: 3, stackedThirdHeight: 2, stackedFifthHeight: 5 }))
+    ).toEqual([3, 2]);
+    expect(
+      stackedFifthHeightOf(
+        bin({
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+          stackedFifthHeight: 999,
+        })
+      )
+    ).toBe(MAX_BIN_HEIGHT);
+    expect(
+      stackedFifthHeightOf(bin({ stackedHeight: 3, stackedThirdHeight: 2, stackedFifthHeight: 2 }))
+    ).toBeUndefined();
+    expect(
+      stackedTotalHeightMm(
+        bin({
+          height: 3,
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+          stackedFifthHeight: 5,
+        })
+      )
+    ).toBeCloseTo(17 * BIN_HEIGHT_UNIT_MM + STACKING_LIP_HEIGHT_MM);
   });
 });
 
@@ -655,6 +732,31 @@ describe('printableStackedLayers', () => {
         8
       )
     ).toEqual([3]);
+  });
+
+  it('suppresses the fifth layer above a too-tall fourth layer', () => {
+    expect(
+      printableStackedLayers(
+        bin({
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 9,
+          stackedFifthHeight: 2,
+        }),
+        8
+      )
+    ).toEqual([3, 2]);
+    expect(
+      printableStackedLayers(
+        bin({
+          stackedHeight: 3,
+          stackedThirdHeight: 2,
+          stackedFourthHeight: 4,
+          stackedFifthHeight: 5,
+        }),
+        8
+      )
+    ).toEqual([3, 2, 4, 5]);
   });
 
   it('returns nothing when the first stacked layer is too tall', () => {
@@ -1061,6 +1163,50 @@ describe('stacked footprint', () => {
     expect(orphan.stackedFourthOffsetX).toBeUndefined();
   });
 
+  it('inherits the fourth footprint for the fifth layer and clamps to it', () => {
+    const base = {
+      width: 168,
+      depth: 126,
+      stackedHeight: 2,
+      stackedThirdHeight: 2,
+      stackedFourthHeight: 2,
+      stackedFifthHeight: 2,
+      stackedColumns: 3,
+      stackedRows: 2,
+      stackedOffsetX: 1,
+      stackedOffsetY: 1,
+      stackedThirdColumns: 2,
+      stackedThirdRows: 2,
+      stackedThirdOffsetX: 1,
+      stackedFourthColumns: 2,
+      stackedFourthRows: 1,
+      stackedFourthOffsetY: 1,
+    };
+    const inherited = stackedFifthFootprintOf(bin(base), 42);
+    expect([inherited.baseColumns, inherited.baseRows, inherited.columns, inherited.rows]).toEqual(
+      [2, 1, 2, 1]
+    );
+    expect([inherited.absoluteOffsetXMm, inherited.absoluteOffsetYMm]).toEqual([84, 84]);
+    const smaller = stackedFifthFootprintOf(
+      bin({ ...base, stackedFifthColumns: 1, stackedFifthRows: 99, stackedFifthOffsetX: 99 }),
+      42
+    );
+    expect([smaller.columns, smaller.rows, smaller.offsetX, smaller.offsetY]).toEqual([1, 1, 1, 0]);
+    expect(smaller.absoluteOffsetXMm).toBe(126);
+    const kept = clampStackedFootprint(
+      bin({ ...base, stackedFifthColumns: 1, stackedFifthOffsetX: 99 }),
+      42
+    );
+    expect(kept.stackedFifthColumns).toBe(1);
+    expect(kept.stackedFifthOffsetX).toBe(1);
+    const noFifth = clampStackedFootprint(
+      bin({ ...base, stackedFifthHeight: undefined, stackedFifthColumns: 1, stackedFifthOffsetX: 1 }),
+      42
+    );
+    expect(noFifth.stackedFifthColumns).toBeUndefined();
+    expect(noFifth.stackedFifthOffsetX).toBeUndefined();
+  });
+
   it('groups the fourth layer by its own footprint, not the third footprint', () => {
     const index = indexCells(gridCells(fullLayout));
     const groups = groupBins(
@@ -1300,6 +1446,57 @@ describe('sanitizeBins', () => {
     expect(bins[0].stackedFourthOffsetX).toBe(1);
     expect(bins[2].stackedFourthLabel).toBeUndefined();
     expect(bins[5].stackedFourthLabel).toHaveLength(MAX_LABEL_LENGTH);
+  });
+
+  it('carries fifth stacked layers, clamps them, and drops orphans', () => {
+    const bins = sanitizeBins([
+      bin({
+        id: 'a',
+        width: 168,
+        depth: 84,
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 4,
+        stackedFifthHeight: 5,
+        stackedFifthLabel: 'Pins',
+        stackedColumns: 3,
+        stackedThirdColumns: 2,
+        stackedFourthColumns: 2,
+        stackedFifthColumns: 1,
+        stackedFifthOffsetX: 1,
+      }),
+      bin({ id: 'b', stackedHeight: 3, stackedThirdHeight: 2, stackedFourthHeight: 2, stackedFifthHeight: 999 }),
+      bin({ id: 'c', stackedHeight: 3, stackedThirdHeight: 2, stackedFifthHeight: 2, stackedFifthLabel: 'Orphan' }),
+      bin({ id: 'd', stackedFifthHeight: 2, stackedFifthLabel: 'Orphan' }),
+      bin({
+        id: 'e',
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedFifthHeight: '2' as unknown as number,
+      }),
+      bin({
+        id: 'f',
+        stackedHeight: 3,
+        stackedThirdHeight: 2,
+        stackedFourthHeight: 2,
+        stackedFifthHeight: 2,
+        stackedFifthLabel: 'x'.repeat(500),
+      }),
+    ]);
+    expect(bins.map((item) => [item.id, item.stackedFifthHeight])).toEqual([
+      ['a', 5],
+      ['b', MAX_BIN_HEIGHT],
+      ['c', undefined],
+      ['d', undefined],
+      ['e', undefined],
+      ['f', 2],
+    ]);
+    expect(bins[0].stackedFifthLabel).toBe('Pins');
+    expect(bins[0].stackedFifthColumns).toBe(1);
+    expect(bins[0].stackedFifthOffsetX).toBe(1);
+    expect(bins[2].stackedFifthLabel).toBeUndefined();
+    expect(bins[5].stackedFifthLabel).toHaveLength(MAX_LABEL_LENGTH);
   });
 
   it('carries stacked footprint fields, clamping hostile values and dropping orphans', () => {

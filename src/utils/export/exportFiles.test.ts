@@ -81,7 +81,7 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(threeLayerFiles)).toContain('stl/bin-2x1-2u-x1.stl');
     expect(Object.keys(threeLayerFiles)).toContain('stl/lid-2x1-x1.stl');
     expect(Object.keys(threeLayerFiles)).not.toContain('stl/lid-2x1-x2.stl');
-    expect(strFromU8(threeLayerFiles['README.txt'])).toContain('up to four layers total');
+    expect(strFromU8(threeLayerFiles['README.txt'])).toContain('up to five layers total');
 
     const smaller = createPrintFiles(
       request({
@@ -130,7 +130,7 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(smallerThirdFiles)).toContain('stl/lid-1x1-x1.stl');
     expect(Object.keys(smallerThirdFiles)).not.toContain('stl/lid-2x1-x1.stl');
     expect(strFromU8(smallerThirdFiles['README.txt'])).toContain(
-      'the third and fourth layers can each be smaller than the layer below'
+      'the third, fourth, and fifth layers can each be smaller than the layer below'
     );
 
     const fourLayer = createPrintFiles(
@@ -159,6 +159,34 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(Object.keys(fourLayerFiles)).toContain('stl/bin-1x1-5u-x1.stl');
     expect(Object.keys(fourLayerFiles)).toContain('stl/lid-1x1-x1.stl');
     expect(Object.keys(fourLayerFiles)).not.toContain('stl/lid-2x1-x1.stl');
+
+    const fiveLayer = createPrintFiles(
+      request({
+        bins: [
+          bin({
+            id: 'a',
+            width: 168,
+            depth: 42,
+            height: 3,
+            stackedHeight: 2,
+            stackedThirdHeight: 4,
+            stackedFourthHeight: 5,
+            stackedFifthHeight: 6,
+            stackedColumns: 3,
+            stackedThirdColumns: 2,
+            stackedFourthColumns: 2,
+            stackedFifthColumns: 1,
+            stackedFifthOffsetX: 1,
+          }),
+        ],
+        lids: true,
+      })
+    );
+    const fiveLayerFiles = files(fiveLayer);
+    expect(Object.keys(fiveLayerFiles)).toContain('stl/bin-2x1-5u-x1.stl');
+    expect(Object.keys(fiveLayerFiles)).toContain('stl/bin-1x1-6u-x1.stl');
+    expect(Object.keys(fiveLayerFiles)).toContain('stl/lid-1x1-x1.stl');
+    expect(Object.keys(fiveLayerFiles)).not.toContain('stl/lid-2x1-x1.stl');
 
     const tabbed = createPrintFiles(
       request({ bins: [bin({ id: 'a', height: 3, stackedHeight: 2 })], labelTabs: true })

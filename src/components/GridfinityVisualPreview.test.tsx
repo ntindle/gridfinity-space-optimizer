@@ -235,6 +235,44 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(parseFloat(inset.style.height)).toBeCloseTo(100 / 3, 6);
   });
 
+  it("marks a five-layer stack and draws a fifth inset at its absolute offset", () => {
+    const { container } = render(
+      <Harness
+        initial={[
+          bin({
+            width: 168,
+            depth: 126,
+            stackedHeight: 2,
+            stackedThirdHeight: 3,
+            stackedFourthHeight: 4,
+            stackedFifthHeight: 5,
+            stackedColumns: 3,
+            stackedRows: 2,
+            stackedOffsetX: 1,
+            stackedOffsetY: 1,
+            stackedThirdColumns: 2,
+            stackedThirdRows: 2,
+            stackedThirdOffsetX: 1,
+            stackedFourthColumns: 2,
+            stackedFourthRows: 1,
+            stackedFourthOffsetY: 1,
+            stackedFifthColumns: 1,
+            stackedFifthRows: 1,
+            stackedFifthOffsetX: 1,
+          }),
+        ]}
+      />
+    );
+    expect(binButtons()[0]).toHaveAccessibleName(
+      /with stacked 2, 3, 4 and 5 unit bins on top.*fifth stacked size 1 × 1, offset 3 across and 2 down/
+    );
+    expect(screen.getByText("3u +4")).toBeInTheDocument();
+    const inset = container.querySelector("[data-stacked-fifth-footprint]") as HTMLElement;
+    expect(inset).not.toBeNull();
+    expect(inset.style.left).toBe("75%");
+    expect(inset.style.width).toBe("25%");
+  });
+
   it("draws only the third inset when the stacked bin matches the base", () => {
     const { container } = render(
       <Harness
