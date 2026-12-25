@@ -149,6 +149,25 @@ describe("parseSavedLayouts", () => {
     expect(parsed[0].snapshot.bins.map((item) => item.stackedFourthOffsetX)).toEqual([1, undefined]);
   });
 
+  it("carries fifth stacked layers through a snapshot round-trip and drops orphans", () => {
+    const layouts = [
+      entry({
+        snapshot: {
+          ...snapshot(),
+          bins: [
+            { id: "b1", x: 0, y: 0, width: 168, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedThirdHeight: 2, stackedFourthHeight: 2, stackedFifthHeight: 999, stackedFifthLabel: "Pins", stackedColumns: 3, stackedThirdColumns: 2, stackedFourthColumns: 2, stackedFifthColumns: 1, stackedFifthOffsetX: 1 },
+            { id: "b2", x: 168, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 2, stackedThirdHeight: 2, stackedFifthHeight: 2, stackedFifthLabel: "Orphan" },
+          ],
+        },
+      }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFifthHeight)).toEqual([20, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFifthLabel)).toEqual(["Pins", undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFifthColumns)).toEqual([1, undefined]);
+    expect(parsed[0].snapshot.bins.map((item) => item.stackedFifthOffsetX)).toEqual([1, undefined]);
+  });
+
   it("defaults magnets to false for a legacy snapshot without the field", () => {
     const legacy = entry({
       snapshot: { ...snapshot(), magnets: undefined } as unknown as SavedLayoutSnapshot,

@@ -282,6 +282,23 @@ describe("layoutFile", () => {
     expect(parsed?.snapshot.bins.map((bin) => bin.stackedFourthOffsetY)).toEqual([undefined, undefined]);
   });
 
+  it("carries fifth stacked layers through the file round-trip and drops orphans", () => {
+    const withFifth = {
+      ...snapshot(),
+      bins: [
+        { id: "b1", x: 0, y: 0, width: 168, depth: 84, height: 3, label: "Screws", stackedHeight: 4, stackedLabel: "Nails", stackedThirdHeight: 2, stackedThirdLabel: "Bolts", stackedFourthHeight: 3, stackedFourthLabel: "Washers", stackedFifthHeight: 2, stackedFifthLabel: "Pins", stackedColumns: 3, stackedRows: 2, stackedThirdColumns: 2, stackedThirdRows: 1, stackedFourthColumns: 2, stackedFourthRows: 1, stackedFifthColumns: 1, stackedFifthRows: 1, stackedFifthOffsetX: 1, stackedFifthOffsetY: 0 },
+        { id: "b2", x: 168, y: 0, width: 42, depth: 42, height: 3, label: "", stackedHeight: 2, stackedThirdHeight: 2, stackedFifthHeight: 2, stackedFifthLabel: "Orphan" },
+      ],
+    };
+    const parsed = parseLayoutFile(serializeLayoutFile(withFifth, "Workshop"));
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthHeight)).toEqual([2, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthLabel)).toEqual(["Pins", undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthColumns)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthRows)).toEqual([undefined, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthOffsetX)).toEqual([1, undefined]);
+    expect(parsed?.snapshot.bins.map((bin) => bin.stackedFifthOffsetY)).toEqual([undefined, undefined]);
+  });
+
   it("slugifies the download filename", () => {
     expect(layoutFileName("Workshop Drawer!")).toBe("workshop-drawer.json");
     expect(layoutFileName("15 × 12 in layout")).toBe("15x12in-layout.json");

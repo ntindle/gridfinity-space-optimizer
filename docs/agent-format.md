@@ -91,13 +91,17 @@ even though the planner stores them locally and layout JSON carries them:
   (`holder`), foam pocket depth (`foamPocketDepthMm`), stacked height and
   stacked label (`stackedHeight`, `stackedLabel`), third stacked height
   and label (`stackedThirdHeight`, `stackedThirdLabel`), fourth stacked
-  height and label (`stackedFourthHeight`, `stackedFourthLabel`), the
+  height and label (`stackedFourthHeight`, `stackedFourthLabel`), fifth
+  stacked height and label (`stackedFifthHeight`, `stackedFifthLabel`),
+  the
   stacked footprint and offset (`stackedColumns`, `stackedRows`,
   `stackedOffsetX`, `stackedOffsetY`), the third stacked footprint and
   offset (`stackedThirdColumns`, `stackedThirdRows`,
-  `stackedThirdOffsetX`, `stackedThirdOffsetY`), and the fourth stacked
+  `stackedThirdOffsetX`, `stackedThirdOffsetY`), the fourth stacked
   footprint and offset (`stackedFourthColumns`, `stackedFourthRows`,
-  `stackedFourthOffsetX`, `stackedFourthOffsetY`).
+  `stackedFourthOffsetX`, `stackedFourthOffsetY`), and the fifth stacked
+  footprint and offset (`stackedFifthColumns`, `stackedFifthRows`,
+  `stackedFifthOffsetX`, `stackedFifthOffsetY`).
 
 A layout opened from a share link therefore loses exactly that state; use
 layout JSON (below) for a lossless transfer.
@@ -183,7 +187,9 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   is present; an orphan third layer is dropped on import),
   `stackedFourthHeight`, `stackedFourthLabel` (the fourth layer is valid
   only when `stackedThirdHeight` is present; an orphan fourth layer is
-  dropped on import),
+  dropped on import), `stackedFifthHeight`, `stackedFifthLabel` (the
+  fifth layer is valid only when `stackedFourthHeight` is present; an
+  orphan fifth layer is dropped on import),
   `stackedColumns`, `stackedRows`, `stackedOffsetX`, `stackedOffsetY`
   (the stacked bin's footprint and offset in cells of the bin's own cell
   size, 42 mm or 21 mm half-grid; absent means the same footprint as the
@@ -200,7 +206,13 @@ validated by `sanitizeBins` in `src/utils/bins.ts`):
   the same cells; absent means the fourth layer inherits the third
   footprint at offset 0 within it, values are clamped to the third
   footprint on import, and the fields are dropped when
-  `stackedFourthHeight` is absent).
+  `stackedFourthHeight` is absent), `stackedFifthColumns`,
+  `stackedFifthRows`, `stackedFifthOffsetX`, `stackedFifthOffsetY` (the
+  fifth layer's footprint and its offset within the fourth bin, in the
+  same cells; absent means the fifth layer inherits the fourth footprint
+  at offset 0 within it, values are clamped to the fourth footprint on
+  import, and the fields are dropped when `stackedFifthHeight` is
+  absent).
 
 ### Import behaviour
 

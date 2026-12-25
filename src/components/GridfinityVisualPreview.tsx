@@ -34,6 +34,7 @@ import {
   formatUnits,
   placeBin,
   stackedFootprintOf,
+  stackedFifthFootprintOf,
   stackedFourthFootprintOf,
   stackedLayerHeights,
   stackedThirdFootprintOf,
@@ -729,6 +730,15 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                       (stackedFourthFootprint.columns <
                         stackedFourthFootprint.baseColumns ||
                         stackedFourthFootprint.rows < stackedFourthFootprint.baseRows);
+                    const stackedFifthFootprint = stackedFifthFootprintOf(
+                      bin,
+                      binStep(bin, index, baseStep)
+                    );
+                    const stackedFifthSmaller =
+                      stackedLayers.length > 3 &&
+                      (stackedFifthFootprint.columns <
+                        stackedFifthFootprint.baseColumns ||
+                        stackedFifthFootprint.rows < stackedFifthFootprint.baseRows);
                     return (
                       <div
                         key={bin.id}
@@ -757,7 +767,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                           }}
                         >
                           <span className="sr-only">
-                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : stackedLayers.length === 2 ? `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins` : `stacked ${stackedLayers[0]}, ${stackedLayers[1]} and ${stackedLayers[2]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}${stackedThirdSmaller ? `, third stacked size ${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}, offset ${formatUnits(stackedThirdFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedThirdFootprint.absoluteOffsetYMm)} down` : ""}${stackedFourthSmaller ? `, fourth stacked size ${binSizeLabel({ width: stackedFourthFootprint.width, depth: stackedFourthFootprint.depth })}, offset ${formatUnits(stackedFourthFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedFourthFootprint.absoluteOffsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
+                            {`Bin ${size}, ${bin.height} units tall${bin.label ? `, ${bin.label}` : ""}${stackedLayers.length > 0 ? `, with ${stackedLayers.length === 1 ? `a stacked ${stackedLayers[0]} unit bin` : stackedLayers.length === 2 ? `stacked ${stackedLayers[0]} and ${stackedLayers[1]} unit bins` : stackedLayers.length === 3 ? `stacked ${stackedLayers[0]}, ${stackedLayers[1]} and ${stackedLayers[2]} unit bins` : `stacked ${stackedLayers[0]}, ${stackedLayers[1]}, ${stackedLayers[2]} and ${stackedLayers[3]} unit bins`} on top${stackedSmaller ? `, stacked size ${binSizeLabel({ width: stackedFootprint.width, depth: stackedFootprint.depth })}, offset ${formatUnits(stackedFootprint.offsetXMm)} across and ${formatUnits(stackedFootprint.offsetYMm)} down` : ""}${stackedThirdSmaller ? `, third stacked size ${binSizeLabel({ width: stackedThirdFootprint.width, depth: stackedThirdFootprint.depth })}, offset ${formatUnits(stackedThirdFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedThirdFootprint.absoluteOffsetYMm)} down` : ""}${stackedFourthSmaller ? `, fourth stacked size ${binSizeLabel({ width: stackedFourthFootprint.width, depth: stackedFourthFootprint.depth })}, offset ${formatUnits(stackedFourthFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedFourthFootprint.absoluteOffsetYMm)} down` : ""}${stackedFifthSmaller ? `, fifth stacked size ${binSizeLabel({ width: stackedFifthFootprint.width, depth: stackedFifthFootprint.depth })}, offset ${formatUnits(stackedFifthFootprint.absoluteOffsetXMm)} across and ${formatUnits(stackedFifthFootprint.absoluteOffsetYMm)} down` : ""}` : ""}${issue ? ", needs attention" : ""}`}
                           </span>
                           {stackedSmaller ? (
                             <span
@@ -807,6 +817,25 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                                 ),
                                 width: percent(stackedFourthFootprint.width, bin.width),
                                 height: percent(stackedFourthFootprint.depth, bin.depth),
+                              }}
+                            />
+                          ) : null}
+                          {stackedFifthSmaller ? (
+                            <span
+                              aria-hidden="true"
+                              data-stacked-fifth-footprint=""
+                              className="bin-stacked-fifth-footprint"
+                              style={{
+                                left: percent(
+                                  stackedFifthFootprint.absoluteOffsetXMm,
+                                  bin.width
+                                ),
+                                top: percent(
+                                  stackedFifthFootprint.absoluteOffsetYMm,
+                                  bin.depth
+                                ),
+                                width: percent(stackedFifthFootprint.width, bin.width),
+                                height: percent(stackedFifthFootprint.depth, bin.depth),
                               }}
                             />
                           ) : null}

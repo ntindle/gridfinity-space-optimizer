@@ -422,6 +422,14 @@
     pointer-events: none;
   }
 
+  .bin-stacked-fifth-footprint {
+    position: absolute;
+    border: 1.5px double currentColor;
+    border-radius: 3px;
+    opacity: 0.85;
+    pointer-events: none;
+  }
+
   .bin-label {
     display: none;
     max-width: 100%;
