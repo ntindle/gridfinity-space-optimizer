@@ -65,3 +65,7 @@
 
 - There is no account, login, or server-side storage. Layouts live on the
   device or travel in a share link or a layout JSON file.
+- The planner itself sells nothing. The print plan's optional "Order this
+  printed" flow quotes the plan through Slant 3D's print farm; the customer
+  pays Slant 3D directly at Slant's checkout, and Slant prints, ships, and
+  supports the order. Labels, magnets, and assembly are not included.
