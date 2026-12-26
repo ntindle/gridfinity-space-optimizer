@@ -384,7 +384,7 @@ export const TRUST_PAGES = [
       "How Gridfinity Layout handles your data: cookieless PostHog analytics with no person profiles, layouts stored on your device, and share links that encode the layout in the URL.",
     h1: "Privacy",
     intro: [
-      "Last updated 2026-12-09.",
+      "Last updated 2026-12-26.",
       "Gridfinity Layout is a free planner with no account and no sign-up. Your layouts are planned in your browser. This page describes the analytics the site collects, what stays on your device, and how share links work.",
     ],
     sections: [
@@ -449,6 +449,12 @@ export const TRUST_PAGES = [
         heading: "Share links",
         paragraphs: [
           "A share link encodes the layout itself in the URL, including bin labels. Anyone who has the link can open it and see that layout, so treat a share link like the layout it contains. The layout is in the link, not stored on a server.",
+        ],
+      },
+      {
+        heading: "MCP server for agents",
+        paragraphs: [
+          "Gridfinity Layout offers an MCP endpoint at gridfinitylayout.com/mcp so AI assistants can plan a drawer and hand back a share link. Whatever an assistant sends there — drawer dimensions, printer choice, and any placed bins with their labels — is processed to compute the answer and is not stored. The endpoint keeps a short-lived in-memory count of recent requests per client address to enforce its rate limit; that count is never written to disk or sent to analytics. Using the planner in your browser does not contact this endpoint.",
         ],
       },
       {

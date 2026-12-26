@@ -1,9 +1,39 @@
-# Agent format: share links and layout JSON
+# Agent format: MCP server, share links, and layout JSON
 
-This document describes the two machine-readable layout formats Gridfinity
-Layout offers, grounded in the code that reads and writes them. There is no
-MCP server, API endpoint, or agent tool endpoint; agents should build and
-read these formats directly.
+This document describes the machine-readable surfaces Gridfinity Layout
+offers agents, grounded in the code that reads and writes them: an MCP
+server for planning, plus the share-link and layout-JSON formats.
+
+## MCP server (`POST /mcp`)
+
+`https://gridfinitylayout.com/mcp` is a stateless streamable-HTTP MCP
+endpoint (JSON-RPC POST; `GET` returns 405 because there is no server-sent
+event stream). No account or API key; CORS is open for browser agents.
+Protocol versions 2025-06-18, 2025-03-26, and 2024-11-05 are accepted.
+Requests are capped at 64 KiB and rate-limited per client IP; nothing sent
+to the endpoint is stored. Sources: `netlify/functions/mcp.mts`,
+`src/mcp/handler.ts`, `src/mcp/tools.ts`.
+
+Tools (all read-only):
+
+- `plan_drawer` — `drawer_width` and `drawer_depth` (interior size), `unit`
+  (`"in"` default, or `"mm"`), optional `printer` preset name or
+  `custom_printer` (`x_mm`/`y_mm`/`z_mm`), `num_drawers` (1–100),
+  `use_half_size`, `prefer_half_size`, `prefer_uniform_baseplates`, and
+  optional `bins` (at most 200; `x`/`y`/`width`/`depth` in 21 mm half-grid
+  steps, `height` in 7 mm height units, optional `label`). Returns the grid
+  size and remainders, baseplate/spacer counts per drawer and in total
+  (baseplate keys are width × depth in grid cells, spacer keys are
+  millimetres), warnings for placed bins that do not fit the printer, and a
+  `share_url` in the format below. The plan is computed by the same
+  `calculateGrids` the planner uses.
+- `bin_dimensions` — `width_units`/`depth_units` (multiples of 0.5) and
+  `height_units` (2–20); returns nominal and printed outer millimetres.
+- `printer_fit` — bin size in units plus `printer` or `custom_printer`;
+  returns `fits_bed` (rotation and 45° diagonal placement included, same
+  clearance as the print plan), `fits_height`, and `max_bin_height_units`.
+- `list_printers` — every printer preset name with its bed size in
+  millimetres.
 
 Sources: `src/utils/shareLayout.ts` (`SHARE_VERSION`, `MAX_SHARE_PARAM_LENGTH`,
 `LONG_SHARE_PARAM_LENGTH`), `src/utils/layoutFile.ts`
@@ -37,8 +67,8 @@ All field names are the exact keys `encodeShareSettings` writes and
 | Key | Type | Meaning |
 | --- | --- | --- |
 | `v` | number | Format version. `2` (current). |
-| `dw` | number | Drawer width in the layout's active unit, greater than 0 and at most 200. |
-| `dh` | number | Drawer depth in the layout's active unit, greater than 0 and at most 200. |
+| `dw` | number | Drawer width in inches (the planner's internal unit; `mm` only picks the display unit), greater than 0 and at most 200. |
+| `dh` | number | Drawer depth in inches, greater than 0 and at most 200. |
 | `p` | string | Selected printer: a named preset from `printerSizes`, or `"Custom Printer"`. |
 | `c` | object, optional | Custom printer size, present only when `p` is `"Custom Printer"`. `{ x, y, z }`, each greater than 0 and at most 2000, plus an optional `exclusionZone` with any of `front`, `back`, `left`, `right`, each 0 to 1000. |
 | `hs` | boolean | Half-size bins enabled. |
@@ -142,7 +172,7 @@ passes `sanitizeSnapshot` is a valid layout.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `drawerSize` | `{ width, height }` | Drawer size in the active unit. |
+| `drawerSize` | `{ width, height }` | Drawer size in inches (the planner's internal unit; `useMm` only picks the display unit). |
 | `selectedPrinter` | string | Named printer preset, or `"Custom Printer"`. |
 | `useHalfSize` | boolean | Half-size bins enabled. |
 | `preferHalfSize` | boolean | Prefer half-size baseplates. |

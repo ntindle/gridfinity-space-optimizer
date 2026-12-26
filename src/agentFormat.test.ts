@@ -123,13 +123,14 @@ describe("llms.txt", () => {
     }
   });
 
-  it("lists the trust pages and the repository, and claims no MCP server", () => {
+  it("lists the trust pages, the repository, and the MCP endpoint", () => {
     for (const path of ["/privacy/", "/about/", "/contact/"]) {
       expect(llmsTxt).toContain(`https://gridfinitylayout.com${path}`);
     }
     expect(llmsTxt).toContain("https://github.com/ntindle/gridfinity-space-optimizer");
-    expect(llmsTxt).toContain("no MCP server");
-    expect(llmsTxt).not.toContain("/api/mcp");
+    expect(llmsTxt).toContain("https://gridfinitylayout.com/mcp");
+    expect(llmsTxt).toContain("plan_drawer");
+    expect(llmsTxt).not.toContain("no MCP server");
   });
 
   it("links only to gridfinitylayout.com and the repository", () => {
