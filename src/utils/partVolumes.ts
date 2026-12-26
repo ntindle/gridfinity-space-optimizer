@@ -11,11 +11,13 @@ import {
   LID_LIP_DEPTH_MM,
   LID_LIP_THICKNESS_MM,
   LID_THICKNESS_MM,
-  MAGNET_HOLE_DEPTH_MM,
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
   SCOOP_SPAN_END_FRACTION,
   SCOOP_SPAN_START_FRACTION,
   holderLayout,
   magnetHoleCount,
+  sanitizeMagnetThickness,
   screwHoleCount,
 } from "@/utils/bins";
 import type { HolderKind } from "@/types";
@@ -377,8 +379,14 @@ export const ringAreaMm2 = (ring: Point[]): number => {
   return abs(area);
 };
 
-export const magnetPocketVolumeMm3 = (): number =>
-  unitMath.multiply(ringAreaMm2(magnetHoleRing()), MAGNET_HOLE_DEPTH_MM);
+export const magnetPocketVolumeMm3 = (
+  diameterMm: number = MAGNET_DIAMETER_DEFAULT_MM,
+  thicknessMm: number = MAGNET_THICKNESS_DEFAULT_MM
+): number =>
+  unitMath.multiply(
+    ringAreaMm2(magnetHoleRing(diameterMm)),
+    sanitizeMagnetThickness(thicknessMm)
+  );
 
 export const screwHoleVolumeMm3 = (depthMm: number): number =>
   unitMath.multiply(ringAreaMm2(screwHoleRing()), depthMm);
@@ -528,7 +536,10 @@ export const partVolumeMm3 = (part: PrintPartSummary): number => {
       bin = unitMath.subtract(
         bin,
         unitMath.multiply(
-          magnetPocketVolumeMm3(),
+          magnetPocketVolumeMm3(
+            part.binGeometry.magnetDiameter,
+            part.binGeometry.magnetThickness
+          ),
           magnetHoleCount(part.binGeometry.columns, part.binGeometry.rows)
         )
       );
@@ -539,7 +550,10 @@ export const partVolumeMm3 = (part: PrintPartSummary): number => {
         unitMath.multiply(
           screwHoleVolumeMm3(
             part.binGeometry.magnetHoles
-              ? unitMath.subtract(BIN_BASE_HEIGHT, MAGNET_HOLE_DEPTH_MM)
+              ? unitMath.subtract(
+                  BIN_BASE_HEIGHT,
+                  sanitizeMagnetThickness(part.binGeometry.magnetThickness)
+                )
               : BIN_BASE_HEIGHT
           ),
           screwHoleCount(part.binGeometry.columns, part.binGeometry.rows)

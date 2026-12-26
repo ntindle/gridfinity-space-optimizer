@@ -78,6 +78,28 @@ describe('useGridfinitySettings scoop/vase mode', () => {
     expect(mockStorage['gridfinity_foamThickness']).toBe('50');
   });
 
+  it('persists magnet size settings and clamps them', () => {
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.magnetDiameter).toBe(6);
+    expect(result.current.magnetThickness).toBe(2);
+    act(() => {
+      result.current.setMagnetDiameter(99);
+      result.current.setMagnetThickness(0);
+    });
+    expect(result.current.magnetDiameter).toBe(8);
+    expect(result.current.magnetThickness).toBe(1);
+    expect(mockStorage['gridfinity_magnetDiameter']).toBe('8');
+    expect(mockStorage['gridfinity_magnetThickness']).toBe('1');
+  });
+
+  it('sanitizes a hostile persisted magnet size on load', () => {
+    mockStorage['gridfinity_magnetDiameter'] = '"wide"';
+    mockStorage['gridfinity_magnetThickness'] = '99';
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.magnetDiameter).toBe(6);
+    expect(result.current.magnetThickness).toBe(3);
+  });
+
   it('sanitizes a hostile persisted foam thickness on load', () => {
     mockStorage['gridfinity_foamThickness'] = '"thick"';
     const { result } = renderHook(() => useGridfinitySettings());

@@ -30,6 +30,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   dividerCount: 0,
   lids: false,
   magnets: false,
+  magnetDiameter: 6,
+  magnetThickness: 2,
   screws: false,
   scoop: false,
   vaseMode: false,

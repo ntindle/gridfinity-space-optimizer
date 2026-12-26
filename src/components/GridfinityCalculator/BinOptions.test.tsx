@@ -23,6 +23,10 @@ const renderOptions = (overrides: Partial<ComponentProps<typeof BinOptions>> = {
     setLids: vi.fn(),
     magnets: false,
     setMagnets: vi.fn(),
+    magnetDiameter: 6,
+    setMagnetDiameter: vi.fn(),
+    magnetThickness: 2,
+    setMagnetThickness: vi.fn(),
     screws: false,
     setScrews: vi.fn(),
     scoop: false,
@@ -298,6 +302,34 @@ describe('BinOptions', () => {
     expect(props.setMagnets).toHaveBeenCalledWith(true);
     expect(screen.getByRole('switch', { name: 'Magnet holes in bins' })).toHaveAccessibleDescription(
       /Ø6.2 mm magnet pocket/
+    );
+  });
+
+  it('hides the magnet size steppers when magnet holes are off', () => {
+    renderOptions();
+    expect(screen.queryByRole('button', { name: 'Larger magnet diameter' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Thicker magnet' })).toBeNull();
+  });
+
+  it('shows magnet size steppers when magnet holes are on', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions({ magnets: true });
+    expect(screen.getByRole('button', { name: 'Larger magnet diameter' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Thicker magnet' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Larger magnet diameter' }));
+    expect(props.setMagnetDiameter).toHaveBeenCalledWith(6.5);
+    await user.click(screen.getByRole('button', { name: 'Thicker magnet' }));
+    expect(props.setMagnetThickness).toHaveBeenCalledWith(2.5);
+  });
+
+  it('disables the magnet size steppers at the bounds and describes the pocket', () => {
+    renderOptions({ magnets: true, magnetDiameter: 8, magnetThickness: 1 });
+    expect(screen.getByRole('button', { name: 'Larger magnet diameter' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Smaller magnet diameter' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Thinner magnet' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Thicker magnet' })).toBeEnabled();
+    expect(screen.getByRole('switch', { name: 'Magnet holes in bins' })).toHaveAccessibleDescription(
+      /Ø8.2 mm magnet pocket, 1 mm deep/
     );
   });
 

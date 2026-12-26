@@ -9,16 +9,22 @@ import {
   LABEL_TAB_ABOVE_LIP_MM,
   LID_LIP_DEPTH_MM,
   LID_THICKNESS_MM,
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
   binGroupCount,
   binIssues,
   binOuterSize,
   binSizeLabel,
   dividerPositionsText,
   gridCells,
+  formatMagnetMm,
   groupBins,
+  isDefaultMagnetSize,
   indexCells,
   maxBinHeight,
   printableStackedLayers,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
   stackedFootprintOf,
   stackedFifthFootprintOf,
   stackedFourthFootprintOf,
@@ -52,6 +58,8 @@ export interface PrintPartSummary {
     dividerCount?: number;
     dividerPositions?: number[];
     magnetHoles?: boolean;
+    magnetDiameter?: number;
+    magnetThickness?: number;
     screwHoles?: boolean;
     scoop?: boolean;
     vaseMode?: boolean;
@@ -76,6 +84,8 @@ export interface CollectPrintPartsRequest {
   dividerCount?: number;
   lids?: boolean;
   magnets?: boolean;
+  magnetDiameter?: number;
+  magnetThickness?: number;
   screws?: boolean;
   scoop?: boolean;
   vaseMode?: boolean;
@@ -101,6 +111,8 @@ const binParts = (
   dividerCount: number,
   lids: boolean,
   magnets: boolean,
+  magnetDiameter: number,
+  magnetThickness: number,
   screws: boolean,
   scoop: boolean,
   vaseMode: boolean
@@ -116,19 +128,23 @@ const binParts = (
     const half = group.cellSize === HALF_GRID_SIZE;
     const size = binSizeLabel(group);
     const holder = group.holder ? holderPreset(group.holder) : undefined;
+    const customMagnet =
+      magnets && !isDefaultMagnetSize(magnetDiameter, magnetThickness);
+    const magnetSize = `${formatMagnetMm(magnetDiameter)}x${formatMagnetMm(magnetThickness)}`;
+    const magnetLabel = `${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm`;
     const label = `Bin ${size} · ${group.height}u${half ? " · half-grid feet" : ""}${
       group.dividerPositions && !holder ? ` · dividers at ${dividerPositionsText(group.dividerPositions)}` : ""
-    }${holder ? ` · ${holder.label}` : ""}${magnets ? " · magnet holes" : ""}${screws ? " · screw holes" : ""}${scoop ? " · scoop" : ""}${vaseMode ? " · vase mode" : ""}`;
+    }${holder ? ` · ${holder.label}` : ""}${magnets ? (customMagnet ? ` · magnet holes ${magnetLabel}` : " · magnet holes") : ""}${screws ? " · screw holes" : ""}${scoop ? " · scoop" : ""}${vaseMode ? " · vase mode" : ""}`;
     const outer = binOuterSize(group);
     return {
-      key: group.key,
+      key: customMagnet ? `${group.key}:magnets-${magnetSize}` : group.key,
       kind: "bin",
       swatch: "bin",
       label,
       stem: slug(
         `bin ${size} ${group.height}u${half ? " half grid" : ""}${
           group.dividerPositions && !holder ? ` dividers ${dividerPositionsText(group.dividerPositions)}` : ""
-        }${holder ? ` ${holder.stem}` : ""}${magnets ? " magnets" : ""}${screws ? " screws" : ""}${scoop ? " scoop" : ""}${vaseMode ? " vase-mode" : ""}`
+        }${holder ? ` ${holder.stem}` : ""}${magnets ? (customMagnet ? ` magnets-${magnetSize}` : " magnets") : ""}${screws ? " screws" : ""}${scoop ? " scoop" : ""}${vaseMode ? " vase-mode" : ""}`
       ),
       width: outer.width,
       depth: outer.depth,
@@ -143,6 +159,7 @@ const binParts = (
         ...(dividerCount && !holder ? { dividerCount } : {}),
         ...(group.dividerPositions && !holder ? { dividerPositions: group.dividerPositions } : {}),
         ...(magnets ? { magnetHoles: true as const } : {}),
+        ...(customMagnet ? { magnetDiameter, magnetThickness } : {}),
         ...(screws ? { screwHoles: true as const } : {}),
         ...(scoop ? { scoop: true as const } : {}),
         ...(vaseMode ? { vaseMode: true as const } : {}),
@@ -357,6 +374,8 @@ export const collectPrintParts = (
     request.dividerCount ?? 0,
     request.lids === true,
     request.magnets === true,
+    sanitizeMagnetDiameter(request.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM),
+    sanitizeMagnetThickness(request.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM),
     request.screws === true,
     request.scoop === true,
     request.vaseMode === true

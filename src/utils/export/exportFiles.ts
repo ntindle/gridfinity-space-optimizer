@@ -9,7 +9,15 @@ import {
   testFitParts,
   type PrintPartSummary,
 } from "@/utils/printParts";
-import { sanitizeStackedHeight } from "@/utils/bins";
+import {
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
+  formatMagnetMm,
+  magnetPocketDiameterMm,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
+  sanitizeStackedHeight,
+} from "@/utils/bins";
 import type { Bin, CornerCutout, DrawerSize, LayoutItem, Obstacle, PrinterSize } from "@/types";
 import { baseplateMesh, spacerMesh } from "./gridfinityMesh";
 import { layoutDxfPlan } from "./layoutDxf";
@@ -48,6 +56,8 @@ export interface ExportRequest {
   dividerCount?: number;
   lids?: boolean;
   magnets?: boolean;
+  magnetDiameter?: number;
+  magnetThickness?: number;
   screws?: boolean;
   scoop?: boolean;
   vaseMode?: boolean;
@@ -85,6 +95,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     dividerCount: request.dividerCount,
     lids: request.lids,
     magnets: request.magnets,
+    magnetDiameter: request.magnetDiameter,
+    magnetThickness: request.magnetThickness,
     screws: request.screws,
     scoop: request.scoop,
     vaseMode: request.vaseMode,
@@ -236,6 +248,12 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     );
   });
 
+  const magnetDiameter = sanitizeMagnetDiameter(
+    request.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM
+  );
+  const magnetThickness = sanitizeMagnetThickness(
+    request.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM
+  );
   const drawer = drawerSizeMm(request.drawerSize);
   const prints = plates.reduce((sum, { plate }) => unitMath.add(sum, plate.copies), 0);
   const drawers =
@@ -261,7 +279,7 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
       "- Baseplate connectors: split baseplates join by vertical drop-in with a dovetail tab on one side of each split seam and a matching recess on the other, 2.5 mm tall at the base of the 5 mm frame, 2 mm deep with 0.4 mm clearance; lift one plate and lower its recess onto the tab.",
     bins.length > 0 &&
       (request.magnets
-        ? `- Bins follow the Gridfinity spec: 7 mm height units plus a stacking lip, ${request.vaseMode ? "a single 0.45 mm wall" : "0.95 mm walls"}, with a Ø6.2 × 2 mm magnet pocket centered under each corner cell; press a 6 × 2 mm magnet into each pocket from below.`
+        ? `- Bins follow the Gridfinity spec: 7 mm height units plus a stacking lip, ${request.vaseMode ? "a single 0.45 mm wall" : "0.95 mm walls"}, with a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} × ${formatMagnetMm(magnetThickness)} mm magnet pocket centered under each corner cell; press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below.`
         : `- Bins follow the Gridfinity spec: 7 mm height units plus a stacking lip, ${request.vaseMode ? "a single 0.45 mm wall" : "0.95 mm walls"}, no magnet holes.`),
     bins.length > 0 &&
       request.screws &&

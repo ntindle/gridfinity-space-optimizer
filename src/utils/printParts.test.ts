@@ -163,6 +163,58 @@ describe('collectPrintParts', () => {
     expect(magnet.parts[0].height).toBe(plain.parts[0].height);
   });
 
+  it('suffixes only a non-default magnet size in label, stem, key, and geometry', () => {
+    const custom = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'one', label: 'Screws' })],
+      numDrawers: 1,
+      printerSize: A1,
+      magnets: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    });
+    expect(custom.parts[0].binGeometry).toEqual({
+      columns: 2,
+      rows: 1,
+      cellSize: 42,
+      height: 6,
+      magnetHoles: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    });
+    expect(custom.parts[0].label).toBe('Bin 2 × 1 · 6u · magnet holes 8 × 3 mm');
+    expect(custom.parts[0].stem).toBe('bin-2x1-6u-magnets-8x3');
+    expect(custom.parts[0].key).toContain(':magnets-8x3');
+    const explicitDefault = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'one', label: 'Screws' })],
+      numDrawers: 1,
+      printerSize: A1,
+      magnets: true,
+      magnetDiameter: 6,
+      magnetThickness: 2,
+    });
+    expect(explicitDefault.parts[0].label).toBe('Bin 2 × 1 · 6u · magnet holes');
+    expect(explicitDefault.parts[0].stem).toBe('bin-2x1-6u-magnets');
+    expect(explicitDefault.parts[0].binGeometry).toEqual({
+      columns: 2,
+      rows: 1,
+      cellSize: 42,
+      height: 6,
+      magnetHoles: true,
+    });
+    const hostile = collectPrintParts({
+      layout,
+      bins: [bin({ id: 'one', label: 'Screws' })],
+      numDrawers: 1,
+      printerSize: A1,
+      magnets: true,
+      magnetDiameter: 99,
+      magnetThickness: -5,
+    });
+    expect(hostile.parts[0].stem).toBe('bin-2x1-6u-magnets-8x1');
+  });
+
   it('marks screw bins with the screw flag, label suffix, and screws stem', () => {
     const plain = collectPrintParts({
       layout,

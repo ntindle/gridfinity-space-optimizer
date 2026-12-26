@@ -1,7 +1,14 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { usePersistedState } from './usePersistedState';
 import { migrateLegacySettings } from './useLegacyMigration';
-import { sanitizeBins, sanitizeDividerCount } from '@/utils/bins';
+import {
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
+  sanitizeBins,
+  sanitizeDividerCount,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
+} from '@/utils/bins';
 import { sanitizeObstacles } from '@/utils/obstacles';
 import { sanitizeCornerCutouts } from '@/utils/cornerCutouts';
 import {
@@ -25,6 +32,8 @@ export const LABEL_TABS_STORAGE_KEY = 'gridfinity_labelTabs';
 export const DIVIDERS_STORAGE_KEY = 'gridfinity_dividers';
 export const LIDS_STORAGE_KEY = 'gridfinity_lids';
 export const MAGNETS_STORAGE_KEY = 'gridfinity_magnets';
+export const MAGNET_DIAMETER_STORAGE_KEY = 'gridfinity_magnetDiameter';
+export const MAGNET_THICKNESS_STORAGE_KEY = 'gridfinity_magnetThickness';
 export const SCREWS_STORAGE_KEY = 'gridfinity_screwHoles';
 export const SCOOP_STORAGE_KEY = 'gridfinity_scoop';
 export const VASE_MODE_STORAGE_KEY = 'gridfinity_vaseMode';
@@ -101,6 +110,12 @@ export interface GridfinitySettings {
 
   magnets: boolean;
   setMagnets: (value: boolean) => void;
+
+  magnetDiameter: number;
+  setMagnetDiameter: (value: number) => void;
+
+  magnetThickness: number;
+  setMagnetThickness: (value: number) => void;
 
   screws: boolean;
   setScrews: (value: boolean) => void;
@@ -208,6 +223,26 @@ export const useGridfinitySettings = (): GridfinitySettings => {
   const [lids, setLids] = usePersistedState<boolean>(LIDS_STORAGE_KEY, false);
 
   const [magnets, setMagnets] = usePersistedState<boolean>(MAGNETS_STORAGE_KEY, false);
+
+  const [magnetDiameter, setMagnetDiameterState] = usePersistedState<number>(
+    MAGNET_DIAMETER_STORAGE_KEY,
+    MAGNET_DIAMETER_DEFAULT_MM,
+    { deserialize: (value: string): number => sanitizeMagnetDiameter(JSON.parse(value)) }
+  );
+
+  const setMagnetDiameter = (value: number) => {
+    setMagnetDiameterState(sanitizeMagnetDiameter(value));
+  };
+
+  const [magnetThickness, setMagnetThicknessState] = usePersistedState<number>(
+    MAGNET_THICKNESS_STORAGE_KEY,
+    MAGNET_THICKNESS_DEFAULT_MM,
+    { deserialize: (value: string): number => sanitizeMagnetThickness(JSON.parse(value)) }
+  );
+
+  const setMagnetThickness = (value: number) => {
+    setMagnetThicknessState(sanitizeMagnetThickness(value));
+  };
 
   const [screws, setScrews] = usePersistedState<boolean>(SCREWS_STORAGE_KEY, false);
 
@@ -332,6 +367,12 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
     magnets,
     setMagnets,
+
+    magnetDiameter,
+    setMagnetDiameter,
+
+    magnetThickness,
+    setMagnetThickness,
 
     screws,
     setScrews,

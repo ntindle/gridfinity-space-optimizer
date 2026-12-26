@@ -41,6 +41,8 @@ interface PrintPlanCardProps {
   dividerCount: number;
   lids: boolean;
   magnets: boolean;
+  magnetDiameter: number;
+  magnetThickness: number;
   screws: boolean;
   scoop: boolean;
   vaseMode: boolean;
@@ -126,6 +128,8 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
   dividerCount,
   lids,
   magnets,
+  magnetDiameter,
+  magnetThickness,
   screws,
   scoop,
   vaseMode,
@@ -155,12 +159,14 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
         dividerCount,
         lids,
         magnets,
+        magnetDiameter,
+        magnetThickness,
         screws,
         scoop,
         vaseMode,
         connectors,
       }),
-    [layout, bins, numDrawers, printerSize, labelTabs, dividerCount, lids, magnets, screws, scoop, vaseMode, connectors]
+    [layout, bins, numDrawers, printerSize, labelTabs, dividerCount, lids, magnets, magnetDiameter, magnetThickness, screws, scoop, vaseMode, connectors]
   );
   const plates: Plate[] = useMemo(
     () =>
