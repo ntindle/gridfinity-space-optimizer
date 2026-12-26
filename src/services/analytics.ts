@@ -326,6 +326,8 @@ export const withLayoutTracking = (settings: GridfinitySettings): GridfinitySett
     setDividerCount: trackedSetter(settings.setDividerCount, settings.dividerCount, "bin_options"),
     setLids: trackedSetter(settings.setLids, settings.lids, "bin_options"),
     setMagnets: trackedSetter(settings.setMagnets, settings.magnets, "bin_options"),
+    setMagnetDiameter: trackedSetter(settings.setMagnetDiameter, settings.magnetDiameter, "bin_options"),
+    setMagnetThickness: trackedSetter(settings.setMagnetThickness, settings.magnetThickness, "bin_options"),
     setScrews: trackedSetter(settings.setScrews, settings.screws, "bin_options"),
     setScoop: trackedSetter(settings.setScoop, settings.scoop, "bin_options"),
     setVaseMode: trackedSetter(settings.setVaseMode, settings.vaseMode, "bin_options"),

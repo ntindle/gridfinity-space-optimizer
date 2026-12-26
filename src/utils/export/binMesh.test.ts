@@ -337,6 +337,84 @@ describe('binMesh', () => {
     });
   });
 
+  it('reproduces the default pocket exactly when the default size is explicit', () => {
+    const implicit = binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, magnetHoles: true });
+    const explicit = binMesh({
+      columns: 2,
+      rows: 1,
+      cellSize: 42,
+      height: 6,
+      magnetHoles: true,
+      magnetDiameter: 6,
+      magnetThickness: 2,
+    });
+    expect(explicit.positions).toEqual(implicit.positions);
+    expect(explicit.triangles).toEqual(implicit.triangles);
+  });
+
+  it('cuts an 8 x 3 mm pocket at the larger ring radius and depth', () => {
+    const mesh = binMesh({
+      columns: 1,
+      rows: 1,
+      cellSize: 42,
+      height: 2,
+      magnetHoles: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    });
+    expect(edgeProblems(mesh)).toEqual([]);
+    const expected = binVolumeMm3(1, 1, 42, 2) - magnetPocketVolumeMm3(8, 3);
+    expect(Math.abs(meshVolume(mesh) - expected) / expected).toBeLessThan(1e-6);
+    const floor: [number, number][] = [];
+    for (let index = 0; index < mesh.positions.length; index += 3) {
+      if (mesh.positions[index + 2] === 3) {
+        floor.push([mesh.positions[index], mesh.positions[index + 1]]);
+      }
+    }
+    expect(floor.length).toBeGreaterThan(0);
+    const maxRadius = Math.max(
+      ...floor.map(([x, y]) => Math.hypot(x - 20.75, y - 20.75))
+    );
+    expect(maxRadius).toBeCloseTo(4.1, 5);
+    expect(3).toBeLessThan(BIN_BASE_HEIGHT);
+  });
+
+  it('builds a closed half-grid bin with the largest magnet pocket', () => {
+    const mesh = binMesh({
+      columns: 1,
+      rows: 1,
+      cellSize: 21,
+      height: 2,
+      magnetHoles: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+      screwHoles: true,
+    });
+    expect(edgeProblems(mesh)).toEqual([]);
+  });
+
+  it('clamps a hostile magnet size to the largest pocket', () => {
+    const hostile = binMesh({
+      columns: 1,
+      rows: 1,
+      cellSize: 42,
+      height: 2,
+      magnetHoles: true,
+      magnetDiameter: 99,
+      magnetThickness: 99,
+    });
+    const largest = binMesh({
+      columns: 1,
+      rows: 1,
+      cellSize: 42,
+      height: 2,
+      magnetHoles: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    });
+    expect(hostile.positions).toEqual(largest.positions);
+  });
+
   it('builds a closed magnet bin with a tab and a divider', () => {
     const mesh = binMesh({ columns: 2, rows: 1, cellSize: 42, height: 6, labelTab: true, dividerCount: 1, magnetHoles: true });
     expect(edgeProblems(mesh)).toEqual([]);

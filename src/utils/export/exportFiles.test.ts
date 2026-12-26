@@ -696,6 +696,23 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(strFromU8(files(base)['README.txt'])).toContain('no magnet holes');
   });
 
+  it('suffixes a non-default magnet size in the stem and README pocket sentence', () => {
+    const custom = createPrintFiles(
+      request({
+        bins: [bin({ id: 'a' }), bin({ id: 'b', x: 84 })],
+        magnets: true,
+        magnetDiameter: 8,
+        magnetThickness: 3,
+      })
+    );
+    const names = Object.keys(files(custom));
+    expect(names).toContain('stl/bin-2x1-6u-magnets-8x3-x2.stl');
+    const readme = strFromU8(files(custom)['README.txt']);
+    expect(readme).toContain('Ø8.2 × 3 mm magnet pocket');
+    expect(readme).toContain('press a 8 × 3 mm magnet');
+    expect(readme).toContain('Bin 2 × 1 · 6u · magnet holes 8 × 3 mm');
+  });
+
   it('uses the screws stem and documents the hole when screws are on', () => {
     const base = createPrintFiles(request({ bins: [bin({ id: 'a' }), bin({ id: 'b', x: 84 })] }));
     const screwed = createPrintFiles(

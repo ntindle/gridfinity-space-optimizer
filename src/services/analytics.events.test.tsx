@@ -63,6 +63,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   dividerCount: 0,
   lids: false,
   magnets: false,
+  magnetDiameter: 6,
+  magnetThickness: 2,
   screws: false,
   scoop: false,
   vaseMode: false,
@@ -236,6 +238,8 @@ describe("events sent by each feature", () => {
         dividerCount={1}
         lids={false}
         magnets={true}
+        magnetDiameter={6}
+        magnetThickness={2}
         screws={false}
         scoop={true}
         vaseMode={true}
@@ -285,6 +289,8 @@ describe("events sent by each feature", () => {
         dividerCount={1}
         lids={false}
         magnets={true}
+        magnetDiameter={6}
+        magnetThickness={2}
         screws={false}
         scoop={true}
         vaseMode={true}

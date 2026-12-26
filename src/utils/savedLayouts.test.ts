@@ -27,6 +27,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   dividerCount: 0,
   lids: false,
   magnets: false,
+  magnetDiameter: 6,
+  magnetThickness: 2,
   screws: false,
   scoop: false,
   vaseMode: false,
@@ -175,6 +177,37 @@ describe("parseSavedLayouts", () => {
     const parsed = parseSavedLayouts(JSON.stringify([legacy]));
     expect(parsed).toHaveLength(1);
     expect(parsed[0].snapshot.magnets).toBe(false);
+  });
+
+  it("defaults the magnet size for a legacy snapshot and clamps a hostile one", () => {
+    const legacy = [
+      entry({
+        snapshot: {
+          ...snapshot(),
+          magnetDiameter: undefined,
+          magnetThickness: undefined,
+        } as unknown as SavedLayoutSnapshot,
+      }),
+    ];
+    const parsedLegacy = parseSavedLayouts(serializeSavedLayouts(legacy));
+    expect(parsedLegacy[0].snapshot.magnetDiameter).toBe(6);
+    expect(parsedLegacy[0].snapshot.magnetThickness).toBe(2);
+    const hostile = [
+      entry({
+        snapshot: { ...snapshot(), magnets: true, magnetDiameter: 99, magnetThickness: -5 },
+      }),
+    ];
+    const parsedHostile = parseSavedLayouts(serializeSavedLayouts(hostile));
+    expect(parsedHostile[0].snapshot.magnetDiameter).toBe(8);
+    expect(parsedHostile[0].snapshot.magnetThickness).toBe(1);
+    const custom = [
+      entry({
+        snapshot: { ...snapshot(), magnets: true, magnetDiameter: 8, magnetThickness: 3 },
+      }),
+    ];
+    const parsedCustom = parseSavedLayouts(serializeSavedLayouts(custom));
+    expect(parsedCustom[0].snapshot.magnetDiameter).toBe(8);
+    expect(parsedCustom[0].snapshot.magnetThickness).toBe(3);
   });
 
   it("round-trips a snapshot with magnets on", () => {

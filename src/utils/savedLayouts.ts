@@ -1,5 +1,10 @@
 import { unitMath } from "@/services/unitMath";
-import { sanitizeBins, sanitizeDividerCount } from "@/utils/bins";
+import {
+  sanitizeBins,
+  sanitizeDividerCount,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
+} from "@/utils/bins";
 import { drawerSizeMm, formatDrawerSize } from "@/utils/format";
 import { sanitizeObstacles } from "@/utils/obstacles";
 import { clampCornerCutouts, sanitizeCornerCutouts } from "@/utils/cornerCutouts";
@@ -30,6 +35,8 @@ export interface SavedLayoutSnapshot {
   dividerCount: number;
   lids: boolean;
   magnets: boolean;
+  magnetDiameter: number;
+  magnetThickness: number;
   screws: boolean;
   scoop: boolean;
   vaseMode: boolean;
@@ -170,6 +177,8 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
     ),
     lids: value.lids,
     magnets: typeof value.magnets === "boolean" ? value.magnets : false,
+    magnetDiameter: sanitizeMagnetDiameter(value.magnetDiameter),
+    magnetThickness: sanitizeMagnetThickness(value.magnetThickness),
     screws: typeof value.screws === "boolean" ? value.screws : false,
     scoop,
     vaseMode,

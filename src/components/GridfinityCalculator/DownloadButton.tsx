@@ -23,6 +23,8 @@ interface DownloadButtonProps {
   dividerCount: number;
   lids: boolean;
   magnets: boolean;
+  magnetDiameter: number;
+  magnetThickness: number;
   screws: boolean;
   scoop: boolean;
   vaseMode: boolean;
@@ -49,6 +51,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
   dividerCount,
   lids,
   magnets,
+  magnetDiameter,
+  magnetThickness,
   screws,
   scoop,
   vaseMode,
@@ -84,6 +88,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         dividerCount,
         lids,
         magnets,
+        magnetDiameter,
+        magnetThickness,
         screws,
         scoop,
         vaseMode,

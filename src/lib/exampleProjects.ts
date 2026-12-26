@@ -33,6 +33,8 @@ const baseSnapshot = (drawerSize: SavedLayoutSnapshot["drawerSize"]): SavedLayou
   dividerCount: 0,
   lids: false,
   magnets: false,
+  magnetDiameter: 6,
+  magnetThickness: 2,
   screws: false,
   scoop: false,
   vaseMode: false,

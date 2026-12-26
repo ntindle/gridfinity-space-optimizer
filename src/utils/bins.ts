@@ -13,6 +13,15 @@ export const DIVIDER_POSITION_MIN_FRACTION = 0.1;
 export const DIVIDER_POSITION_MAX_FRACTION = 0.9;
 export const DIVIDER_POSITION_MIN_GAP_FRACTION = 0.05;
 export const DIVIDER_POSITION_EPSILON = 0.005;
+export const MAGNET_DIAMETER_MIN_MM = 4;
+export const MAGNET_DIAMETER_MAX_MM = 8;
+export const MAGNET_DIAMETER_STEP_MM = 0.5;
+export const MAGNET_DIAMETER_DEFAULT_MM = 6;
+export const MAGNET_THICKNESS_MIN_MM = 1;
+export const MAGNET_THICKNESS_MAX_MM = 3;
+export const MAGNET_THICKNESS_STEP_MM = 0.5;
+export const MAGNET_THICKNESS_DEFAULT_MM = 2;
+export const MAGNET_POCKET_CLEARANCE_MM = 0.2;
 export const MAGNET_HOLE_DIAMETER_MM = 6.2;
 export const MAGNET_HOLE_DEPTH_MM = 2;
 export const SCREW_HOLE_DIAMETER_MM = 3.2;
@@ -178,6 +187,49 @@ export const cornerHoleCount = (columns: number, rows: number): number =>
 export const magnetHoleCount = cornerHoleCount;
 
 export const screwHoleCount = cornerHoleCount;
+
+const sanitizeMagnetSize = (
+  value: unknown,
+  min: number,
+  max: number,
+  step: number,
+  fallback: number
+): number => {
+  if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+  const stepped = unitMath.multiply(
+    unitMath.round(unitMath.divide(value, step), 0),
+    step
+  );
+  return unitMath.min(max, unitMath.max(min, stepped));
+};
+
+export const sanitizeMagnetDiameter = (value: unknown): number =>
+  sanitizeMagnetSize(
+    value,
+    MAGNET_DIAMETER_MIN_MM,
+    MAGNET_DIAMETER_MAX_MM,
+    MAGNET_DIAMETER_STEP_MM,
+    MAGNET_DIAMETER_DEFAULT_MM
+  );
+
+export const sanitizeMagnetThickness = (value: unknown): number =>
+  sanitizeMagnetSize(
+    value,
+    MAGNET_THICKNESS_MIN_MM,
+    MAGNET_THICKNESS_MAX_MM,
+    MAGNET_THICKNESS_STEP_MM,
+    MAGNET_THICKNESS_DEFAULT_MM
+  );
+
+export const magnetPocketDiameterMm = (diameterMm: unknown): number =>
+  unitMath.add(sanitizeMagnetDiameter(diameterMm), MAGNET_POCKET_CLEARANCE_MM);
+
+export const isDefaultMagnetSize = (diameterMm: unknown, thicknessMm: unknown): boolean =>
+  sanitizeMagnetDiameter(diameterMm) === MAGNET_DIAMETER_DEFAULT_MM &&
+  sanitizeMagnetThickness(thicknessMm) === MAGNET_THICKNESS_DEFAULT_MM;
+
+export const formatMagnetMm = (value: number): string =>
+  String(unitMath.round(value, 2));
 
 export const sanitizeDividerCount = (value: unknown): number => {
   if (typeof value === "boolean") return value ? 1 : 0;

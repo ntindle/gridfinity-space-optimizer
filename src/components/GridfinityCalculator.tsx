@@ -181,6 +181,8 @@ const GridfinityCalculator: React.FC = () => {
     settings.setDividerCount(snapshot.dividerCount);
     settings.setLids(snapshot.lids);
     settings.setMagnets(snapshot.magnets);
+    settings.setMagnetDiameter(snapshot.magnetDiameter);
+    settings.setMagnetThickness(snapshot.magnetThickness);
     settings.setScrews(snapshot.screws);
     settings.setScoop(snapshot.scoop);
     settings.setVaseMode(snapshot.vaseMode);
@@ -211,6 +213,8 @@ const GridfinityCalculator: React.FC = () => {
     dividerCount: settings.dividerCount,
     lids: settings.lids,
     magnets: settings.magnets,
+    magnetDiameter: settings.magnetDiameter,
+    magnetThickness: settings.magnetThickness,
     screws: settings.screws,
     scoop: settings.scoop,
     vaseMode: settings.vaseMode,
@@ -336,6 +340,10 @@ const GridfinityCalculator: React.FC = () => {
                 setLids={settings.setLids}
                 magnets={settings.magnets}
                 setMagnets={settings.setMagnets}
+                magnetDiameter={settings.magnetDiameter}
+                setMagnetDiameter={settings.setMagnetDiameter}
+                magnetThickness={settings.magnetThickness}
+                setMagnetThickness={settings.setMagnetThickness}
                 screws={settings.screws}
                 setScrews={settings.setScrews}
                 scoop={settings.scoop}
@@ -404,6 +412,8 @@ const GridfinityCalculator: React.FC = () => {
                       dividerCount={settings.dividerCount}
                       lids={settings.lids}
                       magnets={settings.magnets}
+                      magnetDiameter={settings.magnetDiameter}
+                      magnetThickness={settings.magnetThickness}
                       screws={settings.screws}
                       scoop={settings.scoop}
                       vaseMode={settings.vaseMode}
@@ -455,6 +465,8 @@ const GridfinityCalculator: React.FC = () => {
               dividerCount={settings.dividerCount}
               lids={settings.lids}
               magnets={settings.magnets}
+              magnetDiameter={settings.magnetDiameter}
+              magnetThickness={settings.magnetThickness}
               screws={settings.screws}
               scoop={settings.scoop}
               vaseMode={settings.vaseMode}

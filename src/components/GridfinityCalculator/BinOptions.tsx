@@ -1,7 +1,17 @@
 import React, { useId } from "react";
 import { Switch } from "@/components/ui/switch";
 import Stepper from "@/components/Stepper";
-import { MAX_DIVIDER_COUNT } from "@/utils/bins";
+import {
+  MAGNET_DIAMETER_MAX_MM,
+  MAGNET_DIAMETER_MIN_MM,
+  MAGNET_DIAMETER_STEP_MM,
+  MAGNET_THICKNESS_MAX_MM,
+  MAGNET_THICKNESS_MIN_MM,
+  MAGNET_THICKNESS_STEP_MM,
+  MAX_DIVIDER_COUNT,
+  formatMagnetMm,
+  magnetPocketDiameterMm,
+} from "@/utils/bins";
 import {
   LASER_THICKNESS_MAX_MM,
   LASER_THICKNESS_MIN_MM,
@@ -28,6 +38,10 @@ interface BinOptionsProps {
   setLids: (value: boolean) => void;
   magnets: boolean;
   setMagnets: (value: boolean) => void;
+  magnetDiameter: number;
+  setMagnetDiameter: (value: number) => void;
+  magnetThickness: number;
+  setMagnetThickness: (value: number) => void;
   screws: boolean;
   setScrews: (value: boolean) => void;
   scoop: boolean;
@@ -64,6 +78,10 @@ const BinOptions: React.FC<BinOptionsProps> = ({
   setLids,
   magnets,
   setMagnets,
+  magnetDiameter,
+  setMagnetDiameter,
+  magnetThickness,
+  setMagnetThickness,
   screws,
   setScrews,
   scoop,
@@ -182,10 +200,59 @@ const BinOptions: React.FC<BinOptionsProps> = ({
       <OptionRow
         id="magnet-holes"
         title="Magnet holes in bins"
-        description="Every printed bin gets a Ø6.2 mm magnet pocket, 2 mm deep, centered under each corner cell; press a 6 × 2 mm magnet into each pocket from below. Baseplates have no magnet holes."
+        description={`Every printed bin gets a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} mm magnet pocket, ${formatMagnetMm(magnetThickness)} mm deep, centered under each corner cell; press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below. Baseplates have no magnet holes.`}
         checked={magnets}
         onCheckedChange={setMagnets}
       />
+      {magnets && (
+        <div className="relative flex items-start justify-between gap-4 py-2.5">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Magnet diameter</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              The magnet size the pockets are sized for, with 0.2 mm of
+              clearance added to the pocket.
+            </p>
+          </div>
+          <Stepper
+            label="Magnet diameter"
+            value={`${formatMagnetMm(magnetDiameter)} mm`}
+            canDecrease={magnetDiameter > MAGNET_DIAMETER_MIN_MM}
+            canIncrease={magnetDiameter < MAGNET_DIAMETER_MAX_MM}
+            onDecrease={() =>
+              setMagnetDiameter(magnetDiameter - MAGNET_DIAMETER_STEP_MM)
+            }
+            onIncrease={() =>
+              setMagnetDiameter(magnetDiameter + MAGNET_DIAMETER_STEP_MM)
+            }
+            decreaseLabel="Smaller magnet diameter"
+            increaseLabel="Larger magnet diameter"
+          />
+        </div>
+      )}
+      {magnets && (
+        <div className="relative flex items-start justify-between gap-4 py-2.5">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">Magnet thickness</p>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              The magnet thickness the pocket depth matches.
+            </p>
+          </div>
+          <Stepper
+            label="Magnet thickness"
+            value={`${formatMagnetMm(magnetThickness)} mm`}
+            canDecrease={magnetThickness > MAGNET_THICKNESS_MIN_MM}
+            canIncrease={magnetThickness < MAGNET_THICKNESS_MAX_MM}
+            onDecrease={() =>
+              setMagnetThickness(magnetThickness - MAGNET_THICKNESS_STEP_MM)
+            }
+            onIncrease={() =>
+              setMagnetThickness(magnetThickness + MAGNET_THICKNESS_STEP_MM)
+            }
+            decreaseLabel="Thinner magnet"
+            increaseLabel="Thicker magnet"
+          />
+        </div>
+      )}
       <OptionRow
         id="screw-holes"
         title="Screw holes in bins"

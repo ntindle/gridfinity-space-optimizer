@@ -6,14 +6,17 @@ import {
   LABEL_TAB_MAX_WIDTH_MM,
   LABEL_TAB_SIDE_MARGIN_MM,
   LABEL_TAB_THICKNESS_MM,
-  MAGNET_HOLE_DEPTH_MM,
-  MAGNET_HOLE_DIAMETER_MM,
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
   MIN_BIN_HEIGHT,
   SCREW_HOLE_DIAMETER_MM,
   SCOOP_SPAN_END_FRACTION,
   SCOOP_SPAN_START_FRACTION,
   STACKING_LIP_HEIGHT_MM,
   holderLayout,
+  magnetPocketDiameterMm,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
   type HolderWall,
 } from "@/utils/bins";
 import type { HolderKind } from "@/types";
@@ -52,6 +55,8 @@ export interface BinShape {
   dividerCount?: number;
   dividerPositions?: number[];
   magnetHoles?: boolean;
+  magnetDiameter?: number;
+  magnetThickness?: number;
   screwHoles?: boolean;
   scoop?: boolean;
   vaseMode?: boolean;
@@ -435,6 +440,7 @@ const magnetPocket = (
   ring: Point[],
   hole: Point[],
   depth: number,
+  diameterMm: number,
   screwHoles: boolean
 ): void => {
   const orderedHole = hole
@@ -442,7 +448,7 @@ const magnetPocket = (
     .map((p) => ({ p, a: Math.atan2(p[1] - center[1], p[0] - center[0]) }))
     .sort((x, y) => x.a - y.a);
   const holePoints = orderedHole.map((entry) => entry.p);
-  triangulateAnnulus(builder, center, ring, hole, MAGNET_HOLE_DIAMETER_MM / 2, 0, DOWN);
+  triangulateAnnulus(builder, center, ring, hole, magnetPocketDiameterMm(diameterMm) / 2, 0, DOWN);
   holeWall(builder, center, holePoints, 0, depth);
   if (screwHoles) {
     triangulateAnnulus(
@@ -551,7 +557,7 @@ const outwardFacing = (center: Point, a: Point, b: Point, lower: ProfilePoint, u
   ];
 };
 
-export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCount, dividerPositions, magnetHoles, screwHoles, scoop, vaseMode, holder }: BinShape): Mesh => {
+export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCount, dividerPositions, magnetHoles, magnetDiameter, magnetThickness, screwHoles, scoop, vaseMode, holder }: BinShape): Mesh => {
   if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns < 1 || rows < 1) {
     throw new Error("A bin needs a whole number of cells");
   }
@@ -626,7 +632,18 @@ export const binMesh = ({ columns, rows, cellSize, height, labelTab, dividerCoun
       const isCornerCell =
         (column === 0 || column === columns - 1) && (row === 0 || row === rows - 1);
       if (magnetHoles && isCornerCell) {
-        magnetPocket(builder, cellCenter, footRings[0], magnetHoleRing(), MAGNET_HOLE_DEPTH_MM, screwHoles === true);
+        const diameterMm = sanitizeMagnetDiameter(
+          magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM
+        );
+        magnetPocket(
+          builder,
+          cellCenter,
+          footRings[0],
+          magnetHoleRing(diameterMm),
+          sanitizeMagnetThickness(magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM),
+          diameterMm,
+          screwHoles === true
+        );
       } else if (screwHoles && isCornerCell) {
         triangulateAnnulus(
           builder,

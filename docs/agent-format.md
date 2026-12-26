@@ -83,7 +83,7 @@ even though the planner stores them locally and layout JSON carries them:
 
 - Drawer obstacles (`obstacles`) and corner cutouts (`cornerCutouts`).
 - Print-plan switches: test fit, label tabs, divider count, lids, magnet
-  holes, screw holes, scoop, vase mode, baseplate connectors, stack
+  holes and magnet size, screw holes, scoop, vase mode, baseplate connectors, stack
   identical bins, spacerless fitting, laser-cut bins and thickness, foam
   sheet and thickness.
 - Estimate settings (material, price per kg, flow rate).
@@ -158,6 +158,8 @@ passes `sanitizeSnapshot` is a valid layout.
 | `dividerCount` | number | Dividers per bin (0-3). |
 | `lids` | boolean | Lids for bins. |
 | `magnets` | boolean | Magnet holes in bins. |
+| `magnetDiameter` | number | Magnet diameter in mm (4-8, 0.5 steps, default 6; pocket is diameter + 0.2 mm). |
+| `magnetThickness` | number | Magnet thickness in mm (1-3, 0.5 steps, default 2; pocket depth). |
 | `screws` | boolean | Screw holes in bins. |
 | `scoop` | boolean | Scoop in bins. |
 | `vaseMode` | boolean | Vase-mode bins. |

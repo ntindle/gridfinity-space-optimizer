@@ -1,6 +1,10 @@
 import type { Vec3 } from "./mesh";
 import { ARC_SEGMENTS } from "./gridfinityProfiles";
-import { MAGNET_HOLE_DIAMETER_MM, SCREW_HOLE_DIAMETER_MM } from "@/utils/bins";
+import {
+  MAGNET_DIAMETER_DEFAULT_MM,
+  SCREW_HOLE_DIAMETER_MM,
+  magnetPocketDiameterMm,
+} from "@/utils/bins";
 
 export { ARC_SEGMENTS };
 
@@ -68,6 +72,7 @@ export const holeRing = (radiusMm: number): Point[] =>
     return [radiusMm * Math.cos(angle), radiusMm * Math.sin(angle)] as Point;
   });
 
-export const magnetHoleRing = (): Point[] => holeRing(MAGNET_HOLE_DIAMETER_MM / 2);
+export const magnetHoleRing = (diameterMm: number = MAGNET_DIAMETER_DEFAULT_MM): Point[] =>
+  holeRing(magnetPocketDiameterMm(diameterMm) / 2);
 
 export const screwHoleRing = (): Point[] => holeRing(SCREW_HOLE_DIAMETER_MM / 2);

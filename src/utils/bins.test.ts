@@ -27,13 +27,18 @@ import {
   groupBins,
   holderLayout,
   indexCells,
+  formatMagnetMm,
   isCustomDividerPositions,
+  isDefaultMagnetSize,
+  magnetPocketDiameterMm,
   maxBinHeight,
   printableStackedLayers,
   sanitizeBins,
   sanitizeDividerCount,
   sanitizeDividerPositions,
   sanitizeFoamPocketDepthMm,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
   sanitizeStackedHeight,
   stackedFootprintOf,
   stackedFifthFootprintOf,
@@ -1704,5 +1709,33 @@ describe('divider positions', () => {
   it('formats positions as whole percents', () => {
     expect(dividerPositionsText([0.25, 0.75])).toBe('25%, 75%');
     expect(dividerPositionsText([1 / 3])).toBe('33%');
+  });
+});
+
+describe('magnet size', () => {
+  it('defaults to the 6 x 2 mm magnet with a 6.2 mm pocket', () => {
+    expect(sanitizeMagnetDiameter(undefined)).toBe(6);
+    expect(sanitizeMagnetThickness(undefined)).toBe(2);
+    expect(magnetPocketDiameterMm(6)).toBe(6.2);
+    expect(isDefaultMagnetSize(6, 2)).toBe(true);
+    expect(isDefaultMagnetSize(8, 2)).toBe(false);
+    expect(isDefaultMagnetSize(6, 3)).toBe(false);
+  });
+
+  it('steps to 0.5 mm and clamps hostile values', () => {
+    expect(sanitizeMagnetDiameter(8)).toBe(8);
+    expect(sanitizeMagnetDiameter(4.5)).toBe(4.5);
+    expect(sanitizeMagnetDiameter(99)).toBe(8);
+    expect(sanitizeMagnetDiameter(-5)).toBe(4);
+    expect(sanitizeMagnetDiameter('wide')).toBe(6);
+    expect(sanitizeMagnetDiameter(Number.NaN)).toBe(6);
+    expect(sanitizeMagnetThickness(3)).toBe(3);
+    expect(sanitizeMagnetThickness(99)).toBe(3);
+    expect(sanitizeMagnetThickness(0)).toBe(1);
+    expect(sanitizeMagnetThickness(null)).toBe(2);
+    expect(magnetPocketDiameterMm(8)).toBe(8.2);
+    expect(magnetPocketDiameterMm(99)).toBe(8.2);
+    expect(formatMagnetMm(6.2)).toBe('6.2');
+    expect(formatMagnetMm(2)).toBe('2');
   });
 });
