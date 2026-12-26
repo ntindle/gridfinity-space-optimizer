@@ -546,6 +546,132 @@ export const listPrinters = (args: Args = {}): Record<string, unknown> => {
   };
 };
 
+export const FEEDBACK_TYPES = [
+  "missing_capability",
+  "issue",
+  "praise",
+  "other",
+] as const;
+export const FEEDBACK_SENTIMENTS = [
+  "positive",
+  "neutral",
+  "negative",
+  "mixed",
+] as const;
+export const MAX_FEEDBACK_TEXT_LENGTH = 2048;
+const MAX_FEEDBACK_TOOL_NAME_LENGTH = 256;
+
+export interface FeedbackReport {
+  feedbackType: string;
+  summary: string;
+  details?: string;
+  frictionPoints?: string;
+  suggestedImprovement?: string;
+  toolName?: string;
+  sentiment?: string;
+}
+
+export const sanitizeFeedbackText = (value: string): string =>
+  value
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[redacted]")
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, "[redacted]")
+    .replace(/\b(?:\d[ -]?){13,19}\b/g, "[redacted]")
+    .replace(/share=[A-Za-z0-9_-]+/g, "share=[redacted]")
+    .replace(/\b(?:phc|phx)_[A-Za-z0-9_-]+/g, "[redacted]")
+    .replace(/\bBearer\s+[A-Za-z0-9._-]+/gi, "Bearer [redacted]");
+
+const KNOWN_TOOL_NAMES = [
+  "plan_drawer",
+  "bin_dimensions",
+  "printer_fit",
+  "list_printers",
+  "send_feedback",
+];
+
+const feedbackText = (
+  args: Args,
+  name: string,
+  required: boolean,
+): string | undefined => {
+  const value = args[name];
+  if (value === undefined) {
+    if (required) throw new ToolInputError(`${name} is required`);
+    return undefined;
+  }
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new ToolInputError(`${name} must be a non-empty string`);
+  }
+  if (value.length > MAX_FEEDBACK_TEXT_LENGTH) {
+    throw new ToolInputError(
+      `${name} must be at most ${MAX_FEEDBACK_TEXT_LENGTH} characters`,
+    );
+  }
+  return sanitizeFeedbackText(value);
+};
+
+export const parseFeedback = (args: Args): FeedbackReport => {
+  assertKnownKeys(
+    args,
+    [
+      "feedback_type",
+      "summary",
+      "details",
+      "friction_points",
+      "suggested_improvement",
+      "tool_name",
+      "sentiment",
+    ],
+    "send_feedback",
+  );
+  const feedbackType = args.feedback_type;
+  if (
+    typeof feedbackType !== "string" ||
+    !(FEEDBACK_TYPES as readonly string[]).includes(feedbackType)
+  ) {
+    throw new ToolInputError(
+      `feedback_type must be one of: ${FEEDBACK_TYPES.join(", ")}`,
+    );
+  }
+  const sentiment = args.sentiment;
+  if (
+    sentiment !== undefined &&
+    (typeof sentiment !== "string" ||
+      !(FEEDBACK_SENTIMENTS as readonly string[]).includes(sentiment))
+  ) {
+    throw new ToolInputError(
+      `sentiment must be one of: ${FEEDBACK_SENTIMENTS.join(", ")}`,
+    );
+  }
+  const toolName = args.tool_name;
+  if (
+    toolName !== undefined &&
+    (typeof toolName !== "string" ||
+      !KNOWN_TOOL_NAMES.includes(toolName))
+  ) {
+    throw new ToolInputError(
+      `tool_name must be one of: ${KNOWN_TOOL_NAMES.join(", ")}`,
+    );
+  }
+  return {
+    feedbackType,
+    summary: feedbackText(args, "summary", true) as string,
+    details: feedbackText(args, "details", false),
+    frictionPoints: feedbackText(args, "friction_points", false),
+    suggestedImprovement: feedbackText(args, "suggested_improvement", false),
+    toolName: toolName as string | undefined,
+    sentiment: sentiment as string | undefined,
+  };
+};
+
+export const sendFeedback = (args: Args): Record<string, unknown> => {
+  parseFeedback(args);
+  return {
+    recorded: true,
+    notes:
+      "Feedback recorded for the Gridfinity Layout developers. No tools were added or changed.",
+  };
+};
+
 const printerProperties = {
   printer: {
     type: "string",
@@ -715,5 +841,64 @@ export const MCP_TOOLS: McpTool[] = [
     },
     annotations: readOnly,
     run: listPrinters,
+  },
+  {
+    name: "send_feedback",
+    title: "Send feedback about this server",
+    description:
+      "Send feedback about this server to its developers. Most important: report a missing capability (feedback_type 'missing_capability') when the tool you needed does not exist in the tool list. Also report a tool that failed, returned a confusing error, or misled you ('issue'), or something that worked notably well ('praise'). Records the feedback; it does not add or change tools. Leave out personal or sensitive details.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        feedback_type: {
+          type: "string",
+          enum: [...FEEDBACK_TYPES],
+          description:
+            "What kind of feedback this is. Use 'missing_capability' when the tool you needed does not exist in the tool list. Use 'issue' when an existing tool behaved badly. Use 'praise' when something worked notably well. Use 'other' for anything else.",
+        },
+        summary: {
+          type: "string",
+          maxLength: MAX_FEEDBACK_TEXT_LENGTH,
+          description:
+            "One self-contained sentence. For 'missing_capability': the capability you needed. For 'issue': the tool and the problem.",
+        },
+        details: {
+          type: "string",
+          maxLength: MAX_FEEDBACK_TEXT_LENGTH,
+          description:
+            "Optional longer context: what you tried and the error you saw. Omit when the summary says it all, and leave out personal or sensitive details.",
+        },
+        friction_points: {
+          type: "string",
+          maxLength: MAX_FEEDBACK_TEXT_LENGTH,
+          description: "Optional: where the experience got difficult.",
+        },
+        suggested_improvement: {
+          type: "string",
+          maxLength: MAX_FEEDBACK_TEXT_LENGTH,
+          description: "Optional: what would have helped.",
+        },
+        tool_name: {
+          type: "string",
+          maxLength: MAX_FEEDBACK_TOOL_NAME_LENGTH,
+          description:
+            "Optional: the existing tool this feedback is about, for 'issue' or 'praise'. Leave empty for 'missing_capability'.",
+        },
+        sentiment: {
+          type: "string",
+          enum: [...FEEDBACK_SENTIMENTS],
+          description: "Optional: how the experience felt overall.",
+        },
+      },
+      required: ["feedback_type", "summary"],
+      additionalProperties: false,
+    },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    run: sendFeedback,
   },
 ];

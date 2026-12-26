@@ -10,11 +10,13 @@ server for planning, plus the share-link and layout-JSON formats.
 endpoint (JSON-RPC POST; `GET` returns 405 because there is no server-sent
 event stream). No account or API key; CORS is open for browser agents.
 Protocol versions 2025-06-18, 2025-03-26, and 2024-11-05 are accepted.
-Requests are capped at 64 KiB and rate-limited per client IP; nothing sent
-to the endpoint is stored. Sources: `netlify/functions/mcp.mts`,
-`src/mcp/handler.ts`, `src/mcp/tools.ts`.
+Requests are capped at 64 KiB and rate-limited per client IP. Planning
+inputs are processed to compute the answer and are not stored; tool calls
+are counted in PostHog MCP analytics as described below. Sources:
+`netlify/functions/mcp.mts`, `src/mcp/handler.ts`, `src/mcp/tools.ts`,
+`src/mcp/analytics.ts`.
 
-Tools (all read-only):
+Tools:
 
 - `plan_drawer` — `drawer_width` and `drawer_depth` (interior size), `unit`
   (`"in"` default, or `"mm"`), optional `printer` preset name or
@@ -34,6 +36,29 @@ Tools (all read-only):
   clearance as the print plan), `fits_height`, and `max_bin_height_units`.
 - `list_printers` — every printer preset name with its bed size in
   millimetres.
+- `send_feedback` — agent feedback for the developers: `feedback_type`
+  (`missing_capability`, `issue`, `praise`, or `other`) and `summary` are
+  required; optional `details`, `friction_points`,
+  `suggested_improvement` (each at most 2,048 characters), `tool_name`,
+  and `sentiment` (`positive`, `neutral`, `negative`, or `mixed`). It
+  records the report and returns an acknowledgement; it does not add or
+  change tools. There is no separate `get_more_tools` tool:
+  `missing_capability` feedback is the missing-capability channel.
+
+MCP analytics: the endpoint emits PostHog's canonical MCP analytics
+events (`$mcp_initialize`, `$mcp_tools_list`, `$mcp_tool_call`,
+`$mcp_unknown_tool`, `$exception` on failure, and `$mcp_feedback` for
+`send_feedback`, which never also emits `$mcp_tool_call`) from the
+function, using the site's public PostHog project token from the
+`POSTHOG_KEY`/`POSTHOG_HOST` environment. Events carry the tool name,
+declared input field names (`$mcp_input_keys`; undeclared names are
+recorded as `[redacted]`), success or failure, duration, protocol
+version, and the client name/version/user-agent the client volunteers.
+Argument values, results, share links, bin labels, and client addresses
+are never sent, and person profiles are disabled. Feedback text is the
+one exception: it is stored as feedback, so agents are told to leave out
+personal or sensitive details. Analytics sending is fire-and-forget and
+never changes a tool response.
 
 Sources: `src/utils/shareLayout.ts` (`SHARE_VERSION`, `MAX_SHARE_PARAM_LENGTH`,
 `LONG_SHARE_PARAM_LENGTH`), `src/utils/layoutFile.ts`

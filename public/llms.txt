@@ -58,8 +58,17 @@
 - `printer_fit`: whether a bin fits a printer bed (rotation and diagonal
   placement included) and build height.
 - `list_printers`: the named printer presets and their bed sizes.
-- Tools are read-only. Requests are rate-limited per client; nothing sent to
-  the endpoint is stored.
+- `send_feedback`: report a missing capability, a tool that failed or
+  misled you, or praise, with an optional sentiment. Feedback is recorded
+  for the developers; it does not add or change tools. Leave out personal
+  or sensitive details.
+- Planning tools are read-only. Requests are rate-limited per client.
+  Tool calls are counted in aggregate analytics (tool name, input field
+  names, success or failure, duration, and the client name, version,
+  user-agent, and session id the client sends; never argument values,
+  share links, or client addresses), and feedback sent with
+  `send_feedback` is stored as feedback.
+  See https://gridfinitylayout.com/privacy/
 
 ## What this site does not offer
 

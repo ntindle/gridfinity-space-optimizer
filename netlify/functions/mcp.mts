@@ -1,7 +1,9 @@
+import { sendMcpAnalytics } from "../../src/mcp/analytics";
 import { handleMcpRequest } from "../../src/mcp/handler";
 
 interface FunctionContext {
   ip?: string;
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 export default async (
@@ -16,7 +18,28 @@ export default async (
     method: request.method,
     bodyText,
     clientIp,
+    userAgent: request.headers.get("user-agent") ?? undefined,
+    protocolVersion:
+      request.headers.get("mcp-protocol-version") ?? undefined,
+    sessionId: request.headers.get("mcp-session-id") ?? undefined,
+    analyticsEnabled: Boolean(process.env.POSTHOG_KEY),
   });
+  const events = response.analyticsEvents ?? [];
+  if (events.length > 0) {
+    const sending = sendMcpAnalytics(events, {
+      apiKey: process.env.POSTHOG_KEY,
+      host: process.env.POSTHOG_HOST,
+    });
+    if (context.waitUntil) {
+      try {
+        context.waitUntil(sending);
+      } catch {
+        await sending;
+      }
+    } else {
+      await sending;
+    }
+  }
   return new Response(response.bodyText === "" ? null : response.bodyText, {
     status: response.status,
     headers: response.headers,

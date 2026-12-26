@@ -49,16 +49,29 @@ describe("MCP protocol", () => {
     expect(body.result.protocolVersion).toBe("2025-06-18");
   });
 
-  it("answers ping and lists the four tools with schemas", () => {
+  it("answers ping and lists the five tools with schemas", () => {
     expect(JSON.parse(post(rpc("ping")).bodyText).result).toEqual({});
     const body = JSON.parse(post(rpc("tools/list")).bodyText);
     expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(
-      ["plan_drawer", "bin_dimensions", "printer_fit", "list_printers"],
+      [
+        "plan_drawer",
+        "bin_dimensions",
+        "printer_fit",
+        "list_printers",
+        "send_feedback",
+      ],
     );
     for (const tool of body.result.tools) {
       expect(tool.inputSchema.type).toBe("object");
+    }
+    for (const tool of body.result.tools.slice(0, 4)) {
       expect(tool.annotations.readOnlyHint).toBe(true);
     }
+    expect(body.result.tools[4].annotations.readOnlyHint).toBe(false);
+    expect(body.result.tools[4].inputSchema.required).toEqual([
+      "feedback_type",
+      "summary",
+    ]);
   });
 
   it("accepts notifications with 202 and no body", () => {
@@ -324,5 +337,223 @@ describe("bin_dimensions and printer_fit", () => {
         (printer: { name: string }) => printer.name === "Bambu Lab A1",
       ),
     ).toBe(true);
+  });
+});
+
+describe("MCP analytics events", () => {
+  it("emits initialize and tools-list events with client identity", () => {
+    const init = handleMcpRequest({
+      method: "POST",
+      bodyText: JSON.stringify(
+        rpc("initialize", {
+          protocolVersion: "2025-03-26",
+          capabilities: {},
+          clientInfo: { name: "test-agent", version: "2.0" },
+        }),
+      ),
+      clientIp: "203.0.113.1",
+      userAgent: "test-agent/2.0",
+    });
+    expect(init.analyticsEvents).toHaveLength(1);
+    expect(init.analyticsEvents?.[0].event).toBe("$mcp_initialize");
+    expect(init.analyticsEvents?.[0].properties).toMatchObject({
+      $mcp_source: "posthog_mcp_analytics",
+      $mcp_client_name: "test-agent",
+      $mcp_client_version: "2.0",
+      $mcp_protocol_version: "2025-03-26",
+      $process_person_profile: false,
+    });
+    const listed = post(rpc("tools/list"));
+    expect(listed.analyticsEvents?.[0].event).toBe("$mcp_tools_list");
+    expect(
+      listed.analyticsEvents?.[0].properties.$mcp_listed_tool_names,
+    ).toContain("send_feedback");
+  });
+
+  it("emits tool-call events with input keys only, never values", () => {
+    const { response } = callTool("plan_drawer", {
+      drawer_width: 15,
+      drawer_depth: 12,
+      bins: [{ x: 0, y: 0, width: 2, depth: 2, label: "secret-label" }],
+    });
+    expect(response.analyticsEvents).toHaveLength(1);
+    const event = response.analyticsEvents?.[0];
+    expect(event?.event).toBe("$mcp_tool_call");
+    expect(event?.properties).toMatchObject({
+      $mcp_tool_name: "plan_drawer",
+      $mcp_is_error: false,
+      $mcp_input_keys: ["drawer_width", "drawer_depth", "bins"],
+    });
+    expect(typeof event?.properties.$mcp_duration_ms).toBe("number");
+    const serialized = JSON.stringify(response.analyticsEvents);
+    expect(serialized).not.toContain("secret-label");
+    expect(serialized).not.toContain("share_url");
+    expect(serialized).not.toContain("$mcp_parameters");
+    expect(serialized).not.toContain("$mcp_response");
+  });
+
+  it("redacts undeclared input keys and emits exception on validation failure", () => {
+    const { response, body } = callTool("plan_drawer", {
+      drawer_width: 15,
+      drawer_depth: 12,
+      surprise: "surprise-secret-value",
+    });
+    expect(body.result.isError).toBe(true);
+    expect(response.analyticsEvents?.map((entry) => entry.event)).toEqual([
+      "$mcp_tool_call",
+      "$exception",
+    ]);
+    expect(response.analyticsEvents?.[0].properties).toMatchObject({
+      $mcp_is_error: true,
+      $mcp_error_type: "validation",
+      $mcp_input_keys: ["drawer_width", "drawer_depth", "[redacted]"],
+    });
+    expect(JSON.stringify(response.analyticsEvents)).not.toContain(
+      "surprise-secret-value",
+    );
+  });
+
+  it("emits unknown-tool events without a tool call", () => {
+    const response = post(rpc("tools/call", { name: "teleport_bins" }));
+    expect(JSON.parse(response.bodyText).error.code).toBe(-32602);
+    expect(response.analyticsEvents?.map((entry) => entry.event)).toEqual([
+      "$mcp_unknown_tool",
+    ]);
+    expect(response.analyticsEvents?.[0].properties.$mcp_tool_name).toBe(
+      "teleport_bins",
+    );
+  });
+
+  it("records vibe feedback as $mcp_feedback only", () => {
+    const { response, body } = callTool("send_feedback", {
+      feedback_type: "missing_capability",
+      summary: "No tool to export a whole drawer as STEP.",
+      details: "plan_drawer returns a share link only.",
+      sentiment: "negative",
+    });
+    expect(body.result.isError).toBe(false);
+    expect(body.result.structuredContent.recorded).toBe(true);
+    expect(response.analyticsEvents?.map((entry) => entry.event)).toEqual([
+      "$mcp_feedback",
+    ]);
+    expect(response.analyticsEvents?.[0].properties).toMatchObject({
+      $mcp_feedback_type: "missing_capability",
+      $mcp_feedback_summary: "No tool to export a whole drawer as STEP.",
+      $mcp_feedback_sentiment: "negative",
+    });
+    expect(
+      String(response.analyticsEvents?.[0].properties.$mcp_intent),
+    ).toContain("share link only");
+  });
+
+  it("rejects invalid feedback without emitting events", () => {
+    for (const args of [
+      { feedback_type: "rant", summary: "x" },
+      { feedback_type: "praise" },
+      { feedback_type: "praise", summary: "  " },
+      { feedback_type: "praise", summary: "x".repeat(2049) },
+      { feedback_type: "praise", summary: "ok", sentiment: "ecstatic" },
+      { feedback_type: "praise", summary: "ok", extra: 1 },
+    ]) {
+      const { response, body } = callTool("send_feedback", args);
+      expect(body.result.isError).toBe(true);
+      expect(response.analyticsEvents).toBeUndefined();
+    }
+  });
+
+  it("keeps a valid client session id and drops a hostile one", () => {
+    const good = handleMcpRequest({
+      method: "POST",
+      bodyText: JSON.stringify(rpc("tools/list")),
+      clientIp: "203.0.113.1",
+      sessionId: "sess-123_abc",
+    });
+    expect(good.analyticsEvents?.[0].properties.$session_id).toBe(
+      "sess-123_abc",
+    );
+    const bad = handleMcpRequest({
+      method: "POST",
+      bodyText: JSON.stringify(rpc("tools/list")),
+      clientIp: "203.0.113.1",
+      sessionId: "bad session with spaces and ?share=secret",
+    });
+    expect(bad.analyticsEvents?.[0].properties.$session_id).toBeUndefined();
+    expect(JSON.stringify(bad.analyticsEvents)).not.toContain("secret");
+  });
+});
+
+describe("MCP analytics privacy hardening", () => {
+  it("never echoes client strings from error messages into analytics", () => {
+    const secretKey = "https://gridfinitylayout.com/?share=SECRETKEY";
+    const byKey = callTool("plan_drawer", {
+      drawer_width: 15,
+      drawer_depth: 12,
+      [secretKey]: 1,
+    });
+    expect(JSON.stringify(byKey.response.analyticsEvents)).not.toContain(
+      "SECRETKEY",
+    );
+    const byPrinter = callTool("plan_drawer", {
+      drawer_width: 15,
+      drawer_depth: 12,
+      printer: "SECRETPRINTER",
+    });
+    expect(byPrinter.body.result.isError).toBe(true);
+    expect(
+      JSON.stringify(byPrinter.response.analyticsEvents),
+    ).not.toContain("SECRETPRINTER");
+    expect(
+      byPrinter.response.analyticsEvents?.[0].properties.$mcp_error_message,
+    ).toBe("tool input validation failed");
+  });
+
+  it("redacts emails, IPs, and share payloads from feedback", () => {
+    const { response } = callTool("send_feedback", {
+      feedback_type: "issue",
+      summary: "Mail me at agent@example.com from 203.0.113.9",
+      details: "Link was https://gridfinitylayout.com/?share=SECRETPAYLOAD",
+      tool_name: "plan_drawer",
+    });
+    const serialized = JSON.stringify(response.analyticsEvents);
+    expect(serialized).not.toContain("agent@example.com");
+    expect(serialized).not.toContain("203.0.113.9");
+    expect(serialized).not.toContain("SECRETPAYLOAD");
+    expect(serialized).toContain("[redacted]");
+  });
+
+  it("rejects feedback about unknown tools and validates protocol header", () => {
+    const { body } = callTool("send_feedback", {
+      feedback_type: "issue",
+      summary: "x",
+      tool_name: "teleport_bins",
+    });
+    expect(body.result.isError).toBe(true);
+    const listed = handleMcpRequest({
+      method: "POST",
+      bodyText: JSON.stringify(rpc("tools/list")),
+      clientIp: "203.0.113.1",
+      protocolVersion: "evil-version",
+    });
+    expect(
+      listed.analyticsEvents?.[0].properties.$mcp_protocol_version,
+    ).toBeUndefined();
+    expect(listed.analyticsEvents?.[0].properties.$ip).toBeNull();
+    expect(listed.analyticsEvents?.[0].properties.$geoip_disable).toBe(true);
+  });
+
+  it("does not claim feedback was recorded when analytics is disabled", () => {
+    const response = handleMcpRequest({
+      method: "POST",
+      bodyText: JSON.stringify(
+        rpc("tools/call", {
+          name: "send_feedback",
+          arguments: { feedback_type: "praise", summary: "Fast." },
+        }),
+      ),
+      clientIp: "203.0.113.1",
+      analyticsEnabled: false,
+    });
+    const body = JSON.parse(response.bodyText);
+    expect(body.result.structuredContent.recorded).toBe(false);
   });
 });
