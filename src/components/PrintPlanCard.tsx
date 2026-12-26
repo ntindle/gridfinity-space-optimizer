@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ClipboardCopy, Download, TriangleAlert } from "lucide-react";
+import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ClipboardCopy, Download, Package, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import EstimateSettingsPanel from "@/components/EstimateSettings";
@@ -27,6 +27,8 @@ import {
   type EstimateSettings,
 } from "@/utils/partVolumes";
 import type { Bin, LayoutItem, PrinterSize } from "@/types";
+
+const OrderPrinted = lazy(() => import("@/components/OrderPrinted"));
 
 interface PrintPlanCardProps {
   layout: LayoutItem[];
@@ -140,6 +142,7 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
   onEstimateSettingsChange,
 }) => {
   const [status, setStatus] = useState<"idle" | "copied" | "error">("idle");
+  const [orderOpen, setOrderOpen] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -148,7 +151,7 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
     };
   }, []);
 
-  const { parts } = useMemo(
+  const { parts, skippedBins } = useMemo(
     () =>
       collectPrintParts({
         layout,
@@ -286,6 +289,10 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" onClick={() => setOrderOpen(true)}>
+            <Package />
+            Order this printed
+          </Button>
           <Button type="button" variant="outline" size="sm" onClick={handleDownloadCsv}>
             <Download />
             Download CSV
@@ -350,6 +357,19 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
         {estimateSettings.priceUsdPerKg}/kg, ~{estimateSettings.flowMm3PerS} mm³/s.
         Your slicer, infill, and material change the real numbers.
       </p>
+      <p className="mt-2 text-xs text-muted-foreground">
+        No printer? Order this printed and Slant 3D prints and ships the plan
+        for you.
+      </p>
+      {orderOpen ? (
+        <Suspense fallback={null}>
+          <OrderPrinted
+            parts={parts}
+            skippedBins={skippedBins}
+            onClose={() => setOrderOpen(false)}
+          />
+        </Suspense>
+      ) : null}
     </Card>
   );
 };

@@ -425,6 +425,7 @@ export const TRUST_PAGES = [
           "The app being installed, and online or offline state changes",
           "Files downloaded, as the layout summary plus part counts, the formats in the bundle, and which print options were on",
           "Labels printed, as a count and the label style",
+          "Ordering printed parts, as counts only: a quote being started (part and part-type counts), a quote being received (shipping-option count), and checkout being clicked — never the address or amounts",
         ],
       },
       {
@@ -455,6 +456,12 @@ export const TRUST_PAGES = [
         heading: "MCP server for agents",
         paragraphs: [
           "Gridfinity Layout offers an MCP endpoint at gridfinitylayout.com/mcp so AI assistants can plan a drawer and hand back a share link. Whatever an assistant sends there — drawer dimensions, printer choice, and any placed bins with their labels — is processed to compute the answer and is not stored. The endpoint keeps a short-lived in-memory count of recent requests per client address to enforce its rate limit; that count is never written to disk or sent to analytics. Using the planner in your browser does not contact this endpoint.",
+        ],
+      },
+      {
+        heading: "Ordering printed parts from Slant 3D",
+        paragraphs: [
+          "The print plan offers an optional \"Order this printed\" flow for people without a printer. If you use it, the model files for your plan and the shipping address you enter are sent through this site's quote endpoint to Slant 3D, a third-party print farm, only to price the parts, rate shipping, and create a checkout link. This site does not store your address, and analytics never includes it or the quoted amounts. The quote endpoint keeps a short-lived in-memory count of recent requests per client address to enforce its rate limit; that count is never written to disk or sent to analytics. You pay Slant 3D directly at their checkout, and Slant 3D handles printing, shipping, order emails, and support for the order. If you never open that flow, nothing is sent to Slant 3D.",
         ],
       },
       {

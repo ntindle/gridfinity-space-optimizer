@@ -83,6 +83,9 @@ export type AnalyticsEvents = {
   pwa_offline_state: { online: boolean };
   files_downloaded: DownloadSummary;
   labels_printed: { labels: number; style: string };
+  slant_quote_started: { parts: number; part_types: number };
+  slant_quote_received: { shipping_options: number; quote_groups: number };
+  slant_checkout_clicked: NoProperties;
 };
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

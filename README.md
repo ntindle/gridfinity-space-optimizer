@@ -151,6 +151,9 @@ The variables are deliberately not `VITE_`-prefixed. The build writes them into 
 | `pwa_offline_state` | Connectivity changes while the app is open | `online`: `true` or `false` |
 | `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `formats`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `stack_bins`, `laser_cut`, `foam_sheet` |
 | `labels_printed` | Bin labels are sent to the printer | `labels`, `style` |
+| `slant_quote_started` | A Slant 3D print quote is requested | `parts`, `part_types` (counts only) |
+| `slant_quote_received` | A Slant 3D quote returns | `shipping_options` (count only) |
+| `slant_checkout_clicked` | The Slant 3D checkout button is clicked | none |
 
 The layout summary is `drawer_width_mm`, `drawer_depth_mm`, `units`, `printer`, `drawers`, and `bins` (a count). The events are defined in `src/services/analytics.ts`. The funnel `pageview` → `layout_created` → `bins_added` → `files_downloaded`, with referrer/device/printer breakdowns, is documented in `docs/analytics.md`.
 
