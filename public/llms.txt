@@ -1,6 +1,7 @@
 # Gridfinity Layout
 
-> A free, no-account Gridfinity drawer planner that runs entirely in the browser.
+> A free, no-account Gridfinity drawer planner. The planner runs in the
+> browser; agents can also call its MCP server (below).
 > Pick a drawer size and a 3D printer, place bins on a grid, and download
 > print-ready STL, 3MF, and STEP files plus SVG/DXF plans and printable labels.
 > Source: https://github.com/ntindle/gridfinity-space-optimizer
@@ -42,9 +43,25 @@
   and stacked-bin state that share links do not carry. Full schema:
   `docs/agent-format.md` in the repository.
 
+## MCP server for agents
+
+- Endpoint: https://gridfinitylayout.com/mcp — stateless streamable HTTP
+  (JSON-RPC POST), no account or API key. Protocol versions 2025-06-18,
+  2025-03-26, and 2024-11-05.
+- `plan_drawer`: drawer interior width/depth (inches or mm), optional
+  printer preset or custom bed, drawer count, grid options, and placed bins
+  (21 mm half-grid steps). Returns grid size, baseplate and spacer counts,
+  and a share link that opens the plan in the planner for editing and
+  print-file download.
+- `bin_dimensions`: nominal and printed outer size in mm for a bin given in
+  grid units and height units.
+- `printer_fit`: whether a bin fits a printer bed (rotation and diagonal
+  placement included) and build height.
+- `list_printers`: the named printer presets and their bed sizes.
+- Tools are read-only. Requests are rate-limited per client; nothing sent to
+  the endpoint is stored.
+
 ## What this site does not offer
 
-- There is no MCP server, API endpoint, or agent tool endpoint. Agents should
-  use the guides above and the documented `?share=` and layout-JSON formats.
 - There is no account, login, or server-side storage. Layouts live on the
   device or travel in a share link or a layout JSON file.

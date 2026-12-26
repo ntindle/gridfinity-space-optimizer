@@ -202,7 +202,9 @@ describe("trust pages", () => {
 
   it("states the code-verified privacy facts and blockable hosts", () => {
     const html = renderTrustPage(TRUST_PAGES[0]);
-    expect(html).toContain("Last updated 2026-12-09.");
+    expect(html).toContain("Last updated 2026-12-26.");
+    expect(html).toContain("gridfinitylayout.com/mcp");
+    expect(html).toContain("is not stored");
     expect(html).toContain("cookieless mode at all times");
     expect(html).toContain("in-memory persistence");
     expect(html).toContain("person profiles disabled");
