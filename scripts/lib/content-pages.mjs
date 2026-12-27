@@ -456,6 +456,7 @@ export const TRUST_PAGES = [
         heading: "MCP server for agents",
         paragraphs: [
           "Gridfinity Layout offers an MCP endpoint at gridfinitylayout.com/mcp so AI assistants can plan a drawer and hand back a share link. Whatever an assistant sends there — drawer dimensions, printer choice, and any placed bins with their labels — is processed to compute the answer and is not stored. The endpoint keeps a short-lived in-memory count of recent requests per client address to enforce its rate limit; that count is never written to disk or sent to analytics. Using the planner in your browser does not contact this endpoint.",
+          "MCP tool calls are counted in the same PostHog analytics, with person profiles disabled. A counted call records the tool name, the names of the input fields sent (never their values), whether it succeeded, how long it took, and the assistant software name, version, user-agent, and session identifier the client reports. Drawer dimensions, bin labels, results, and share links are never sent. The one exception is the send_feedback tool: feedback an assistant chooses to send — a missing capability, an issue, or praise, with its summary and details — is stored as feedback for the developers, and assistants are told to leave out personal or sensitive details.",
         ],
       },
       {
