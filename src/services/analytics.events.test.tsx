@@ -69,6 +69,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
     spacerless: false,
     laserCut: false,
@@ -244,6 +246,8 @@ describe("events sent by each feature", () => {
         scoop={true}
         vaseMode={true}
         connectors={false}
+        baseplateMagnets={false}
+        baseplateScrews={false}
         stackBins={false}
         laserCut={false}
         laserThickness={3}
@@ -295,6 +299,8 @@ describe("events sent by each feature", () => {
         scoop={true}
         vaseMode={true}
         connectors={false}
+        baseplateMagnets={false}
+        baseplateScrews={false}
         stackBins={false}
         laserCut={false}
         laserThickness={3}

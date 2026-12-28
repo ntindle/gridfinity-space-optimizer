@@ -158,6 +158,8 @@ const GridfinityCalculator: React.FC = () => {
       settings.preferUniformBaseplates && !settings.useHalfSize && "Uniform",
       settings.spacerless && "Spacerless",
       settings.connectors && "Connectors",
+      settings.baseplateMagnets && "Baseplate magnets",
+      settings.baseplateScrews && "Baseplate screws",
       settings.laserCut && "Laser-cut",
       settings.foamSheet && "Foam sheet",
     ]
@@ -187,6 +189,8 @@ const GridfinityCalculator: React.FC = () => {
     settings.setScoop(snapshot.scoop);
     settings.setVaseMode(snapshot.vaseMode);
     settings.setConnectors(snapshot.connectors);
+    settings.setBaseplateMagnets(snapshot.baseplateMagnets);
+    settings.setBaseplateScrews(snapshot.baseplateScrews);
     settings.setStackBins(snapshot.stackBins);
     settings.setSpacerless(snapshot.spacerless);
     settings.setLaserCut(snapshot.laserCut);
@@ -219,6 +223,8 @@ const GridfinityCalculator: React.FC = () => {
     scoop: settings.scoop,
     vaseMode: settings.vaseMode,
     connectors: settings.connectors,
+    baseplateMagnets: settings.baseplateMagnets,
+    baseplateScrews: settings.baseplateScrews,
     stackBins: settings.stackBins,
     spacerless: settings.spacerless,
     laserCut: settings.laserCut,
@@ -352,6 +358,10 @@ const GridfinityCalculator: React.FC = () => {
                 setVaseMode={settings.setVaseMode}
                 connectors={settings.connectors}
                 setConnectors={settings.setConnectors}
+                baseplateMagnets={settings.baseplateMagnets}
+                setBaseplateMagnets={settings.setBaseplateMagnets}
+                baseplateScrews={settings.baseplateScrews}
+                setBaseplateScrews={settings.setBaseplateScrews}
                 stackBins={settings.stackBins}
                 spacerless={settings.spacerless}
                 setSpacerless={settings.setSpacerless}
@@ -418,6 +428,8 @@ const GridfinityCalculator: React.FC = () => {
                       scoop={settings.scoop}
                       vaseMode={settings.vaseMode}
                       connectors={settings.connectors}
+                      baseplateMagnets={settings.baseplateMagnets}
+                      baseplateScrews={settings.baseplateScrews}
                       stackBins={settings.stackBins}
                       laserCut={settings.laserCut}
                       laserThickness={settings.laserThickness}
@@ -445,6 +457,9 @@ const GridfinityCalculator: React.FC = () => {
                   scoop={settings.scoop}
                   foamSheet={settings.foamSheet}
                   foamThickness={settings.foamThickness}
+                  baseplateMagnets={settings.baseplateMagnets}
+                  baseplateScrews={settings.baseplateScrews}
+                  magnetThickness={settings.magnetThickness}
                 />
               </div>
             </Card>
@@ -471,6 +486,8 @@ const GridfinityCalculator: React.FC = () => {
               scoop={settings.scoop}
               vaseMode={settings.vaseMode}
               connectors={settings.connectors}
+              baseplateMagnets={settings.baseplateMagnets}
+              baseplateScrews={settings.baseplateScrews}
               stackBins={settings.stackBins}
               onStackBinsChange={settings.setStackBins}
               estimateSettings={settings.estimateSettings}

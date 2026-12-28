@@ -2,8 +2,12 @@ import { unitMath } from "@/services/unitMath";
 import {
   BIN_HEIGHT_UNIT_MM,
   BIN_WALL_MM,
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
   STACKING_LIP_FILLET_RADIUS,
   VASE_MODE_WALL_MM,
+  sanitizeMagnetDiameter,
+  sanitizeMagnetThickness,
 } from "@/utils/bins";
 
 export interface ProfilePoint {
@@ -38,6 +42,52 @@ export interface BaseplateConnectors {
   top?: BaseplateConnectorKind;
   bottom?: BaseplateConnectorKind;
 }
+
+export interface BaseplateFloor {
+  magnetHoles?: boolean;
+  magnetDiameter?: number;
+  magnetThickness?: number;
+  screwHoles?: boolean;
+}
+
+export const BASEPLATE_MAGNET_CEILING_MM = 0.5;
+export const BASEPLATE_SCREW_SLAB_MM = 2.5;
+export const BASEPLATE_COUNTERSINK_DIAMETER_MM = 6;
+export const BASEPLATE_COUNTERSINK_DEPTH_MM = 1.4;
+
+export const normalizeBaseplateFloor = (
+  floor?: BaseplateFloor
+): BaseplateFloor | undefined => {
+  if (floor?.magnetHoles) {
+    return {
+      magnetHoles: true,
+      magnetDiameter: sanitizeMagnetDiameter(
+        floor.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM
+      ),
+      magnetThickness: sanitizeMagnetThickness(
+        floor.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM
+      ),
+    };
+  }
+  if (floor?.screwHoles) return { screwHoles: true };
+  return undefined;
+};
+
+export const baseplateSlabHeightMm = (floor?: BaseplateFloor): number => {
+  const normalized = normalizeBaseplateFloor(floor);
+  if (normalized?.magnetHoles) {
+    return unitMath.add(
+      sanitizeMagnetThickness(
+        normalized.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM
+      ),
+      BASEPLATE_MAGNET_CEILING_MM
+    );
+  }
+  return normalized?.screwHoles ? BASEPLATE_SCREW_SLAB_MM : 0;
+};
+
+export const baseplateHeightMm = (floor?: BaseplateFloor): number =>
+  unitMath.add(BASEPLATE_HEIGHT_MM, baseplateSlabHeightMm(floor));
 
 export const connectorProtrusion = (
   connectors?: BaseplateConnectors

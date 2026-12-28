@@ -138,7 +138,8 @@ even though the planner stores them locally and layout JSON carries them:
 
 - Drawer obstacles (`obstacles`) and corner cutouts (`cornerCutouts`).
 - Print-plan switches: test fit, label tabs, divider count, lids, magnet
-  holes and magnet size, screw holes, scoop, vase mode, baseplate connectors, stack
+  holes and magnet size, screw holes, scoop, vase mode, baseplate connectors,
+  magnet holes in baseplates, screw holes in baseplates, stack
   identical bins, spacerless fitting, laser-cut bins and thickness, foam
   sheet and thickness.
 - Estimate settings (material, price per kg, flow rate).
@@ -219,6 +220,8 @@ passes `sanitizeSnapshot` is a valid layout.
 | `scoop` | boolean | Scoop in bins. |
 | `vaseMode` | boolean | Vase-mode bins. |
 | `connectors` | boolean | Connectors between baseplates. |
+| `baseplateMagnets` | boolean | Magnet holes in baseplates: a solid floor under the frame with a magnet pocket centered under each cell (uses `magnetDiameter`/`magnetThickness`); mutually exclusive with `baseplateScrews`, magnets win if both are true. Legacy default false. |
+| `baseplateScrews` | boolean | Screw holes in baseplates: a solid 2.5 mm floor under the frame with a countersunk M3 hole centered in each cell; mutually exclusive with `baseplateMagnets`. Legacy default false. |
 | `stackBins` | boolean | Stack identical bins in the 3MF packer. |
 | `spacerless` | boolean | Spacerless fitting. |
 | `laserCut` | boolean | Laser-cut bins. |

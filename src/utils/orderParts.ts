@@ -1,5 +1,9 @@
 import { unitMath } from "@/services/unitMath";
-import type { PrintPartSummary } from "@/utils/printParts";
+import {
+  baseplateFloorLabel,
+  baseplateFloorStem,
+  type PrintPartSummary,
+} from "@/utils/printParts";
 import { binMesh } from "@/utils/export/binMesh";
 import { lidMesh } from "@/utils/export/lidMesh";
 import { baseplateMesh, spacerMesh } from "@/utils/export/gridfinityMesh";
@@ -102,7 +106,7 @@ export const buildOrderPlan = (parts: PrintPartSummary[]): OrderPlan => {
 
   for (const part of parts) {
     if (part.kind === "baseplate" && part.gridGeometry) {
-      const { columns, rows, cellSize, connectors, extendRightMm, extendBottomMm } =
+      const { columns, rows, cellSize, connectors, extendRightMm, extendBottomMm, floor } =
         part.gridGeometry;
       const maxCells = unitMath.floor(unitMath.divide(SLANT_MAX_PART_MM, cellSize));
       const lastColumnCells = unitMath.max(
@@ -163,11 +167,11 @@ export const buildOrderPlan = (parts: PrintPartSummary[]): OrderPlan => {
           const label =
             splitColumns === columns && splitRows === rows
               ? part.label
-              : `Baseplate ${splitColumns} × ${splitRows}${cellSize < 42 ? " · half-size" : ""}${extensionLabel}`;
+              : `Baseplate ${splitColumns} × ${splitRows}${cellSize < 42 ? " · half-size" : ""}${extensionLabel}${baseplateFloorLabel(floor)}`;
           add({
-            key: `order:${label}:${extendRight}:${extendBottom}:${wasSplit || !connectors ? "plain" : part.key}`,
+            key: `order:${label}:${extendRight}:${extendBottom}:${wasSplit || !connectors ? "plain" : part.key}${baseplateFloorStem(floor)}`,
             label,
-            stem: `baseplate-${splitColumns}x${splitRows}${cellSize < 42 ? "-half" : ""}${extendRight > 0 ? `-ext-r${extendRight}` : ""}${extendBottom > 0 ? `-ext-b${extendBottom}` : ""}${!wasSplit && connectors ? "-conn" : ""}`,
+            stem: `baseplate-${splitColumns}x${splitRows}${cellSize < 42 ? "-half" : ""}${extendRight > 0 ? `-ext-r${extendRight}` : ""}${extendBottom > 0 ? `-ext-b${extendBottom}` : ""}${!wasSplit && connectors ? "-conn" : ""}${baseplateFloorStem(floor)}`,
             count: part.count,
             width,
             depth,
@@ -179,7 +183,8 @@ export const buildOrderPlan = (parts: PrintPartSummary[]): OrderPlan => {
                 cellSize,
                 wasSplit ? undefined : connectors,
                 extendRight,
-                extendBottom
+                extendBottom,
+                floor
               ),
           });
         });

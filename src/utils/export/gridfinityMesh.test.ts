@@ -211,3 +211,81 @@ describe('spacerMesh', () => {
     expect(() => spacerMesh(0, 10)).toThrow(/positive/);
   });
 });
+
+describe('baseplateMesh floored magnet and screw holes', () => {
+  it.each([
+    [1, 1, 42, undefined, 0, 0, { magnetHoles: true }],
+    [2, 2, 42, undefined, 0, 0, { magnetHoles: true }],
+    [2, 5, 21, undefined, 0, 0, { magnetHoles: true, magnetDiameter: 8, magnetThickness: 3 }],
+    [1, 1, 42, undefined, 0, 0, { screwHoles: true }],
+    [3, 2, 42, undefined, 0, 0, { screwHoles: true }],
+    [2, 5, 21, undefined, 0, 0, { screwHoles: true }],
+    [3, 2, 42, { right: 'tab', left: 'recess', top: 'tab', bottom: 'recess' }, 0, 0, { magnetHoles: true }],
+    [1, 1, 42, { right: 'tab', left: 'recess', top: 'tab', bottom: 'recess' }, 0, 0, { screwHoles: true }],
+    [2, 2, 42, undefined, 10.8, 3, { magnetHoles: true }],
+    [2, 2, 42, undefined, 3, 10.8, { screwHoles: true }],
+    [3, 2, 42, { left: 'recess', bottom: 'recess' }, 10, 0, { magnetHoles: true }],
+    [3, 2, 42, { left: 'tab', bottom: 'recess' }, 0, 7, { screwHoles: true }],
+  ] as const)(
+    'builds a closed floored %i × %i plate on a %i mm grid matching analytic volume',
+    (columns, rows, cellSize, connectors, extendRight, extendBottom, floor) => {
+      const mesh = baseplateMesh(columns, rows, cellSize, connectors, extendRight, extendBottom, floor);
+      expect(edgeProblems(mesh)).toEqual([]);
+      const expected = baseplateVolumeMm3(columns, rows, cellSize, connectors, extendRight, extendBottom, floor);
+      expect(Math.abs(meshVolume(mesh) - expected) / expected).toBeLessThan(1e-6);
+    }
+  );
+
+  it('adds the slab height and keeps the footprint', () => {
+    expect(meshBounds(baseplateMesh(2, 2, 42, undefined, 0, 0, { magnetHoles: true }))).toEqual({
+      min: [0, 0, 0],
+      max: [84, 84, 7.5],
+    });
+    expect(meshBounds(baseplateMesh(1, 1, 21, undefined, 0, 0, { magnetHoles: true, magnetDiameter: 4, magnetThickness: 1 })).max[2]).toBe(6.5);
+    expect(meshBounds(baseplateMesh(1, 1, 42, undefined, 0, 0, { screwHoles: true })).max[2]).toBe(7.5);
+  });
+
+  it('puts the magnet pocket ceiling at the magnet thickness with a 0.5 mm ceiling', () => {
+    const mesh = baseplateMesh(1, 1, 42, undefined, 0, 0, { magnetHoles: true });
+    const ceiling = mesh.positions.filter((_, index) => index % 3 === 2 && mesh.positions[index] === 2);
+    expect(ceiling.length).toBeGreaterThan(0);
+    const radii = new Set<string>();
+    for (let index = 0; index < mesh.positions.length; index += 3) {
+      const [x, y, z] = mesh.positions.slice(index, index + 3);
+      if (z === 0 || z === 2) {
+        const radius = Math.hypot(x - 21, y - 21);
+        if (radius > 0 && radius < 5) radii.add(radius.toFixed(3));
+      }
+    }
+    expect([...radii]).toEqual(['3.100']);
+  });
+
+  it('countersinks the screw hole from Ø6 at the pocket floor to Ø3.2', () => {
+    const mesh = baseplateMesh(1, 1, 42, undefined, 0, 0, { screwHoles: true });
+    const radiiAt = (z: number): string[] => {
+      const radii = new Set<string>();
+      for (let index = 0; index < mesh.positions.length; index += 3) {
+        const [x, y, vertexZ] = mesh.positions.slice(index, index + 3);
+        if (vertexZ === z) {
+          const radius = Math.hypot(x - 21, y - 21);
+          if (radius < 5) radii.add(radius.toFixed(3));
+        }
+      }
+      return [...radii].sort();
+    };
+    expect(radiiAt(2.5)).toEqual(['3.000']);
+    expect(radiiAt(1.1)).toEqual(['1.600']);
+    expect(radiiAt(0)).toEqual(['1.600']);
+  });
+
+  it('leaves the plain mesh byte-identical when the floor is off and magnets win when both are on', () => {
+    const plain = baseplateMesh(2, 2, 42);
+    const off = baseplateMesh(2, 2, 42, undefined, 0, 0, { magnetHoles: false, screwHoles: false });
+    expect(off.positions).toEqual(plain.positions);
+    expect(off.triangles).toEqual(plain.triangles);
+    const both = baseplateMesh(1, 1, 42, undefined, 0, 0, { magnetHoles: true, screwHoles: true });
+    const magnetsOnly = baseplateMesh(1, 1, 42, undefined, 0, 0, { magnetHoles: true });
+    expect(both.positions).toEqual(magnetsOnly.positions);
+    expect(both.triangles).toEqual(magnetsOnly.triangles);
+  });
+});

@@ -1137,3 +1137,79 @@ describe('collectPrintParts holders', () => {
     expect(partVolumeMm3(holder)).toBeCloseTo(partVolumeMm3(plainVase), 6);
   });
 });
+
+describe('collectPrintParts baseplate floor', () => {
+  it('suffixes floored baseplates and raises their height while spacers stay 5 mm', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [],
+      numDrawers: 1,
+      printerSize: A1,
+      baseplateMagnets: true,
+    });
+    const baseplates = parts.filter((part) => part.kind === 'baseplate');
+    expect(baseplates.length).toBeGreaterThan(0);
+    for (const part of baseplates) {
+      expect(part.height).toBe(7.5);
+      expect(part.label).toContain('· magnet holes');
+      expect(part.stem).toMatch(/-magnets$/);
+      expect(part.key).toContain(':magnets');
+      expect(part.gridGeometry?.floor).toEqual({
+        magnetHoles: true,
+        magnetDiameter: 6,
+        magnetThickness: 2,
+      });
+    }
+    for (const spacer of parts.filter((part) => part.kind === 'spacer')) {
+      expect(spacer.height).toBe(5);
+      expect(spacer.stem).not.toContain('magnets');
+    }
+  });
+
+  it('suffixes a non-default magnet size and screw floors, with magnets winning', () => {
+    const custom = collectPrintParts({
+      layout,
+      bins: [],
+      numDrawers: 1,
+      printerSize: A1,
+      baseplateMagnets: true,
+      baseplateScrews: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    });
+    const customPlate = custom.parts.find((part) => part.kind === 'baseplate');
+    expect(customPlate?.height).toBe(8.5);
+    expect(customPlate?.label).toContain('· magnet holes 8 × 3 mm');
+    expect(customPlate?.stem).toMatch(/-magnets-8x3$/);
+    expect(customPlate?.key).toContain(':magnets-8x3');
+
+    const screws = collectPrintParts({
+      layout,
+      bins: [],
+      numDrawers: 1,
+      printerSize: A1,
+      baseplateScrews: true,
+    });
+    const screwPlate = screws.parts.find((part) => part.kind === 'baseplate');
+    expect(screwPlate?.height).toBe(7.5);
+    expect(screwPlate?.label).toContain('· screw holes');
+    expect(screwPlate?.stem).toMatch(/-screws$/);
+    expect(screwPlate?.gridGeometry?.floor).toEqual({ screwHoles: true });
+  });
+
+  it('carries the floor into the test-fit baseplate', () => {
+    const { parts } = collectPrintParts({
+      layout,
+      bins: [],
+      numDrawers: 1,
+      printerSize: A1,
+      baseplateScrews: true,
+    });
+    const testParts = testFitParts(parts);
+    expect(testParts[0].key).toBe(TEST_FIT_BASEPLATE_KEY);
+    expect(testParts[0].label).toBe('Baseplate 1 × 1 · screw holes');
+    expect(testParts[0].stem).toBe('baseplate-1x1-screws');
+    expect(testParts[0].height).toBe(7.5);
+    expect(testParts[0].gridGeometry?.floor).toEqual({ screwHoles: true });
+  });
+});

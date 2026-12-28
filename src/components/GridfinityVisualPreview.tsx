@@ -70,6 +70,9 @@ interface GridfinityVisualPreviewProps {
   scoop?: boolean;
   foamSheet?: boolean;
   foamThickness?: number;
+  baseplateMagnets?: boolean;
+  baseplateScrews?: boolean;
+  magnetThickness?: number;
 }
 
 type Gesture =
@@ -149,6 +152,9 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   scoop = false,
   foamSheet = false,
   foamThickness,
+  baseplateMagnets = false,
+  baseplateScrews = false,
+  magnetThickness,
 }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [hoverKey, setHoverKey] = useState<string | null>(null);
@@ -597,6 +603,9 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                   bins={bins}
                   labelTabs={labelTabs}
                   scoop={scoop}
+                  baseplateMagnets={baseplateMagnets}
+                  baseplateScrews={baseplateScrews}
+                  magnetThickness={magnetThickness}
                   obstacles={obstacles}
                   cornerCutouts={effectiveCutouts}
                   drawerMm={drawerMm}

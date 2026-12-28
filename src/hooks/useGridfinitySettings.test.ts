@@ -152,6 +152,36 @@ describe('useGridfinitySettings scoop/vase mode', () => {
     expect(layoutCount()).toBe(before);
   });
 
+  it('turns baseplate screws off when baseplate magnets are switched on and persists both', () => {
+    const { result } = renderHook(() => useGridfinitySettings());
+    act(() => {
+      result.current.setBaseplateScrews(true);
+    });
+    expect(result.current.baseplateScrews).toBe(true);
+    expect(mockStorage['gridfinity_baseplateScrews']).toBe('true');
+    act(() => {
+      result.current.setBaseplateMagnets(true);
+    });
+    expect(result.current.baseplateMagnets).toBe(true);
+    expect(result.current.baseplateScrews).toBe(false);
+    expect(mockStorage['gridfinity_baseplateMagnets']).toBe('true');
+    expect(mockStorage['gridfinity_baseplateScrews']).toBe('false');
+    act(() => {
+      result.current.setBaseplateScrews(true);
+    });
+    expect(result.current.baseplateScrews).toBe(true);
+    expect(result.current.baseplateMagnets).toBe(false);
+  });
+
+  it('drops baseplate screws when persisted settings restore both on', () => {
+    mockStorage['gridfinity_baseplateMagnets'] = 'true';
+    mockStorage['gridfinity_baseplateScrews'] = 'true';
+    const { result } = renderHook(() => useGridfinitySettings());
+    expect(result.current.baseplateMagnets).toBe(true);
+    expect(result.current.baseplateScrews).toBe(false);
+    expect(mockStorage['gridfinity_baseplateScrews']).toBe('false');
+  });
+
   it('drops vase mode when persisted settings restore both on', () => {
     mockStorage['gridfinity_scoop'] = 'true';
     mockStorage['gridfinity_vaseMode'] = 'true';

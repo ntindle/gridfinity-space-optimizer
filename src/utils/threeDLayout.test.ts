@@ -351,3 +351,24 @@ describe("buildThreeDBoxes obstacles", () => {
     });
   });
 });
+
+describe("buildThreeDBoxes floored baseplates", () => {
+  it("raises baseplates and bins by the slab while spacers stay 5 mm", () => {
+    const boxes = buildThreeDBoxes(layout, bins, drawerMm, new Map(), [], {
+      baseplateFloor: { magnetHoles: true, magnetThickness: 2 },
+    });
+    expect(boxes[0].height).toBe(7.5);
+    expect(boxes[1].height).toBe(7.5);
+    expect(boxes[2].height).toBe(5);
+    const binBoxes = boxes.filter((box) => box.kind === "bin");
+    expect(binBoxes[0].baseY).toBe(7.5);
+  });
+
+  it("uses the 2.5 mm screw slab", () => {
+    const boxes = buildThreeDBoxes(layout, bins, drawerMm, new Map(), [], {
+      baseplateFloor: { screwHoles: true },
+    });
+    expect(boxes[0].height).toBe(7.5);
+    expect(boxes.filter((box) => box.kind === "bin")[0].baseY).toBe(7.5);
+  });
+});

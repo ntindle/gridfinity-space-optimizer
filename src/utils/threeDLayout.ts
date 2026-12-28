@@ -16,6 +16,10 @@ import { FULL_GRID_SIZE } from "@/utils/gridfinityUtils";
 import { OBSTACLE_BLOCK_HEIGHT_MM } from "@/utils/obstacles";
 import { previewPieceKey } from "@/utils/previewPieceDetails";
 import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
+import {
+  baseplateHeightMm,
+  type BaseplateFloor,
+} from "@/utils/export/gridfinityProfiles";
 import type { Bin, DrawerSize, LayoutItem, Obstacle } from "@/types";
 
 export type ThreeDBoxKind = "baseplate" | "half-size" | "spacer" | "bin" | "obstacle";
@@ -54,6 +58,7 @@ export const boxForPointerClick = (
 export interface ThreeDLayoutOptions {
   labelTabs?: boolean;
   scoop?: boolean;
+  baseplateFloor?: BaseplateFloor;
 }
 
 export const buildThreeDBoxes = (
@@ -69,6 +74,7 @@ export const buildThreeDBoxes = (
       unitMath.add(position, unitMath.divide(size, 2)),
       unitMath.divide(drawer, 2)
     );
+  const plateHeight = baseplateHeightMm(options.baseplateFloor);
   const boxes: ThreeDBox[] = layout.map((item) => ({
     key: previewPieceKey(item),
     kind: item.type,
@@ -78,7 +84,7 @@ export const buildThreeDBoxes = (
     width: item.pixelWidth,
     depth: item.pixelHeight,
     baseY: 0,
-    height: BASEPLATE_HEIGHT_MM,
+    height: item.type === "spacer" ? BASEPLATE_HEIGHT_MM : plateHeight,
   }));
   const stackingEnabled = options.labelTabs !== true && options.scoop !== true;
   const cellIndex = indexCells(gridCells(layout));
@@ -91,7 +97,7 @@ export const buildThreeDBoxes = (
       centerZ: center(bin.y, bin.depth, drawerMm.height),
       width: bin.width,
       depth: bin.depth,
-      baseY: BASEPLATE_HEIGHT_MM,
+      baseY: plateHeight,
       height: unitMath.add(
         unitMath.multiply(bin.height, BIN_HEIGHT_UNIT_MM),
         STACKING_LIP_HEIGHT_MM
@@ -137,7 +143,7 @@ export const buildThreeDBoxes = (
         width: footprint.width,
         depth: footprint.depth,
         baseY: unitMath.add(
-          BASEPLATE_HEIGHT_MM,
+          plateHeight,
           unitMath.add(
             unitMath.multiply(stackedBaseUnits, BIN_HEIGHT_UNIT_MM),
             STACKING_LIP_HEIGHT_MM

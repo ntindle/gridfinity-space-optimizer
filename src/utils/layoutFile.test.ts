@@ -30,6 +30,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
   spacerless: true,
   laserCut: false,
@@ -124,12 +126,16 @@ describe("layoutFile", () => {
     delete legacy.scoop;
     delete legacy.vaseMode;
     delete legacy.connectors;
+    delete legacy.baseplateMagnets;
+    delete legacy.baseplateScrews;
     delete legacy.stackBins;
     delete legacy.spacerless;
     delete legacy.estimateSettings;
     const parsed = parseLayoutFile(fileText({ snapshot: legacy }));
     expect(parsed?.snapshot.obstacles).toEqual([]);
     expect(parsed?.snapshot.magnets).toBe(false);
+    expect(parsed?.snapshot.baseplateMagnets).toBe(false);
+    expect(parsed?.snapshot.baseplateScrews).toBe(false);
     expect(parsed?.snapshot.spacerless).toBe(false);
     expect(parsed?.snapshot.estimateSettings.material).toBe("PLA");
   });

@@ -38,6 +38,8 @@ export const SCREWS_STORAGE_KEY = 'gridfinity_screwHoles';
 export const SCOOP_STORAGE_KEY = 'gridfinity_scoop';
 export const VASE_MODE_STORAGE_KEY = 'gridfinity_vaseMode';
 export const CONNECTORS_STORAGE_KEY = 'gridfinity_connectors';
+export const BASEPLATE_MAGNETS_STORAGE_KEY = 'gridfinity_baseplateMagnets';
+export const BASEPLATE_SCREWS_STORAGE_KEY = 'gridfinity_baseplateScrews';
 export const STACK_BINS_STORAGE_KEY = 'gridfinity_stackBins';
 export const SPACERLESS_STORAGE_KEY = 'gridfinity_spacerless';
 export const OBSTACLES_STORAGE_KEY = 'gridfinity_obstacles';
@@ -128,6 +130,12 @@ export interface GridfinitySettings {
 
   connectors: boolean;
   setConnectors: (value: boolean) => void;
+
+  baseplateMagnets: boolean;
+  setBaseplateMagnets: (value: boolean) => void;
+
+  baseplateScrews: boolean;
+  setBaseplateScrews: (value: boolean) => void;
 
   stackBins: boolean;
   setStackBins: (value: boolean) => void;
@@ -252,6 +260,16 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
   const [connectors, setConnectors] = usePersistedState<boolean>(CONNECTORS_STORAGE_KEY, false);
 
+  const [baseplateMagnets, setBaseplateMagnetsState] = usePersistedState<boolean>(
+    BASEPLATE_MAGNETS_STORAGE_KEY,
+    false
+  );
+
+  const [baseplateScrews, setBaseplateScrewsState] = usePersistedState<boolean>(
+    BASEPLATE_SCREWS_STORAGE_KEY,
+    false
+  );
+
   const [stackBins, setStackBins] = usePersistedState<boolean>(STACK_BINS_STORAGE_KEY, false);
 
   const [spacerless, setSpacerless] = usePersistedState<boolean>(SPACERLESS_STORAGE_KEY, false);
@@ -308,6 +326,20 @@ export const useGridfinitySettings = (): GridfinitySettings => {
   useEffect(() => {
     if (scoop && vaseMode) setVaseMode(false);
   }, [scoop, vaseMode, setVaseMode]);
+
+  const handleBaseplateMagnetsChange = (value: boolean) => {
+    setBaseplateMagnetsState(value);
+    if (value) setBaseplateScrewsState(false);
+  };
+
+  const handleBaseplateScrewsChange = (value: boolean) => {
+    setBaseplateScrewsState(value);
+    if (value) setBaseplateMagnetsState(false);
+  };
+
+  useEffect(() => {
+    if (baseplateMagnets && baseplateScrews) setBaseplateScrewsState(false);
+  }, [baseplateMagnets, baseplateScrews, setBaseplateScrewsState]);
 
   const resetSettings = () => {
     setDrawerSize({ width: 22.5, height: 16.5 });
@@ -385,6 +417,12 @@ export const useGridfinitySettings = (): GridfinitySettings => {
 
     connectors,
     setConnectors,
+
+    baseplateMagnets,
+    setBaseplateMagnets: handleBaseplateMagnetsChange,
+
+    baseplateScrews,
+    setBaseplateScrews: handleBaseplateScrewsChange,
 
     stackBins,
     setStackBins,

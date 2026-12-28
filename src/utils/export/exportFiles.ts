@@ -63,6 +63,8 @@ export interface ExportRequest {
   vaseMode?: boolean;
   stackBins?: boolean;
   connectors?: boolean;
+  baseplateMagnets?: boolean;
+  baseplateScrews?: boolean;
   laserCut?: boolean;
   laserThickness?: number;
   foamSheet?: boolean;
@@ -101,6 +103,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     scoop: request.scoop,
     vaseMode: request.vaseMode,
     connectors: request.connectors,
+    baseplateMagnets: request.baseplateMagnets,
+    baseplateScrews: request.baseplateScrews,
   });
   if (parts.length === 0) throw new Error("There is nothing to print yet");
 
@@ -135,7 +139,8 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
         part.gridGeometry.cellSize,
         part.gridGeometry.connectors,
         part.gridGeometry.extendRightMm ?? 0,
-        part.gridGeometry.extendBottomMm ?? 0
+        part.gridGeometry.extendBottomMm ?? 0,
+        part.gridGeometry.floor
       );
     } else {
       throw new Error(`No geometry for ${part.key}`);
@@ -264,7 +269,11 @@ export const createPrintFiles = (request: ExportRequest): ExportBundle => {
     return `  ${pad(String(part.count), 6)} ${pad(part.label, 36)} ${pad(size, 26)} ${files.get(part.key)}`;
   });
   const notes = [
-    "- Baseplates follow the Gridfinity spec: 42 mm grid, 5 mm tall, open frame, no magnet holes.",
+    request.baseplateMagnets
+      ? `- Baseplates follow the Gridfinity spec: 42 mm grid, ${trim(unitMath.add(magnetThickness, 5.5))} mm tall — the 5 mm frame sits on a solid floor with a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} × ${formatMagnetMm(magnetThickness)} mm magnet pocket centered under each cell, aligned with the magnet pockets under our bins (not the standard 8 mm magnet positions); press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below. Bins sit ${trim(unitMath.add(magnetThickness, 0.5))} mm higher than on a plain baseplate; spacers stay 5 mm.`
+      : request.baseplateScrews
+        ? "- Baseplates follow the Gridfinity spec: 42 mm grid, 7.5 mm tall — the 5 mm frame sits on a solid 2.5 mm floor with a Ø3.2 mm hole centered in each cell and a Ø6 mm countersink 1.4 mm deep in the pocket floor, so an M3 flat-head screw sits flush and screws the plate down. Bins sit 2.5 mm higher than on a plain baseplate; spacers stay 5 mm."
+        : "- Baseplates follow the Gridfinity spec: 42 mm grid, 5 mm tall, open frame, no magnet holes.",
     grid.some((part) => part.label.startsWith("Half-size")) &&
       "- Half-size baseplates are the same frame on a 21 mm grid.",
     grid.some((part) => part.kind === "spacer") &&

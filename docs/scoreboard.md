@@ -1103,3 +1103,19 @@ Parity unchanged at 93.0% (no feature-map row covers print-farm ordering; F50 no
 ## 2026-12-26, MCP analytics + send_feedback (F48, issue #247)
 
 Verdict: no client perf change possible — analytics code ships only in the Netlify Function, plus static llms.txt/privacy text, so the client bundle is unchanged from trunk. Parity unchanged at 93.0% (F48 stays ✅). The MCP endpoint now emits PostHog's canonical MCP analytics events directly from the function (`$mcp_initialize`, `$mcp_tools_list`, `$mcp_tool_call`, `$mcp_unknown_tool`, `$exception` on failure) with tool name, declared input field names only, success/failure, and duration — never argument values, results, share links, or client addresses, person profiles disabled — and advertises a virtual `send_feedback` tool (missing_capability/issue/praise/other + sentiment, 2,048-char text caps) captured as `$mcp_feedback` for PostHog's MCP analytics and Missing capabilities views. Direct capture was chosen over the `@posthog/mcp` SDK, which captures parameter/response values by default and would add two dependencies; no separate `get_more_tools` tool, since `missing_capability` feedback is that channel. Sending is fire-and-forget (waitUntil where available, 2 s bounded otherwise) and never changes a tool response. Bundle delta: client bundle unchanged from trunk; no new dependencies.
+
+## 2026-12-28, baseplate magnet and screw holes (F17)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 93.0% (46 ✅ + 1 🟡 / 50) | 93.0% |
+| Lighthouse perf | 84 / 80 | 79 / 84 |
+| TTI | 3578 / 3424 ms | 3676 / 3471 ms |
+| Input-to-preview (median) | 36.6 / 41.6 ms | 38.6 / 36.4 ms |
+| Layout task | 4 steps, 541 / 520 ms | 4 steps, 544 / 540 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 72 / 85 ms | 1 click, 68 / 83 ms |
+
+Verdict: no credible regression past noise — Lighthouse flips sign between pairs (84/80 vs 79/84), TTI and layout favor the branch in both pairs, and input-to-preview and share offsets flip or sit inside the bands seen this week. Parity unchanged at 93.0% (F17 stays ✅); two mutually exclusive Bin options switches add magnet holes or screw holes to baseplates by putting a solid floor slab under the open 5 mm frame (magnet thickness + 0.5 mm with an underside pocket centered under each cell at the configured magnet size, aligned with our bin magnet pockets and explicitly not the standard 8 mm positions, or a 2.5 mm slab with a Ø3.2 mm hole and Ø6 mm countersink per cell for a flush M3 flat head), so the plate gets taller, bins sit higher in the print plan and 3D view, and spacers stay 5 mm; mesh, estimates, labels, stems, keys, test-fit part, order-printed splits, download README, and analytics follow it, it persists locally (`gridfinity_baseplateMagnets`/`gridfinity_baseplateScrews`), snapshots and layout JSON carry it with legacy defaults and magnets winning when both are on, and share links exclude it. Non-major Dependabot bumps folded in: vite 8.4.6, @vitejs/plugin-react 6.4.0, globals 17.15.1, @supabase/supabase-js 2.121.0, lucide-react 1.96.0, posthog-js 1.467.13, react-resizable-panels 4.28.1; three 0.188 and the deferred majors in #251/#252/#253 remain. No URL or share-format change. Bundle delta: index chunk 334,901 → 338,170 B (+0.98%, baseplate-hole UI/settings); exportFiles chunk 33,835 → 34,734 B (+2.66%); gridfinityMesh chunk 19,513 → 23,254 B (+19.2%, floored mesh, lazy); posthog module.slim chunk 167,924 → 173,101 B (+3.08%, posthog-js bump); 3D chunk 914,163 → 914,342 B (+0.02%); CSS and ui-vendor unchanged.

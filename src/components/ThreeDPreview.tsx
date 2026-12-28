@@ -28,6 +28,9 @@ export interface ThreeDPreviewProps {
   bins: Bin[];
   labelTabs?: boolean;
   scoop?: boolean;
+  baseplateMagnets?: boolean;
+  baseplateScrews?: boolean;
+  magnetThickness?: number;
   obstacles?: Obstacle[];
   cornerCutouts?: CornerCutout[];
   drawerMm: DrawerSize;
@@ -144,6 +147,9 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
   bins,
   labelTabs = false,
   scoop = false,
+  baseplateMagnets = false,
+  baseplateScrews = false,
+  magnetThickness,
   obstacles = [],
   cornerCutouts = [],
   drawerMm,
@@ -169,8 +175,17 @@ const ThreeDPreview: React.FC<ThreeDPreviewProps> = ({
     [isDark]
   );
   const boxes = useMemo(
-    () => buildThreeDBoxes(layout, bins, drawerMm, binGroupKey, obstacles, { labelTabs, scoop }),
-    [layout, bins, drawerMm, binGroupKey, obstacles, labelTabs, scoop]
+    () =>
+      buildThreeDBoxes(layout, bins, drawerMm, binGroupKey, obstacles, {
+        labelTabs,
+        scoop,
+        baseplateFloor: {
+          magnetHoles: baseplateMagnets,
+          magnetThickness,
+          screwHoles: baseplateScrews,
+        },
+      }),
+    [layout, bins, drawerMm, binGroupKey, obstacles, labelTabs, scoop, baseplateMagnets, baseplateScrews, magnetThickness]
   );
   const floorGeometry = useMemo(() => {
     if (cornerCutouts.length === 0) return null;

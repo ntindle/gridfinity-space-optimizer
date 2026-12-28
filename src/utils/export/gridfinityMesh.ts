@@ -3,14 +3,26 @@ import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
 import { unitMath } from "@/services/unitMath";
 import {
   BASEPLATE_CORNER_RADIUS,
+  BASEPLATE_COUNTERSINK_DEPTH_MM,
+  BASEPLATE_COUNTERSINK_DIAMETER_MM,
   CONNECTOR_BAND_HEIGHT_MM,
   CONNECTOR_DEPTH_MM,
   CONNECTOR_PROTRUSION_MM,
   POCKET_PROFILE,
+  baseplateSlabHeightMm,
   connectorWidthsMm,
+  normalizeBaseplateFloor,
   type BaseplateConnectorKind,
   type BaseplateConnectors,
+  type BaseplateFloor,
 } from "./gridfinityProfiles";
+import {
+  MAGNET_DIAMETER_DEFAULT_MM,
+  MAGNET_THICKNESS_DEFAULT_MM,
+  SCREW_HOLE_DIAMETER_MM,
+  magnetPocketDiameterMm,
+  sanitizeMagnetThickness,
+} from "@/utils/bins";
 import {
   ARC_SEGMENTS,
   DOWN,
@@ -18,7 +30,10 @@ import {
   UP,
   arc,
   at,
+  holeRing,
+  magnetHoleRing,
   midpoint,
+  screwHoleRing,
   roundedCorners,
   toward,
   type Point,
@@ -318,13 +333,218 @@ const extendedOutline = (
   ];
 };
 
+
+const triangulateAnnulus = (
+  builder: MeshBuilder,
+  center: Point,
+  ring: Point[],
+  hole: Point[],
+  holeRadius: number,
+  z: number,
+  facing: readonly [number, number, number]
+): void => {
+  const angleOf = (p: Point): number => Math.atan2(p[1] - center[1], p[0] - center[0]);
+  const start = angleOf(ring[0]);
+  const unwrap = (a: number): number => {
+    let value = a - start;
+    while (value < 0) value += 2 * Math.PI;
+    while (value >= 2 * Math.PI) value -= 2 * Math.PI;
+    return start + value;
+  };
+  const ringAngles = ring.map((p) => unwrap(angleOf(p)));
+  const orderedHole = hole
+    .map(([hx, hy]): Point => [center[0] + hx, center[1] + hy])
+    .map((p) => ({ p, a: unwrap(angleOf(p)) }))
+    .sort((x, y) => x.a - y.a);
+  const holePoints = orderedHole.map((entry) => entry.p);
+  const holeAngles = orderedHole.map((entry) => entry.a);
+  const atRing = (index: number): Point => ring[index % ring.length];
+  const atHole = (index: number): Point => holePoints[index % holePoints.length];
+  const segmentClear = (from: Point, to: Point): boolean => {
+    const dx = to[0] - from[0];
+    const dy = to[1] - from[1];
+    const lengthSq = dx * dx + dy * dy;
+    const t = Math.max(
+      0,
+      Math.min(1, ((center[0] - from[0]) * dx + (center[1] - from[1]) * dy) / lengthSq)
+    );
+    const closestX = from[0] + t * dx;
+    const closestY = from[1] + t * dy;
+    const distSq = (closestX - center[0]) ** 2 + (closestY - center[1]) ** 2;
+    return distSq >= (holeRadius - 1e-9) ** 2;
+  };
+  const degenerate = (a: Point, b: Point, c: Point): boolean =>
+    Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-12;
+  let i = 0;
+  let j = 0;
+  while (i < ring.length || j < holePoints.length) {
+    const nextRing =
+      i < ring.length - 1
+        ? ringAngles[i + 1]
+        : i === ring.length - 1
+          ? start + 2 * Math.PI
+          : Infinity;
+    const nextHole =
+      j < holePoints.length - 1
+        ? holeAngles[j + 1]
+        : j === holePoints.length - 1
+          ? start + 2 * Math.PI
+          : Infinity;
+    const holeClear = j < holePoints.length && segmentClear(atRing(i), atHole(j + 1));
+    const ringClear = i < ring.length && segmentClear(atRing(i + 1), atHole(j));
+    if (j >= holePoints.length || (ringClear && (!holeClear || nextRing <= nextHole))) {
+      if (!degenerate(atRing(i), atRing(i + 1), atHole(j))) {
+        builder.triangle(at(atRing(i), z), at(atRing(i + 1), z), at(atHole(j), z), facing);
+      }
+      i += 1;
+    } else {
+      if (!degenerate(atRing(i), atHole(j), atHole(j + 1))) {
+        builder.triangle(at(atRing(i), z), at(atHole(j), z), at(atHole(j + 1), z), facing);
+      }
+      j += 1;
+    }
+  }
+};
+
+const holeWall = (
+  builder: MeshBuilder,
+  center: Point,
+  ring: Point[],
+  z0: number,
+  z1: number
+): void => {
+  ring.forEach((current, index) => {
+    const next = ring[(index + 1) % ring.length];
+    builder.quad(
+      at(current, z0),
+      at(current, z1),
+      at(next, z1),
+      at(next, z0),
+      toward(midpoint(current, next), center)
+    );
+  });
+};
+
+const orderedHolePoints = (center: Point, hole: Point[]): Point[] =>
+  hole
+    .map(([hx, hy]): Point => [center[0] + hx, center[1] + hy])
+    .sort(
+      (a, b) =>
+        Math.atan2(a[1] - center[1], a[0] - center[0]) -
+        Math.atan2(b[1] - center[1], b[0] - center[0])
+    );
+
+const fanFace = (
+  builder: MeshBuilder,
+  center: Point,
+  ring: Point[],
+  z: number,
+  facing: readonly [number, number, number]
+): void => {
+  ring.forEach((point, index) => {
+    builder.triangle(at(center, z), at(point, z), at(ring[(index + 1) % ring.length], z), facing);
+  });
+};
+
+
+const triangulateFaceWithHole = (
+  builder: MeshBuilder,
+  center: Point,
+  ring: Point[],
+  hole: Point[],
+  z: number,
+  facing: readonly [number, number, number]
+): void => {
+  const holePoints = orderedHolePoints(center, hole);
+  let outerIndex = 0;
+  ring.forEach((point, index) => {
+    const distance = (point[0] - center[0]) ** 2 + (point[1] - center[1]) ** 2;
+    const best =
+      (ring[outerIndex][0] - center[0]) ** 2 + (ring[outerIndex][1] - center[1]) ** 2;
+    if (distance > best) outerIndex = index;
+  });
+  const outerPoint = ring[outerIndex];
+  let holeIndex = 0;
+  holePoints.forEach((point, index) => {
+    const score =
+      (point[0] - center[0]) * (outerPoint[0] - center[0]) +
+      (point[1] - center[1]) * (outerPoint[1] - center[1]);
+    const best =
+      (holePoints[holeIndex][0] - center[0]) * (outerPoint[0] - center[0]) +
+      (holePoints[holeIndex][1] - center[1]) * (outerPoint[1] - center[1]);
+    if (score > best) holeIndex = index;
+  });
+  const holeClockwise = holePoints.map(
+    (_, index) => holePoints[(holeIndex - index + holePoints.length * 2) % holePoints.length]
+  );
+  const polygon: Point[] = [
+    ...ring.slice(0, outerIndex + 1),
+    ...holeClockwise,
+    holeClockwise[0],
+    outerPoint,
+    ...ring.slice(outerIndex + 1),
+  ];
+  const remaining = polygon.map((_, index) => index);
+  const turn = (a: Point, b: Point, c: Point): number =>
+    (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+  const same = (a: Point, b: Point): boolean =>
+    Math.abs(a[0] - b[0]) < 1e-12 && Math.abs(a[1] - b[1]) < 1e-12;
+  const inTriangle = (p: Point, a: Point, b: Point, c: Point): boolean => {
+    const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (d === 0) return false;
+    const w0 = ((b[1] - c[1]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[1] - c[1])) / d;
+    const w1 = ((c[1] - a[1]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[1] - c[1])) / d;
+    const w2 = 1 - w0 - w1;
+    return w0 > 1e-9 && w1 > 1e-9 && w2 > 1e-9;
+  };
+  while (remaining.length > 3) {
+    let ear = -1;
+    let earTurn = 1e-9;
+    for (let index = 0; index < remaining.length; index += 1) {
+      const count = remaining.length;
+      const prev = polygon[remaining[(index - 1 + count) % count]];
+      const current = polygon[remaining[index]];
+      const next = polygon[remaining[(index + 1) % count]];
+      const candidateTurn = turn(prev, current, next);
+      if (candidateTurn <= earTurn) continue;
+      let blocked = false;
+      for (const other of remaining) {
+        const vertex = polygon[other];
+        if (same(vertex, prev) || same(vertex, current) || same(vertex, next)) continue;
+        if (inTriangle(vertex, prev, current, next)) {
+          blocked = true;
+          break;
+        }
+      }
+      if (!blocked) {
+        ear = index;
+        earTurn = candidateTurn;
+      }
+    }
+    if (ear === -1) throw new Error("Baseplate floor face has no ear");
+    const count = remaining.length;
+    const prev = polygon[remaining[(ear - 1 + count) % count]];
+    const current = polygon[remaining[ear]];
+    const next = polygon[remaining[(ear + 1) % count]];
+    builder.triangle(at(prev, z), at(current, z), at(next, z), facing);
+    remaining.splice(ear, 1);
+  }
+  builder.triangle(
+    at(polygon[remaining[0]], z),
+    at(polygon[remaining[1]], z),
+    at(polygon[remaining[2]], z),
+    facing
+  );
+};
+
 export const baseplateMesh = (
   columns: number,
   rows: number,
   cellSize: number,
   connectors?: BaseplateConnectors,
   extendRightMm: number = 0,
-  extendBottomMm: number = 0
+  extendBottomMm: number = 0,
+  floor?: BaseplateFloor
 ): Mesh => {
   if (!Number.isInteger(columns) || !Number.isInteger(rows) || columns < 1 || rows < 1) {
     throw new Error("A baseplate needs a whole number of cells");
@@ -342,20 +562,24 @@ export const baseplateMesh = (
     throw new Error("An extended edge cannot carry a connector");
   }
 
+  const normalizedFloor = normalizeBaseplateFloor(floor);
+  const slab = baseplateSlabHeightMm(normalizedFloor);
   const builder = createMeshBuilder();
   const width = columns * cellSize + extendRightMm;
   const depth = rows * cellSize + extendBottomMm;
-  const top = BASEPLATE_HEIGHT;
+  const top = unitMath.add(slab, BASEPLATE_HEIGHT);
   const isPlateCorner = ([x, y]: Point) => (x === 0 || x === width) && (y === 0 || y === depth);
   const frames =
     connectors === undefined
       ? []
       : connectorFrames(width, depth, columns, rows, cellSize, connectors);
   const stripKinds = new Map<string, BaseplateConnectorKind>();
+  const connectorByCellSide = new Map<string, ConnectorFrame>();
   for (const frame of frames) {
     const column = frame.edge === "right" ? columns - 1 : frame.edge === "left" ? 0 : frame.cell;
     const row = frame.edge === "top" ? rows - 1 : frame.edge === "bottom" ? 0 : frame.cell;
     stripKinds.set(`${column},${row},${frame.side}`, frame.kind);
+    connectorByCellSide.set(`${column},${row},${frame.side}`, frame);
   }
 
   for (let column = 0; column < columns; column += 1) {
@@ -404,8 +628,8 @@ export const baseplateMesh = (
       for (let band = 0; band < POCKET_PROFILE.length - 1; band += 1) {
         const lower = ringWithNeck(band);
         const upper = ringWithNeck(band + 1);
-        const lowerZ = POCKET_PROFILE[band].z;
-        const upperZ = POCKET_PROFILE[band + 1].z;
+        const lowerZ = unitMath.add(slab, POCKET_PROFILE[band].z);
+        const upperZ = unitMath.add(slab, POCKET_PROFILE[band + 1].z);
         lower.forEach((point, index) => {
           const next = (index + 1) % lower.length;
           builder.quad(
@@ -424,30 +648,40 @@ export const baseplateMesh = (
         const outer = edge[index];
         const following = (index + 1) % corners.length;
         if (isPlateCorner(corner.vertex)) {
+          if (slab === 0) {
+            for (let step = 0; step < ARC_SEGMENTS; step += 1) {
+              builder.quad(
+                at(outer[step], 0),
+                at(outer[step + 1], 0),
+                at(inner[step + 1], 0),
+                at(inner[step], 0),
+                DOWN
+              );
+            }
+          }
+        } else {
+          if (slab === 0) {
+            builder.triangle(at(corner.vertex, 0), at(outer[0], 0), at(inner[0], 0), DOWN);
+          }
           for (let step = 0; step < ARC_SEGMENTS; step += 1) {
-            builder.quad(
-              at(outer[step], 0),
-              at(outer[step + 1], 0),
-              at(inner[step + 1], 0),
-              at(inner[step], 0),
+            if (slab === 0) {
+              builder.triangle(at(corner.vertex, 0), at(inner[step], 0), at(inner[step + 1], 0), DOWN);
+            }
+            builder.triangle(at(corner.vertex, top), at(outer[step], top), at(outer[step + 1], top), UP);
+          }
+          if (slab === 0) {
+            builder.triangle(
+              at(corner.vertex, 0),
+              at(inner[ARC_SEGMENTS], 0),
+              at(outer[ARC_SEGMENTS], 0),
               DOWN
             );
           }
-        } else {
-          builder.triangle(at(corner.vertex, 0), at(outer[0], 0), at(inner[0], 0), DOWN);
-          for (let step = 0; step < ARC_SEGMENTS; step += 1) {
-            builder.triangle(at(corner.vertex, 0), at(inner[step], 0), at(inner[step + 1], 0), DOWN);
-            builder.triangle(at(corner.vertex, top), at(outer[step], top), at(outer[step + 1], top), UP);
-          }
-          builder.triangle(
-            at(corner.vertex, 0),
-            at(inner[ARC_SEGMENTS], 0),
-            at(outer[ARC_SEGMENTS], 0),
-            DOWN
-          );
         }
         const stripKind = stripKinds.get(`${column},${row},${index}`);
-        if (stripKind === undefined) {
+        if (slab > 0) {
+          return;
+        } else if (stripKind === undefined) {
           builder.quad(
             at(outer[ARC_SEGMENTS], 0),
             at(edge[following][0], 0),
@@ -466,6 +700,108 @@ export const baseplateMesh = (
           );
         }
       });
+
+      if (slab > 0 && normalizedFloor !== undefined) {
+        const r = BASEPLATE_CORNER_RADIUS;
+        const cellPolygon: Point[] = [];
+        corners.forEach((corner, index) => {
+          const following = (index + 1) % corners.length;
+          const cornerPoints = isPlateCorner(corner.vertex) ? edge[index] : [corner.vertex];
+          cellPolygon.push(...cornerPoints);
+          const start = corner.vertex;
+          const end = corners[following].vertex;
+          const tangent = SIDE_TANGENTS[index];
+          const alongPoint = (distance: number): Point => [
+            unitMath.add(start[0], unitMath.multiply(tangent[0], distance)),
+            unitMath.add(start[1], unitMath.multiply(tangent[1], distance)),
+          ];
+          const connector = connectorByCellSide.get(`${column},${row},${index}`);
+          const candidates: Point[] = [
+            alongPoint(r),
+            ...(connector === undefined ? [] : connectorPoints(connector)),
+            alongPoint(unitMath.subtract(cellSize, r)),
+          ];
+          candidates.forEach((point) => {
+              const last = cellPolygon[cellPolygon.length - 1];
+              const nextCorner = isPlateCorner(end) ? edge[following][0] : end;
+              const near = (other: Point): boolean =>
+                Math.abs(point[0] - other[0]) < 1e-9 && Math.abs(point[1] - other[1]) < 1e-9;
+              if (!near(last) && !near(nextCorner)) cellPolygon.push(point);
+            });
+        });
+        const hasConnector = [0, 1, 2, 3].some(
+          (side) => connectorByCellSide.has(`${column},${row},${side}`)
+        );
+        const floorRing = ringWithNeck(0);
+        if (normalizedFloor.magnetHoles) {
+          const diameter =
+            normalizedFloor.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM;
+          const thickness = sanitizeMagnetThickness(
+            normalizedFloor.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM
+          );
+          fanFace(builder, center, floorRing, slab, UP);
+          if (hasConnector) {
+            triangulateFaceWithHole(builder, center, cellPolygon, magnetHoleRing(diameter), 0, DOWN);
+          } else {
+            triangulateAnnulus(
+              builder,
+              center,
+              cellPolygon,
+              magnetHoleRing(diameter),
+              unitMath.divide(magnetPocketDiameterMm(diameter), 2),
+              0,
+              DOWN
+            );
+          }
+          const pocketPoints = orderedHolePoints(center, magnetHoleRing(diameter));
+          holeWall(builder, center, pocketPoints, 0, thickness);
+          fanFace(builder, center, pocketPoints, thickness, DOWN);
+        } else {
+          const countersinkRing = holeRing(
+            unitMath.divide(BASEPLATE_COUNTERSINK_DIAMETER_MM, 2)
+          );
+          triangulateAnnulus(
+            builder,
+            center,
+            floorRing,
+            countersinkRing,
+            unitMath.divide(BASEPLATE_COUNTERSINK_DIAMETER_MM, 2),
+            slab,
+            UP
+          );
+          const countersinkTop = orderedHolePoints(center, countersinkRing);
+          const screwPoints = orderedHolePoints(center, screwHoleRing());
+          const countersinkBottomZ = unitMath.subtract(
+            slab,
+            BASEPLATE_COUNTERSINK_DEPTH_MM
+          );
+          countersinkTop.forEach((point, index) => {
+            const next = (index + 1) % countersinkTop.length;
+            const mid = midpoint(point, countersinkTop[next]);
+            builder.quad(
+              at(point, slab),
+              at(countersinkTop[next], slab),
+              at(screwPoints[next], countersinkBottomZ),
+              at(screwPoints[index], countersinkBottomZ),
+              [center[0] - mid[0], center[1] - mid[1], 1]
+            );
+          });
+          holeWall(builder, center, screwPoints, 0, countersinkBottomZ);
+          if (hasConnector) {
+            triangulateFaceWithHole(builder, center, cellPolygon, screwHoleRing(), 0, DOWN);
+          } else {
+            triangulateAnnulus(
+              builder,
+              center,
+              cellPolygon,
+              screwHoleRing(),
+              unitMath.divide(SCREW_HOLE_DIAMETER_MM, 2),
+              0,
+              DOWN
+            );
+          }
+        }
+      }
     }
   }
 
@@ -474,18 +810,23 @@ export const baseplateMesh = (
       ? outline(width, depth, cellSize)
       : extendedOutline(columns, rows, cellSize, extendRightMm, extendBottomMm);
   if (frames.length === 0) {
-    const rim = baseRim;
-    const plateCenter: Point = [width / 2, depth / 2];
-    rim.forEach((point, index) => {
-      const next = rim[(index + 1) % rim.length];
-      builder.quad(
-        at(point, 0),
-        at(next, 0),
-        at(next, top),
-        at(point, top),
-        toward(plateCenter, midpoint(point, next))
-      );
-    });
+    if (slab > 0) {
+      rimBand(builder, baseRim, 0, slab);
+      rimBand(builder, baseRim, slab, top);
+    } else {
+      const rim = baseRim;
+      const plateCenter: Point = [width / 2, depth / 2];
+      rim.forEach((point, index) => {
+        const next = rim[(index + 1) % rim.length];
+        builder.quad(
+          at(point, 0),
+          at(next, 0),
+          at(next, top),
+          at(point, top),
+          toward(plateCenter, midpoint(point, next))
+        );
+      });
+    }
   } else {
     let straight = baseRim;
     let detoured = baseRim;
@@ -493,24 +834,26 @@ export const baseplateMesh = (
       straight = insertConnectorPoints(straight, frame, false);
       detoured = insertConnectorPoints(detoured, frame, true);
     }
-    rimBand(builder, detoured, 0, CONNECTOR_BAND_HEIGHT_MM);
-    rimBand(builder, straight, CONNECTOR_BAND_HEIGHT_MM, top);
+    if (slab > 0) rimBand(builder, detoured, 0, slab);
+    rimBand(
+      builder,
+      detoured,
+      slab,
+      unitMath.add(slab, CONNECTOR_BAND_HEIGHT_MM)
+    );
+    rimBand(
+      builder,
+      straight,
+      unitMath.add(slab, CONNECTOR_BAND_HEIGHT_MM),
+      top
+    );
     for (const frame of frames) {
       const [p1, p2, p3, p4] = connectorPoints(frame);
       const ledgeFacing = frame.kind === "tab" ? UP : DOWN;
-      builder.triangle(
-        at(p1, CONNECTOR_BAND_HEIGHT_MM),
-        at(p2, CONNECTOR_BAND_HEIGHT_MM),
-        at(p3, CONNECTOR_BAND_HEIGHT_MM),
-        ledgeFacing
-      );
-      builder.triangle(
-        at(p1, CONNECTOR_BAND_HEIGHT_MM),
-        at(p3, CONNECTOR_BAND_HEIGHT_MM),
-        at(p4, CONNECTOR_BAND_HEIGHT_MM),
-        ledgeFacing
-      );
-      if (frame.kind === "tab") {
+      const ledgeZ = unitMath.add(slab, CONNECTOR_BAND_HEIGHT_MM);
+      builder.triangle(at(p1, ledgeZ), at(p2, ledgeZ), at(p3, ledgeZ), ledgeFacing);
+      builder.triangle(at(p1, ledgeZ), at(p3, ledgeZ), at(p4, ledgeZ), ledgeFacing);
+      if (frame.kind === "tab" && slab === 0) {
         builder.triangle(at(p1, 0), at(p2, 0), at(p3, 0), DOWN);
         builder.triangle(at(p1, 0), at(p3, 0), at(p4, 0), DOWN);
       }
