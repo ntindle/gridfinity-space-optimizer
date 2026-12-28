@@ -29,6 +29,8 @@ interface DownloadButtonProps {
   scoop: boolean;
   vaseMode: boolean;
   connectors: boolean;
+  baseplateMagnets: boolean;
+  baseplateScrews: boolean;
   stackBins: boolean;
   laserCut: boolean;
   laserThickness: number;
@@ -57,6 +59,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
   scoop,
   vaseMode,
   connectors,
+  baseplateMagnets,
+  baseplateScrews,
   stackBins,
   laserCut,
   laserThickness,
@@ -94,6 +98,8 @@ const DownloadButton: React.FC<DownloadButtonProps> = ({
         scoop,
         vaseMode,
         connectors,
+        baseplateMagnets,
+        baseplateScrews,
         stackBins,
         laserCut,
         laserThickness,

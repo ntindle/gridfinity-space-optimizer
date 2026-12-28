@@ -50,6 +50,10 @@ interface BinOptionsProps {
   setVaseMode: (value: boolean) => void;
   connectors: boolean;
   setConnectors: (value: boolean) => void;
+  baseplateMagnets: boolean;
+  setBaseplateMagnets: (value: boolean) => void;
+  baseplateScrews: boolean;
+  setBaseplateScrews: (value: boolean) => void;
   stackBins: boolean;
   spacerless: boolean;
   setSpacerless: (value: boolean) => void;
@@ -90,6 +94,10 @@ const BinOptions: React.FC<BinOptionsProps> = ({
   setVaseMode,
   connectors,
   setConnectors,
+  baseplateMagnets,
+  setBaseplateMagnets,
+  baseplateScrews,
+  setBaseplateScrews,
   stackBins,
   spacerless,
   setSpacerless,
@@ -155,6 +163,20 @@ const BinOptions: React.FC<BinOptionsProps> = ({
         onCheckedChange={setConnectors}
       />
       <OptionRow
+        id="baseplate-magnet-holes"
+        title="Magnet holes in baseplates"
+        description={`Baseplates get a solid floor under the 5 mm frame with a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} mm magnet pocket, ${formatMagnetMm(magnetThickness)} mm deep, centered under each cell and aligned with the magnet pockets under our bins; press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below. The plate gets taller (${formatMagnetMm(magnetThickness + 5.5)} mm in total) and bins sit that much higher; spacers stay 5 mm. Turning this on turns screw holes in baseplates off.`}
+        checked={baseplateMagnets}
+        onCheckedChange={setBaseplateMagnets}
+      />
+      <OptionRow
+        id="baseplate-screw-holes"
+        title="Screw holes in baseplates"
+        description="Baseplates get a solid 2.5 mm floor under the 5 mm frame (7.5 mm in total, so bins sit that much higher; spacers stay 5 mm) with a Ø3.2 mm hole centered in each cell and a Ø6 mm countersink in the pocket floor, so an M3 flat-head screw sits flush and screws the plate down. Turning this on turns magnet holes in baseplates off."
+        checked={baseplateScrews}
+        onCheckedChange={setBaseplateScrews}
+      />
+      <OptionRow
         id="label-tabs"
         title="Label tabs on bins"
         description={
@@ -200,11 +222,11 @@ const BinOptions: React.FC<BinOptionsProps> = ({
       <OptionRow
         id="magnet-holes"
         title="Magnet holes in bins"
-        description={`Every printed bin gets a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} mm magnet pocket, ${formatMagnetMm(magnetThickness)} mm deep, centered under each corner cell; press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below. Baseplates have no magnet holes.`}
+        description={`Every printed bin gets a Ø${formatMagnetMm(magnetPocketDiameterMm(magnetDiameter))} mm magnet pocket, ${formatMagnetMm(magnetThickness)} mm deep, centered under each corner cell; press a ${formatMagnetMm(magnetDiameter)} × ${formatMagnetMm(magnetThickness)} mm magnet into each pocket from below.`}
         checked={magnets}
         onCheckedChange={setMagnets}
       />
-      {magnets && (
+      {(magnets || baseplateMagnets) && (
         <div className="relative flex items-start justify-between gap-4 py-2.5">
           <div className="min-w-0">
             <p className="text-sm font-medium">Magnet diameter</p>
@@ -229,7 +251,7 @@ const BinOptions: React.FC<BinOptionsProps> = ({
           />
         </div>
       )}
-      {magnets && (
+      {(magnets || baseplateMagnets) && (
         <div className="relative flex items-start justify-between gap-4 py-2.5">
           <div className="min-w-0">
             <p className="text-sm font-medium">Magnet thickness</p>

@@ -106,6 +106,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
   spacerless: false,
   laserCut: true,

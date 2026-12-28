@@ -49,6 +49,8 @@ interface PrintPlanCardProps {
   scoop: boolean;
   vaseMode: boolean;
   connectors: boolean;
+  baseplateMagnets: boolean;
+  baseplateScrews: boolean;
   stackBins: boolean;
   onStackBinsChange: (value: boolean) => void;
   estimateSettings: EstimateSettings;
@@ -136,6 +138,8 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
   scoop,
   vaseMode,
   connectors,
+  baseplateMagnets,
+  baseplateScrews,
   stackBins,
   onStackBinsChange,
   estimateSettings,
@@ -168,8 +172,10 @@ const PrintPlanCard: React.FC<PrintPlanCardProps> = ({
         scoop,
         vaseMode,
         connectors,
+        baseplateMagnets,
+        baseplateScrews,
       }),
-    [layout, bins, numDrawers, printerSize, labelTabs, dividerCount, lids, magnets, magnetDiameter, magnetThickness, screws, scoop, vaseMode, connectors]
+    [layout, bins, numDrawers, printerSize, labelTabs, dividerCount, lids, magnets, magnetDiameter, magnetThickness, screws, scoop, vaseMode, connectors, baseplateMagnets, baseplateScrews]
   );
   const plates: Plate[] = useMemo(
     () =>

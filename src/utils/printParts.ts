@@ -2,8 +2,11 @@ import { unitMath } from "@/services/unitMath";
 import { FULL_GRID_SIZE, HALF_GRID_SIZE } from "@/utils/gridfinityUtils";
 import {
   BASEPLATE_HEIGHT_MM,
+  baseplateHeightMm,
   connectorWidthsMm,
+  normalizeBaseplateFloor,
   type BaseplateConnectors,
+  type BaseplateFloor,
 } from "@/utils/export/gridfinityProfiles";
 import {
   LABEL_TAB_ABOVE_LIP_MM,
@@ -72,6 +75,7 @@ export interface PrintPartSummary {
     connectors?: BaseplateConnectors;
     extendRightMm?: number;
     extendBottomMm?: number;
+    floor?: BaseplateFloor;
   };
 }
 
@@ -90,6 +94,8 @@ export interface CollectPrintPartsRequest {
   scoop?: boolean;
   vaseMode?: boolean;
   connectors?: boolean;
+  baseplateMagnets?: boolean;
+  baseplateScrews?: boolean;
 }
 
 export const slug = (text: string): string =>
@@ -280,10 +286,35 @@ const connectorsFor = (
   return Object.keys(spec).length > 0 ? spec : undefined;
 };
 
+export const baseplateFloorLabel = (floor?: BaseplateFloor): string => {
+  const normalized = normalizeBaseplateFloor(floor);
+  if (normalized?.magnetHoles) {
+    const diameter = normalized.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM;
+    const thickness = normalized.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM;
+    return isDefaultMagnetSize(diameter, thickness)
+      ? " · magnet holes"
+      : ` · magnet holes ${formatMagnetMm(diameter)} × ${formatMagnetMm(thickness)} mm`;
+  }
+  return normalized?.screwHoles ? " · screw holes" : "";
+};
+
+export const baseplateFloorStem = (floor?: BaseplateFloor): string => {
+  const normalized = normalizeBaseplateFloor(floor);
+  if (normalized?.magnetHoles) {
+    const diameter = normalized.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM;
+    const thickness = normalized.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM;
+    return isDefaultMagnetSize(diameter, thickness)
+      ? "-magnets"
+      : `-magnets-${formatMagnetMm(diameter)}x${formatMagnetMm(thickness)}`;
+  }
+  return normalized?.screwHoles ? "-screws" : "";
+};
+
 const gridParts = (
   layout: LayoutItem[],
   numDrawers: number,
-  connectors: boolean
+  connectors: boolean,
+  floor?: BaseplateFloor
 ): PrintPartSummary[] => {
   const groups = new Map<
     string,
@@ -292,7 +323,7 @@ const gridParts = (
   for (const item of layout) {
     const spec = connectorsFor(item, layout, connectors);
     const signature = spec === undefined ? "" : connectorSignature(spec);
-    const key = `${item.type}:${unitMath.round(item.pixelWidth, 2)}x${unitMath.round(item.pixelHeight, 2)}${signature === "" ? "" : `:conn:${signature}`}`;
+    const key = `${item.type}:${unitMath.round(item.pixelWidth, 2)}x${unitMath.round(item.pixelHeight, 2)}${signature === "" ? "" : `:conn:${signature}`}${item.type === "spacer" ? "" : baseplateFloorStem(floor).replace("-", ":")}`;
     const group = groups.get(key);
     if (group) {
       group.count = unitMath.add(group.count, 1);
@@ -336,19 +367,17 @@ const gridParts = (
       .filter((segment): segment is string => segment !== undefined)
       .map((segment) => ` · ${segment}`)
       .join("");
-    const label = `${item.type === "half-size" ? "Half-size baseplate" : "Baseplate"} ${columns} × ${rows}${extensionLabel}${spec === undefined ? "" : " · connectors"}`;
+    const baseLabel = `${item.type === "half-size" ? "Half-size baseplate" : "Baseplate"} ${columns} × ${rows}${extensionLabel}${spec === undefined ? "" : " · connectors"}`;
+    const label = `${baseLabel}${baseplateFloorLabel(floor)}`;
     return {
       key,
       kind: "baseplate",
       swatch: item.type,
       label,
-      stem:
-        spec === undefined
-          ? slug(label)
-          : `${slug(label)}-${connectorSignature(spec).toLowerCase()}`,
+      stem: `${slug(baseLabel)}${spec === undefined ? "" : `-${connectorSignature(spec).toLowerCase()}`}${baseplateFloorStem(floor)}`,
       width,
       depth,
-      height: BASEPLATE_HEIGHT_MM,
+      height: baseplateHeightMm(floor),
       count: total,
       gridGeometry: {
         columns,
@@ -357,6 +386,7 @@ const gridParts = (
         connectors: spec,
         ...(extendRightMm > 0 ? { extendRightMm } : {}),
         ...(extendBottomMm > 0 ? { extendBottomMm } : {}),
+        ...(floor === undefined ? {} : { floor }),
       },
     };
   });
@@ -380,24 +410,47 @@ export const collectPrintParts = (
     request.scoop === true,
     request.vaseMode === true
   );
-  const grid = gridParts(request.layout, request.numDrawers, request.connectors === true);
+  const floor = normalizeBaseplateFloor({
+    magnetHoles: request.baseplateMagnets === true,
+    magnetDiameter: sanitizeMagnetDiameter(
+      request.magnetDiameter ?? MAGNET_DIAMETER_DEFAULT_MM
+    ),
+    magnetThickness: sanitizeMagnetThickness(
+      request.magnetThickness ?? MAGNET_THICKNESS_DEFAULT_MM
+    ),
+    screwHoles: request.baseplateScrews === true,
+  });
+  const grid = gridParts(
+    request.layout,
+    request.numDrawers,
+    request.connectors === true,
+    floor
+  );
   return { parts: [...bins, ...grid], skippedBins: skipped };
 };
 
 export const TEST_FIT_BASEPLATE_KEY = "test-fit:baseplate-1x1";
 
 export const testFitParts = (parts: PrintPartSummary[]): PrintPartSummary[] => {
+  const floor = parts.find(
+    (part) => part.kind === "baseplate" && part.gridGeometry?.floor !== undefined
+  )?.gridGeometry?.floor;
   const baseplate: PrintPartSummary = {
     key: TEST_FIT_BASEPLATE_KEY,
     kind: "baseplate",
     swatch: "baseplate",
-    label: "Baseplate 1 × 1",
-    stem: "baseplate-1x1",
+    label: `Baseplate 1 × 1${baseplateFloorLabel(floor)}`,
+    stem: `baseplate-1x1${baseplateFloorStem(floor)}`,
     width: FULL_GRID_SIZE,
     depth: FULL_GRID_SIZE,
-    height: BASEPLATE_HEIGHT_MM,
+    height: baseplateHeightMm(floor),
     count: 1,
-    gridGeometry: { columns: 1, rows: 1, cellSize: FULL_GRID_SIZE },
+    gridGeometry: {
+      columns: 1,
+      rows: 1,
+      cellSize: FULL_GRID_SIZE,
+      ...(floor === undefined ? {} : { floor }),
+    },
   };
   const spacer = parts
     .filter((part) => part.kind === "spacer")

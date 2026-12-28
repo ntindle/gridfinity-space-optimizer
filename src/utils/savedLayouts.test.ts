@@ -33,6 +33,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
     spacerless: false,
     laserCut: false,
@@ -338,6 +340,32 @@ describe("parseSavedLayouts", () => {
   it("round-trips a snapshot with connectors on", () => {
     const layouts = [entry({ snapshot: { ...snapshot(), connectors: true } })];
     expect(parseSavedLayouts(serializeSavedLayouts(layouts))).toEqual(layouts);
+  });
+
+  it("defaults baseplate holes to false for a legacy snapshot and round-trips them", () => {
+    const legacy = entry({
+      snapshot: {
+        ...snapshot(),
+        baseplateMagnets: undefined,
+        baseplateScrews: undefined,
+      } as unknown as SavedLayoutSnapshot,
+    });
+    const parsed = parseSavedLayouts(JSON.stringify([legacy]));
+    expect(parsed[0].snapshot.baseplateMagnets).toBe(false);
+    expect(parsed[0].snapshot.baseplateScrews).toBe(false);
+    const layouts = [entry({ snapshot: { ...snapshot(), baseplateScrews: true } })];
+    expect(parseSavedLayouts(serializeSavedLayouts(layouts))).toEqual(layouts);
+  });
+
+  it("keeps baseplate magnets and drops screws when a snapshot has both on", () => {
+    const layouts = [
+      entry({
+        snapshot: { ...snapshot(), baseplateMagnets: true, baseplateScrews: true },
+      }),
+    ];
+    const parsed = parseSavedLayouts(serializeSavedLayouts(layouts));
+    expect(parsed[0].snapshot.baseplateMagnets).toBe(true);
+    expect(parsed[0].snapshot.baseplateScrews).toBe(false);
   });
 
   it("drops malformed entries and keeps valid ones", () => {

@@ -38,7 +38,7 @@ error message — `download_error` carries only a coarse kind (`timeout`,
 | `download_error` | The print-files download fails | `format`: `zip` (the bundled download), `error`: `timeout`, `aborted`, or `failed` |
 | `pwa_installed` | The app is installed from the browser (`appinstalled`) | none |
 | `pwa_offline_state` | Connectivity changes while the app is open | `online`: `true` or `false` |
-| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `formats`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `stack_bins`, `laser_cut`, `foam_sheet` |
+| `files_downloaded` | The print files download | layout summary, `baseplates`, `spacers`, `parts`, `prints`, `skipped_bins`, `formats`, `test_fit`, `label_tabs`, `dividers`, `lids`, `magnets`, `screws`, `scoop`, `vase_mode`, `connectors`, `baseplate_magnets`, `baseplate_screws`, `stack_bins`, `laser_cut`, `foam_sheet` |
 | `labels_printed` | Bin labels are sent to the printer | `labels`, `style` |
 
 ### Export formats

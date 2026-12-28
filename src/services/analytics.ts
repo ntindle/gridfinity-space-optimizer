@@ -58,6 +58,8 @@ export type DownloadSummary = LayoutSummary & {
   scoop: boolean;
   vase_mode: boolean;
   connectors: boolean;
+  baseplate_magnets: boolean;
+  baseplate_screws: boolean;
   stack_bins: boolean;
   laser_cut: boolean;
   foam_sheet: boolean;
@@ -275,6 +277,8 @@ export const trackFilesDownloaded = (
     scoop: Boolean(request.scoop),
     vase_mode: Boolean(request.vaseMode),
     connectors: Boolean(request.connectors),
+    baseplate_magnets: Boolean(request.baseplateMagnets),
+    baseplate_screws: Boolean(request.baseplateScrews),
     stack_bins: Boolean(request.stackBins),
     laser_cut: Boolean(request.laserCut),
     foam_sheet: Boolean(request.foamSheet),
@@ -335,6 +339,16 @@ export const withLayoutTracking = (settings: GridfinitySettings): GridfinitySett
     setScoop: trackedSetter(settings.setScoop, settings.scoop, "bin_options"),
     setVaseMode: trackedSetter(settings.setVaseMode, settings.vaseMode, "bin_options"),
     setConnectors: trackedSetter(settings.setConnectors, settings.connectors, "bin_options"),
+    setBaseplateMagnets: trackedSetter(
+      settings.setBaseplateMagnets,
+      settings.baseplateMagnets,
+      "bin_options"
+    ),
+    setBaseplateScrews: trackedSetter(
+      settings.setBaseplateScrews,
+      settings.baseplateScrews,
+      "bin_options"
+    ),
     setStackBins: trackedSetter(settings.setStackBins, settings.stackBins, "bin_options"),
     setSpacerless: trackedSetter(settings.setSpacerless, settings.spacerless, "bin_options"),
     setLaserCut: trackedSetter(settings.setLaserCut, settings.laserCut, "bin_options"),

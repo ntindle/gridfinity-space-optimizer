@@ -39,6 +39,8 @@ const baseSnapshot = (drawerSize: SavedLayoutSnapshot["drawerSize"]): SavedLayou
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
     spacerless: false,
     laserCut: false,

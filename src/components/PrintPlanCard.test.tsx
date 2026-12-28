@@ -40,6 +40,8 @@ const props = {
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
 };
 
 const StatefulCard: FC<{

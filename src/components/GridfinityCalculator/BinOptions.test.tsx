@@ -35,6 +35,10 @@ const renderOptions = (overrides: Partial<ComponentProps<typeof BinOptions>> = {
     setVaseMode: vi.fn(),
     connectors: false,
     setConnectors: vi.fn(),
+    baseplateMagnets: false,
+    setBaseplateMagnets: vi.fn(),
+    baseplateScrews: false,
+    setBaseplateScrews: vi.fn(),
     stackBins: false,
     spacerless: false,
     setSpacerless: vi.fn(),
@@ -352,5 +356,34 @@ describe('BinOptions', () => {
     expect(uniform).toBeDisabled();
     expect(uniform).not.toBeChecked();
     expect(uniform).toHaveAccessibleDescription('Not used with a half-size grid.');
+  });
+});
+
+describe('BinOptions baseplate holes', () => {
+  it('toggles magnet holes in baseplates and describes the taller floored plate', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions();
+    const toggle = screen.getByRole('switch', { name: 'Magnet holes in baseplates' });
+    expect(toggle).toHaveAccessibleDescription(/solid floor under the 5 mm frame/);
+    expect(toggle).toHaveAccessibleDescription(/7.5 mm in total/);
+    expect(toggle).toHaveAccessibleDescription(/spacers stay 5 mm/);
+    await user.click(toggle);
+    expect(props.setBaseplateMagnets).toHaveBeenCalledWith(true);
+  });
+
+  it('toggles screw holes in baseplates and describes the countersink', async () => {
+    const user = userEvent.setup();
+    const props = renderOptions();
+    const toggle = screen.getByRole('switch', { name: 'Screw holes in baseplates' });
+    expect(toggle).toHaveAccessibleDescription(/Ø6 mm countersink/);
+    expect(toggle).toHaveAccessibleDescription(/M3 flat-head screw sits flush/);
+    await user.click(toggle);
+    expect(props.setBaseplateScrews).toHaveBeenCalledWith(true);
+  });
+
+  it('shows the magnet size steppers when only baseplate magnets are on', () => {
+    renderOptions({ baseplateMagnets: true });
+    expect(screen.getByRole('button', { name: 'Larger magnet diameter' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Thicker magnet' })).toBeEnabled();
   });
 });

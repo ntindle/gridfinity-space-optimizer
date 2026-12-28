@@ -91,6 +91,8 @@ const snapshot = (): SavedLayoutSnapshot => ({
   scoop: false,
   vaseMode: false,
   connectors: false,
+  baseplateMagnets: false,
+  baseplateScrews: false,
   stackBins: false,
     spacerless: false,
     laserCut: false,
@@ -484,6 +486,7 @@ describe("event properties", () => {
         magnets: false,
         screws: true,
         scoop: true,
+        baseplateMagnets: true,
       },
       { parts: 5, prints: 3, skippedBins: 1 }
     );
@@ -513,6 +516,8 @@ describe("event properties", () => {
           scoop: true,
           vase_mode: false,
           connectors: false,
+          baseplate_magnets: true,
+          baseplate_screws: false,
           stack_bins: false,
           laser_cut: false,
           foam_sheet: false,

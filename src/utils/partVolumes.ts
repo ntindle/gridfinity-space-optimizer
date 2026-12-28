@@ -24,6 +24,8 @@ import type { HolderKind } from "@/types";
 import {
   ARC_SEGMENTS,
   BASEPLATE_CORNER_RADIUS,
+  BASEPLATE_COUNTERSINK_DEPTH_MM,
+  BASEPLATE_COUNTERSINK_DIAMETER_MM,
   BIN_BASE_HEIGHT,
   BIN_GAP,
   BIN_TOP_RADIUS,
@@ -31,14 +33,17 @@ import {
   FOOT_PROFILE,
   POCKET_PROFILE,
   STACKING_LIP_INNER_INSET_MM,
+  baseplateSlabHeightMm,
   binWallProfile,
   connectorTrapezoidAreaMm2,
+  normalizeBaseplateFloor,
   scoopTopZMm,
   vaseWallProfile,
   type BaseplateConnectors,
+  type BaseplateFloor,
   type ProfilePoint,
 } from "@/utils/export/gridfinityProfiles";
-import { magnetHoleRing, screwHoleRing, type Point } from "@/utils/export/shapes";
+import { holeRing, magnetHoleRing, screwHoleRing, type Point } from "@/utils/export/shapes";
 import { BASEPLATE_HEIGHT_MM } from "@/utils/printParts";
 import type { PrintPartSummary } from "@/utils/printParts";
 
@@ -154,7 +159,8 @@ export const baseplateVolumeMm3 = (
   cellSize: number,
   connectors?: BaseplateConnectors,
   extendRightMm: number = 0,
-  extendBottomMm: number = 0
+  extendBottomMm: number = 0,
+  floor?: BaseplateFloor
 ): number => {
   const roundedCorners =
     4 -
@@ -175,9 +181,11 @@ export const baseplateVolumeMm3 = (
     unitMath.multiply(outlineArea, BASEPLATE_HEIGHT_MM),
     unitMath.multiply(unitMath.multiply(columns, rows), pocketVolume(cellSize))
   );
-  if (connectors === undefined) return frame;
-  const kinds = [connectors.left, connectors.right, connectors.top, connectors.bottom];
-  return kinds.reduce((volume, kind) => {
+  const kinds =
+    connectors === undefined
+      ? []
+      : [connectors.left, connectors.right, connectors.top, connectors.bottom];
+  const withConnectors = kinds.reduce((volume, kind) => {
     if (kind === undefined) return volume;
     const delta = unitMath.multiply(
       connectorTrapezoidAreaMm2(cellSize, kind),
@@ -185,6 +193,48 @@ export const baseplateVolumeMm3 = (
     );
     return kind === "tab" ? unitMath.add(volume, delta) : unitMath.subtract(volume, delta);
   }, frame);
+  const normalizedFloor = normalizeBaseplateFloor(floor);
+  if (normalizedFloor === undefined) return withConnectors;
+  const slabHeight = baseplateSlabHeightMm(normalizedFloor);
+  const slabArea = kinds.reduce((area, kind) => {
+    if (kind === undefined) return area;
+    const trapezoid = connectorTrapezoidAreaMm2(cellSize, kind);
+    return kind === "tab"
+      ? unitMath.add(area, trapezoid)
+      : unitMath.subtract(area, trapezoid);
+  }, outlineArea);
+  const cells = unitMath.multiply(columns, rows);
+  let holeVolume = 0;
+  if (normalizedFloor.magnetHoles) {
+    holeVolume = unitMath.multiply(
+      cells,
+      magnetPocketVolumeMm3(
+        normalizedFloor.magnetDiameter,
+        normalizedFloor.magnetThickness
+      )
+    );
+  } else {
+    const countersinkTopArea = ringAreaMm2(
+      holeRing(unitMath.divide(BASEPLATE_COUNTERSINK_DIAMETER_MM, 2))
+    );
+    const screwArea = ringAreaMm2(screwHoleRing());
+    const frustum = unitMath.multiply(
+      unitMath.divide(BASEPLATE_COUNTERSINK_DEPTH_MM, 3),
+      unitMath.add(
+        unitMath.add(countersinkTopArea, screwArea),
+        unitMath.sqrt(unitMath.multiply(countersinkTopArea, screwArea))
+      )
+    );
+    const cylinder = unitMath.multiply(
+      screwArea,
+      unitMath.subtract(slabHeight, BASEPLATE_COUNTERSINK_DEPTH_MM)
+    );
+    holeVolume = unitMath.multiply(cells, unitMath.add(frustum, cylinder));
+  }
+  return unitMath.subtract(
+    unitMath.add(withConnectors, unitMath.multiply(slabArea, slabHeight)),
+    holeVolume
+  );
 };
 
 const footVolume = (cellSize: number): number => {
@@ -579,7 +629,8 @@ export const partVolumeMm3 = (part: PrintPartSummary): number => {
       part.gridGeometry.cellSize,
       part.gridGeometry.connectors,
       part.gridGeometry.extendRightMm ?? 0,
-      part.gridGeometry.extendBottomMm ?? 0
+      part.gridGeometry.extendBottomMm ?? 0,
+      part.gridGeometry.floor
     );
   }
   if (part.kind === "lid") {

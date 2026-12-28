@@ -696,6 +696,32 @@ describe('createPrintFiles', { timeout: HEAVY_TIMEOUT }, () => {
     expect(strFromU8(files(base)['README.txt'])).toContain('no magnet holes');
   });
 
+  it('uses the magnets stem and documents the floored baseplate when baseplate magnets are on', () => {
+    const floored = createPrintFiles(
+      request({ bins: [bin({ id: 'a' })], baseplateMagnets: true })
+    );
+    const names = Object.keys(files(floored));
+    expect(names.some((name) => /baseplate-.*-magnets-x\d+\.stl$/.test(name))).toBe(true);
+    const readme = strFromU8(files(floored)['README.txt']);
+    expect(readme).toContain('7.5 mm tall');
+    expect(readme).toContain('solid floor');
+    expect(readme).toContain('not the standard 8 mm magnet positions');
+    expect(readme).toContain('spacers stay 5 mm');
+    expect(readme).not.toContain('open frame, no magnet holes');
+  });
+
+  it('uses the screws stem and documents the countersunk floored baseplate when baseplate screws are on', () => {
+    const floored = createPrintFiles(
+      request({ bins: [bin({ id: 'a' })], baseplateScrews: true })
+    );
+    const names = Object.keys(files(floored));
+    expect(names.some((name) => /baseplate-.*-screws-x\d+\.stl$/.test(name))).toBe(true);
+    const readme = strFromU8(files(floored)['README.txt']);
+    expect(readme).toContain('7.5 mm tall');
+    expect(readme).toContain('Ø6 mm countersink 1.4 mm deep');
+    expect(readme).toContain('M3 flat-head screw sits flush');
+  });
+
   it('suffixes a non-default magnet size in the stem and README pocket sentence', () => {
     const custom = createPrintFiles(
       request({

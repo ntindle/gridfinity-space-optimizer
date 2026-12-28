@@ -41,6 +41,8 @@ export interface SavedLayoutSnapshot {
   scoop: boolean;
   vaseMode: boolean;
   connectors: boolean;
+  baseplateMagnets: boolean;
+  baseplateScrews: boolean;
   stackBins: boolean;
   spacerless: boolean;
   laserCut: boolean;
@@ -145,6 +147,13 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
   if (drawerSize === null) return null;
   const printerSize = sanitizePrinterSize(value.customPrinterSize);
   if (printerSize === null) return null;
+  const baseplateMagnets =
+    typeof value.baseplateMagnets === "boolean" ? value.baseplateMagnets : false;
+  const baseplateScrews = baseplateMagnets
+    ? false
+    : typeof value.baseplateScrews === "boolean"
+      ? value.baseplateScrews
+      : false;
   const scoop = typeof value.scoop === "boolean" ? value.scoop : false;
   const vaseMode = scoop
     ? false
@@ -183,6 +192,8 @@ export const sanitizeSnapshot = (value: unknown): SavedLayoutSnapshot | null => 
     scoop,
     vaseMode,
     connectors: typeof value.connectors === "boolean" ? value.connectors : false,
+    baseplateMagnets,
+    baseplateScrews,
     stackBins: typeof value.stackBins === "boolean" ? value.stackBins : false,
     spacerless: typeof value.spacerless === "boolean" ? value.spacerless : false,
     laserCut: typeof value.laserCut === "boolean" ? value.laserCut : false,

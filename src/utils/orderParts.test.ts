@@ -114,3 +114,29 @@ describe("buildOrderPlan", () => {
     expect(orderPlanProblem(buildOrderPlan([]))).toContain("nothing");
   });
 });
+
+describe("buildOrderPlan floored baseplates", () => {
+  it("keeps the floor, label, stem, and height on split pieces", () => {
+    const layout = calculateGrids({ width: 15, height: 12 }, A1, false, false).layout;
+    const parts = collectPrintParts({
+      layout,
+      bins: [],
+      numDrawers: 1,
+      printerSize: A1,
+      baseplateMagnets: true,
+      magnetDiameter: 8,
+      magnetThickness: 3,
+    }).parts;
+    const plan = buildOrderPlan(parts);
+    const baseplates = plan.parts.filter((part) => part.label.startsWith("Baseplate"));
+    expect(baseplates.length).toBeGreaterThan(1);
+    for (const part of baseplates) {
+      expect(part.height).toBe(8.5);
+      expect(part.label).toContain("magnet holes 8 × 3 mm");
+      expect(part.stem).toMatch(/-magnets-8x3$/);
+      expect(part.key).toContain("-magnets-8x3");
+    }
+    const keys = plan.parts.map((part) => part.key);
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
