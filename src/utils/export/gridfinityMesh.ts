@@ -291,7 +291,7 @@ const extendedOutline = (
   const radiusTopRight = cornerRadius(extendRightMm > 0 || extendBottomMm > 0);
   const radiusTopLeft = cornerRadius(extendBottomMm > 0);
   const seamTriple = (at: number, room: number): number[] =>
-    room >= r ? [at - r, at, at + r] : [at - r, at];
+    room > r ? [at - r, at, at + r] : [at - r, at];
   const bottomSeams: number[] = [];
   for (let step = 1; step < columns; step += 1) {
     bottomSeams.push(...seamTriple(step * cellSize, cellSize));
@@ -304,7 +304,7 @@ const extendedOutline = (
   if (extendBottomMm > 0) rightSeams.push(...seamTriple(cellDepth, extendBottomMm));
   const topSeams: number[] = [];
   if (extendRightMm > 0) {
-    if (extendRightMm >= r) topSeams.push(cellWidth + r);
+    if (extendRightMm > r) topSeams.push(cellWidth + r);
     topSeams.push(cellWidth, cellWidth - r);
   }
   for (let step = columns - 1; step >= 1; step -= 1) {
@@ -312,7 +312,7 @@ const extendedOutline = (
   }
   const leftSeams: number[] = [];
   if (extendBottomMm > 0) {
-    if (extendBottomMm >= r) leftSeams.push(cellDepth + r);
+    if (extendBottomMm > r) leftSeams.push(cellDepth + r);
     leftSeams.push(cellDepth, cellDepth - r);
   }
   for (let step = rows - 1; step >= 1; step -= 1) {
@@ -887,7 +887,7 @@ export const baseplateMesh = (
     if (extendRightMm > 0) {
       const outer = baseRim.slice(rimIndex(cellWidth, 0), rimIndex(cellWidth, depth) + 1);
       const inner: Point[] = [];
-      if (extendBottomMm >= r) inner.push([cellWidth, unitMath.add(cellDepth, r)]);
+      if (extendBottomMm > r) inner.push([cellWidth, unitMath.add(cellDepth, r)]);
       if (extendBottomMm > 0) inner.push([cellWidth, cellDepth]);
       inner.push([cellWidth, unitMath.subtract(cellDepth, r)]);
       for (let step = rows - 1; step >= 1; step -= 1) {
@@ -915,9 +915,9 @@ export const baseplateMesh = (
       inner.push([unitMath.subtract(cellWidth, r), cellDepth], [cellWidth, cellDepth]);
       const polygon = [
         ...inner,
-        ...(extendBottomMm >= r ? [[cellWidth, unitMath.add(cellDepth, r)] as Point] : []),
+        ...(extendBottomMm > r ? [[cellWidth, unitMath.add(cellDepth, r)] as Point] : []),
         ...outer,
-        ...(extendBottomMm >= r ? [[0, unitMath.add(cellDepth, r)] as Point] : []),
+        ...(extendBottomMm > r ? [[0, unitMath.add(cellDepth, r)] as Point] : []),
       ];
       ledgeFace(polygon, top, UP);
       ledgeFace(polygon, 0, DOWN);

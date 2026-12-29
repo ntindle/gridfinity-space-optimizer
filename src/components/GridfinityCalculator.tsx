@@ -459,6 +459,7 @@ const GridfinityCalculator: React.FC = () => {
                   foamThickness={settings.foamThickness}
                   baseplateMagnets={settings.baseplateMagnets}
                   baseplateScrews={settings.baseplateScrews}
+                  magnetDiameter={settings.magnetDiameter}
                   magnetThickness={settings.magnetThickness}
                 />
               </div>

@@ -46,6 +46,11 @@ import {
   type Rect,
 } from "@/utils/bins";
 import { usableBed } from "@/utils/printPlan";
+import { baseplateFloorLabel } from "@/utils/printParts";
+import {
+  baseplateHeightMm,
+  normalizeBaseplateFloor,
+} from "@/utils/export/gridfinityProfiles";
 import { clampCornerCutouts, drawerOutlinePoints } from "@/utils/cornerCutouts";
 import { useBinHistory } from "@/hooks/useBinHistory";
 import BinDetails from "./BinDetails";
@@ -72,6 +77,7 @@ interface GridfinityVisualPreviewProps {
   foamThickness?: number;
   baseplateMagnets?: boolean;
   baseplateScrews?: boolean;
+  magnetDiameter?: number;
   magnetThickness?: number;
 }
 
@@ -154,6 +160,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   foamThickness,
   baseplateMagnets = false,
   baseplateScrews = false,
+  magnetDiameter,
   magnetThickness,
 }) => {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -186,6 +193,12 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
   };
 
   const groups = useMemo(() => groupPreviewPieces(layout), [layout]);
+  const baseplateFloor = normalizeBaseplateFloor({
+    magnetHoles: baseplateMagnets,
+    magnetDiameter,
+    magnetThickness,
+    screwHoles: baseplateScrews,
+  });
   const presentTypes = TYPE_ORDER.filter((type) =>
     groups.some((group) => group.item.type === type)
   );
@@ -943,6 +956,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
             scoop={scoop}
             foamSheet={foamSheet}
             foamThickness={foamThickness}
+            baseplateHeightMm={baseplateHeightMm(baseplateFloor)}
             canResize={(width, depth) =>
               fits({ x: selectedBin.x, y: selectedBin.y, width, depth }, selectedBin.id)
             }
@@ -1060,7 +1074,12 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium">
                       <span>{details.typeLabel}</span>{" "}
-                      <span className="tabular-nums">{details.gridLabel}</span>{" "}
+                      <span className="tabular-nums">
+                        {details.gridLabel}
+                        {group.item.type === "spacer"
+                          ? ""
+                          : baseplateFloorLabel(baseplateFloor)}
+                      </span>{" "}
                       <span className="sr-only">
                         {`— ${group.count} in this drawer${numDrawers > 1 ? `, ${total} in total` : ""}`}
                       </span>
