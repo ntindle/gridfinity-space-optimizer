@@ -54,6 +54,10 @@ interface HarnessProps {
   printerSize?: PrinterSize;
   pieces?: LayoutItem[];
   onBins?: (bins: Bin[]) => void;
+  baseplateMagnets?: boolean;
+  baseplateScrews?: boolean;
+  magnetDiameter?: number;
+  magnetThickness?: number;
 }
 
 const Harness = ({
@@ -63,6 +67,10 @@ const Harness = ({
   printerSize = A1,
   pieces = layout,
   onBins,
+  baseplateMagnets,
+  baseplateScrews,
+  magnetDiameter,
+  magnetThickness,
 }: HarnessProps) => {
   const [bins, setBins] = useState<Bin[]>(initial);
   return (
@@ -77,6 +85,10 @@ const Harness = ({
         if (Array.isArray(next)) onBins?.(next);
       }}
       printerSize={printerSize}
+      baseplateMagnets={baseplateMagnets}
+      baseplateScrews={baseplateScrews}
+      magnetDiameter={magnetDiameter}
+      magnetThickness={magnetThickness}
     />
   );
 };
@@ -308,6 +320,29 @@ describe("GridfinityVisualPreview parts list", () => {
     expect(screen.getByRole("button", { name: /Baseplate 3 × 2 — 2 in this drawer/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Spacer 6 × 0\.5 — 1 in this drawer/i })).toBeInTheDocument();
     expect(screen.queryByText("Piece details")).not.toBeInTheDocument();
+  });
+
+  it("suffixes baseplate rows with the floor holes and leaves spacers plain", () => {
+    render(<Harness baseplateMagnets />);
+    expect(
+      screen.getByRole("button", { name: /Baseplate 3 × 2 · magnet holes — 2 in this drawer/i })
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Spacer 6 × 0\.5 — 1 in this drawer/i })).toBeInTheDocument();
+  });
+
+  it("suffixes baseplate rows with a custom magnet size and with screw holes", () => {
+    const { rerender } = render(
+      <Harness baseplateMagnets magnetDiameter={8} magnetThickness={3} />
+    );
+    expect(
+      screen.getByRole("button", {
+        name: /Baseplate 3 × 2 · magnet holes 8 × 3 mm — 2 in this drawer/i,
+      })
+    ).toBeInTheDocument();
+    rerender(<Harness baseplateScrews />);
+    expect(
+      screen.getByRole("button", { name: /Baseplate 3 × 2 · screw holes — 2 in this drawer/i })
+    ).toBeInTheDocument();
   });
 
   it("shows the selected piece's details, with inches first when useMm is false", () => {

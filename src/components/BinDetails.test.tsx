@@ -212,6 +212,11 @@ describe('BinDetails stacked bin', () => {
     expect(screen.getByText(/Together they stand 43\.6 mm tall on the baseplate/)).toBeInTheDocument();
   });
 
+  it('includes the floored baseplate slab in the combined stacked height', () => {
+    renderDetails({ bin: { ...bin, stackedHeight: 2 }, baseplateHeightMm: 7.5 });
+    expect(screen.getByText(/Together they stand 46\.1 mm tall on the baseplate/)).toBeInTheDocument();
+  });
+
   it('shows the combined stacked height in inches when inches are selected', () => {
     renderDetails({ bin: { ...bin, stackedHeight: 2 }, useMm: false });
     expect(screen.getByText(/Together they stand 1\.71 in tall on the baseplate/)).toBeInTheDocument();

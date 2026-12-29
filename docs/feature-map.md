@@ -252,6 +252,8 @@ Five rows were added because the full 35-tool inventory reveals features the 45-
 
 - 2026-12-28 ours: F17 deepened (baseplate magnet and screw holes: mutually exclusive Bin options switches add a solid floor slab under the open 5 mm frame — magnet pockets centered under each cell at the configured magnet size, aligned with our bin magnet pockets and explicitly not the standard 8 mm positions, or Ø3.2 mm screw holes with Ø6 mm countersinks for flush M3 flat heads; the plate gets taller, spacers stay 5 mm, persisted as `gridfinity_baseplateMagnets`/`gridfinity_baseplateScrews`, local-only, snapshots/layout JSON carry them, share links excluded). Parity unchanged at 93.0% (F17 stays ✅).
 
+- 2026-12-29 refresh: no competitor F1–F50 cell change, no new planner tool. Ours corrected (spacerless baseplate export no longer throws when an extension ledge is exactly 4.0 mm — the corner radius — on either axis, floored or not, half-size included; the stacked-bin height copy now includes the floored baseplate slab, and Parts-to-print baseplate rows carry the same magnet/screw suffix as the print plan). Parity unchanged at 93.0%.
+
 ## Sources
 
 Per-tool primary sources are in the Tool index above; every ✅ / 🟡 / ❌ cell links to its tool's primary source. Ours sources are the repo links in the Ours cells.

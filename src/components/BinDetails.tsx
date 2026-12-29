@@ -58,6 +58,7 @@ interface BinDetailsProps {
   scoop?: boolean;
   foamSheet?: boolean;
   foamThickness?: number;
+  baseplateHeightMm?: number;
   canResize: (width: number, depth: number) => boolean;
   onChange: (bin: Bin) => void;
   onDuplicate: () => void;
@@ -77,6 +78,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   scoop = false,
   foamSheet = false,
   foamThickness,
+  baseplateHeightMm = BASEPLATE_HEIGHT_MM,
   canResize,
   onChange,
   onDuplicate,
@@ -152,15 +154,15 @@ const BinDetails: React.FC<BinDetailsProps> = ({
           stackedThirdHeight !== undefined &&
           stackedFourthHeight !== undefined &&
           stackedFifthHeight !== undefined
-        ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u, ${stackedFourthHeight}u and ${stackedFifthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+        ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u, ${stackedFourthHeight}u and ${stackedFifthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), baseplateHeightMm), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined &&
             stackedThirdHeight !== undefined &&
             stackedFourthHeight !== undefined
-          ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u and ${stackedFourthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+          ? `Plain ${stackedHeight}u, ${stackedThirdHeight}u and ${stackedFourthHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), baseplateHeightMm), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined && stackedThirdHeight !== undefined
-          ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate.`
+          ? `Plain ${stackedHeight}u and ${stackedThirdHeight}u bins stack on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), baseplateHeightMm), useMm)} tall on the baseplate.`
         : stackedHeight !== undefined
-          ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), BASEPLATE_HEIGHT_MM), useMm)} tall on the baseplate. You can add a third layer on top of it.`
+          ? `A plain ${stackedHeight}u bin stacks on this bin's lip. Together they stand ${formatLength(unitMath.add(stackedTotalHeightMm(bin), baseplateHeightMm), useMm)} tall on the baseplate. You can add a third layer on top of it.`
           : "Add a plain bin stacked on this bin's lip, with its own height and contents.";
   const stackedHintText =
     stackedHeight !== undefined && !stackingBlocked && stackedSmaller

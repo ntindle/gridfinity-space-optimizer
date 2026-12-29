@@ -150,6 +150,12 @@ describe('baseplateMesh extensions', () => {
     [1, 1, 42, 2, 0],
     [2, 5, 21, 4.5, 9],
     [1, 2, 42, 39, 39],
+    [8, 6, 42, 4, 0],
+    [8, 6, 42, 0, 4],
+    [8, 6, 42, 4, 4],
+    [2, 2, 42, 3.9, 4.1],
+    [2, 5, 21, 4, 4],
+    [1, 1, 21, 4, 0],
   ])(
     'builds a closed %i × %i plate with +%f/+%f mm edges on a %i mm grid',
     (columns, rows, cellSize, extendRight, extendBottom) => {
@@ -168,6 +174,8 @@ describe('baseplateMesh extensions', () => {
     [2, 2, 42, 23.4, 0],
     [2, 3, 42, 23.4, 41.1],
     [2, 5, 21, 4.5, 9],
+    [8, 6, 42, 4, 4],
+    [2, 5, 21, 4, 0],
   ])(
     'matches the analytic volume for %i × %i with extensions',
     (columns, rows, cellSize, extendRight, extendBottom) => {
@@ -190,6 +198,9 @@ describe('baseplateMesh extensions', () => {
     const mesh = baseplateMesh(2, 2, 42, { left: 'recess', bottom: 'recess' }, 23.4, 0);
     expect(edgeProblems(mesh)).toEqual([]);
     expect(meshVolume(mesh)).toBeGreaterThan(0);
+    const exact = baseplateMesh(2, 2, 42, { left: 'recess', bottom: 'recess' }, 4, 4);
+    expect(edgeProblems(exact)).toEqual([]);
+    expect(meshVolume(exact)).toBeGreaterThan(0);
   });
 
   it('rejects connectors on an extended edge', () => {
@@ -224,6 +235,9 @@ describe('baseplateMesh floored magnet and screw holes', () => {
     [1, 1, 42, { right: 'tab', left: 'recess', top: 'tab', bottom: 'recess' }, 0, 0, { screwHoles: true }],
     [2, 2, 42, undefined, 10.8, 3, { magnetHoles: true }],
     [2, 2, 42, undefined, 3, 10.8, { screwHoles: true }],
+    [8, 6, 42, undefined, 4, 4, { magnetHoles: true }],
+    [8, 6, 42, undefined, 4, 0, { screwHoles: true }],
+    [2, 5, 21, undefined, 4, 4, { magnetHoles: true }],
     [3, 2, 42, { left: 'recess', bottom: 'recess' }, 10, 0, { magnetHoles: true }],
     [3, 2, 42, { left: 'tab', bottom: 'recess' }, 0, 7, { screwHoles: true }],
   ] as const)(
