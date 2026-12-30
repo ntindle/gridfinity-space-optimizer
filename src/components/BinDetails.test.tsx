@@ -27,6 +27,7 @@ const renderDetails = (overrides: Partial<ComponentProps<typeof BinDetails>> = {
     dividerCount: 0,
     canResize: () => true,
     onChange: vi.fn(),
+    onRotate: vi.fn(),
     onDuplicate: vi.fn(),
     onDelete: vi.fn(),
     onClose: vi.fn(),
@@ -802,5 +803,14 @@ describe('BinDetails stacked bin', () => {
     expect(screen.getByRole('button', { name: 'Taller stacked bin' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Lower stacked bin' })).toBeDisabled();
     expect(screen.getByText(/Not used with scoop bins/)).toBeInTheDocument();
+  });
+});
+
+describe('BinDetails rotate', () => {
+  it('calls onRotate from the Rotate button beside Duplicate', async () => {
+    const user = userEvent.setup();
+    const props = renderDetails();
+    await user.click(screen.getByRole('button', { name: 'Rotate' }));
+    expect(props.onRotate).toHaveBeenCalledTimes(1);
   });
 });

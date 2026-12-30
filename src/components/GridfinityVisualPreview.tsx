@@ -33,6 +33,7 @@ import {
   maxBinHeight,
   formatUnits,
   placeBin,
+  rotateBin,
   stackedFootprintOf,
   stackedFifthFootprintOf,
   stackedFourthFootprintOf,
@@ -300,6 +301,15 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
     }
   };
 
+  const rotateSelectedBin = (bin: Bin) => {
+    const rotated = rotateBin(bin, index, bins, limits);
+    if (!rotated) {
+      toast.error("No room to rotate this bin");
+      return;
+    }
+    if (rotated !== bin) updateBin(rotated);
+  };
+
   const duplicateBin = (bin: Bin) => {
     const spot = findFreeSpot(cells, index, bins, bin.width, bin.depth);
     if (!spot) return;
@@ -516,6 +526,17 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
     }
     if (event.key === "Escape") {
       setSelectedBinId(null);
+      return;
+    }
+    if (
+      (event.key === "r" || event.key === "R") &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey
+    ) {
+      event.preventDefault();
+      setSelectedBinId(bin.id);
+      rotateSelectedBin(bin);
       return;
     }
     const arrow = ARROWS[event.key];
@@ -961,6 +982,7 @@ const GridfinityVisualPreview: React.FC<GridfinityVisualPreviewProps> = ({
               fits({ x: selectedBin.x, y: selectedBin.y, width, depth }, selectedBin.id)
             }
             onChange={updateBin}
+            onRotate={() => rotateSelectedBin(selectedBin)}
             onDuplicate={() => duplicateBin(selectedBin)}
             onDelete={() => deleteBin(selectedBin.id)}
             onClose={() => {

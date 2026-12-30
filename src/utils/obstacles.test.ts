@@ -8,7 +8,7 @@ import {
   subtractRect,
   validateObstacle,
 } from "@/utils/obstacles";
-import { binIssues, canPlace, findFreeSpot, gridCells, indexCells } from "@/utils/bins";
+import { binIssues, canPlace, findFreeSpot, gridCells, indexCells, rotateBin } from "@/utils/bins";
 import { collectPrintParts } from "@/utils/printParts";
 import type { Bin, Obstacle } from "@/types";
 
@@ -336,5 +336,17 @@ describe("validateObstacle", () => {
     expect(
       validateObstacle({ x: 0, y: 0, width: 42, depth: 42 }, drawerMm, MAX_OBSTACLES)
     ).toMatch(/Up to 8/);
+  });
+});
+
+describe("rotating against obstacles", () => {
+  it("refuses to rotate into obstacle cells", () => {
+    const result = applyObstacles(baseResult(), [
+      obstacle({ id: "o1", x: 0, y: 42 }),
+      obstacle({ id: "o2", x: 42, y: 42 }),
+    ]);
+    const index = indexCells(gridCells(result.layout));
+    const placed: Bin = { id: "b1", x: 0, y: 0, width: 84, depth: 42, height: 3, label: "" };
+    expect(rotateBin(placed, index, [placed])).toBeNull();
   });
 });

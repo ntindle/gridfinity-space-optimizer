@@ -33,6 +33,7 @@ import {
   magnetPocketDiameterMm,
   maxBinHeight,
   printableStackedLayers,
+  rotateBin,
   sanitizeBins,
   sanitizeDividerCount,
   sanitizeDividerPositions,
@@ -1737,5 +1738,113 @@ describe('magnet size', () => {
     expect(magnetPocketDiameterMm(99)).toBe(8.2);
     expect(formatMagnetMm(6.2)).toBe('6.2');
     expect(formatMagnetMm(2)).toBe('2');
+  });
+});
+
+describe('rotateBin', () => {
+  const index = indexCells(gridCells(fullLayout));
+
+  it('swaps width and depth at the same top-left anchor', () => {
+    const placed = bin({ width: 126, depth: 42, label: 'Screws' });
+    const rotated = rotateBin(placed, index, [placed], { width: 256, depth: 256 });
+    expect(rotated).toMatchObject({ x: 0, y: 0, width: 42, depth: 126, label: 'Screws' });
+  });
+
+  it('shifts the anchor by whole steps to stay on the grid at the right edge', () => {
+    const placed = bin({ x: 504, width: 42, depth: 168 });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({ x: 378, y: 0, width: 168, depth: 42 });
+  });
+
+  it('shifts the anchor up to stay on the grid at the bottom edge', () => {
+    const placed = bin({ y: 336, width: 168, depth: 42 });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({ x: 0, y: 210, width: 42, depth: 168 });
+  });
+
+  it('refuses when every nearby spot overlaps another bin', () => {
+    const placed = bin({ width: 84, depth: 42 });
+    const blockers = [
+      bin({ id: 'b2', x: 0, y: 42 }),
+      bin({ id: 'b3', x: 42, y: 42 }),
+    ];
+    expect(rotateBin(placed, index, [placed, ...blockers])).toBeNull();
+  });
+
+  it('leaves a square bin untouched', () => {
+    const placed = bin({ width: 84, depth: 84 });
+    expect(rotateBin(placed, index, [placed])).toBe(placed);
+  });
+
+  it('rotates on half-size cells', () => {
+    const halfIndex = indexCells(gridCells(halfLayout));
+    const placed = bin({ width: 63, depth: 21 });
+    const rotated = rotateBin(placed, halfIndex, [placed]);
+    expect(rotated).toMatchObject({ x: 0, y: 0, width: 21, depth: 63 });
+  });
+
+  it('swaps stacked footprint columns, rows, and offsets on every layer', () => {
+    const placed = bin({
+      width: 126,
+      depth: 84,
+      stackedHeight: 2,
+      stackedColumns: 1,
+      stackedRows: 2,
+      stackedOffsetX: 2,
+      stackedThirdHeight: 2,
+      stackedThirdColumns: 1,
+      stackedThirdOffsetY: 1,
+      stackedFourthHeight: 2,
+      stackedFourthRows: 1,
+      stackedFourthOffsetX: 1,
+      stackedFifthHeight: 2,
+      stackedFifthColumns: 2,
+      stackedFifthOffsetY: 2,
+    });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({
+      width: 84,
+      depth: 126,
+      stackedColumns: 2,
+      stackedRows: 1,
+      stackedOffsetY: 2,
+      stackedThirdRows: 1,
+      stackedThirdOffsetX: 1,
+      stackedFourthColumns: 1,
+      stackedFourthOffsetY: 1,
+      stackedFifthRows: 2,
+      stackedFifthOffsetX: 2,
+    });
+    expect(rotated?.stackedOffsetX).toBeUndefined();
+    expect(rotated?.stackedThirdColumns).toBeUndefined();
+    expect(rotated?.stackedThirdOffsetY).toBeUndefined();
+    expect(rotated?.stackedFourthRows).toBeUndefined();
+    expect(rotated?.stackedFourthOffsetX).toBeUndefined();
+    expect(rotated?.stackedFifthColumns).toBeUndefined();
+    expect(rotated?.stackedFifthOffsetY).toBeUndefined();
+  });
+
+  it('keeps an absent stacked footprint absent so it inherits the rotated bin', () => {
+    const placed = bin({ width: 126, depth: 42, stackedHeight: 2 });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated?.stackedColumns).toBeUndefined();
+    expect(rotated?.stackedRows).toBeUndefined();
+    expect(stackedFootprintOf(rotated as Bin, 42)).toMatchObject({
+      baseColumns: 1,
+      baseRows: 3,
+      columns: 1,
+      rows: 3,
+    });
+  });
+
+  it('complements divider positions so compartments rotate with the bin', () => {
+    const placed = bin({ width: 126, depth: 42, dividerPositions: [0.2, 0.55] });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated?.dividerPositions).toEqual([0.45, 0.8]);
+    const group = groupBins([rotated as Bin], index, undefined, 2)[0];
+    expect(group.dividerPositions).toEqual([0.45, 0.8]);
+    expect(group.key).toContain(':45-80');
+    const back = rotateBin(rotated as Bin, index, [rotated as Bin]);
+    expect(back?.dividerPositions).toEqual([0.2, 0.55]);
   });
 });

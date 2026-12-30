@@ -1,5 +1,5 @@
 import React, { useId } from "react";
-import { Copy, Trash2, X } from "lucide-react";
+import { Copy, RotateCw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Stepper from "@/components/Stepper";
 import BinContentsInput from "@/components/BinContentsInput";
@@ -61,6 +61,7 @@ interface BinDetailsProps {
   baseplateHeightMm?: number;
   canResize: (width: number, depth: number) => boolean;
   onChange: (bin: Bin) => void;
+  onRotate: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -81,6 +82,7 @@ const BinDetails: React.FC<BinDetailsProps> = ({
   baseplateHeightMm = BASEPLATE_HEIGHT_MM,
   canResize,
   onChange,
+  onRotate,
   onDuplicate,
   onDelete,
   onClose,
@@ -1095,6 +1097,10 @@ const BinDetails: React.FC<BinDetailsProps> = ({
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm" onClick={onRotate}>
+          <RotateCw />
+          Rotate
+        </Button>
         <Button type="button" variant="outline" size="sm" onClick={onDuplicate}>
           <Copy />
           Duplicate

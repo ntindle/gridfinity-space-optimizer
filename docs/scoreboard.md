@@ -1135,3 +1135,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 76 / 85 ms | 1 click, 82 / 76 ms |
 
 Verdict: no credible regression past noise — TTI, input-to-preview, and share flip sign or overlap between pairs, and the layout offset (+11/+9 ms) sits inside the band this metric has shown all week on a diff that only corrects labels and a mesh edge case. Parity unchanged at 93.0%; a spacerless extension ledge of exactly 4.0 mm (the baseplate corner radius, e.g. a 340 mm drawer leaving 8 × 42 + 4.0 mm) no longer duplicates outline seam points onto the plate corner, which previously made Download files throw a degenerate-triangle error — the fix omits the seam point that lands exactly on the corner, on either axis, with the magnet/screw floor on or off and on half-size cells, verified closed-manifold with analytic volume. The stacked-bin height copy in bin details now includes the floored baseplate slab (7.5 mm total at the default magnet size instead of the bare 5 mm frame), matching the print plan, and Parts-to-print baseplate and half-size rows carry the same magnet/screw suffix as the print plan (spacer and bin rows unchanged). Non-major Dependabot fold-in: @typescript-eslint/eslint-plugin and @typescript-eslint/parser 8.77.0 only; the deferred majors in #251 (eslint 10), #255 (@eslint/js 10, jsdom 31, TypeScript 7), and #256 (resolvers 7, fiber 9, stripe 8, framer 15, html-to-image 2, three 0.188 deferred with fiber 9) remain. No URL, share-format, or storage change. Bundle delta: index chunk 338,170 → 338,470 B (+0.09%, suffix/slab copy); gridfinityMesh chunk 23,254 → 23,248 B (−0.03%); exportFiles chunk unchanged at 34,734 B; CSS and vendor chunks unchanged.
+
+## 2026-12-30, rotate placed bin (F6)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 93.0% (46 ✅ + 1 🟡 / 50) | 93.0% |
+| Lighthouse perf | 83 / 79 | 79 / 80 |
+| TTI | 3503 / 3654 ms | 3760 / 3567 ms |
+| Input-to-preview (median) | 52.1 / 50.9 ms | 32.4 / 50.1 ms |
+| Layout task | 4 steps, 543 / 559 ms | 4 steps, 544 / 573 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 74 / 68 ms | 1 click, 78 / 78 ms |
+
+Verdict: no credible regression past noise — Lighthouse and TTI flip sign between pairs, layout and share favor the branch in both pairs, and the input-to-preview offset in pair 1 (+19.7 ms) collapses to +0.8 ms in pair 2 while trunk itself swings 32.4 → 50.1 ms between pairs. Parity unchanged at 93.0% (F6 stays ✅); a placed bin now rotates in one click — the Rotate button in bin details or the R key on a focused bin swaps its width and depth at the top-left anchor, shifting the anchor by whole cells when the rotated bin would leave the tiles and refusing with a "No room to rotate this bin" toast when every nearby spot overlaps another bin or hits an obstacle or corner cutout. Stacked-layer footprints and offsets swap columns/rows and X/Y on all four stacked layers (absent fields stay absent and inherit the rotated footprint), divider positions complement (25% becomes 75%) so compartments rotate with the bin and the print-plan stem follows, square bins are a no-op, and undo/redo covers the rotation. No URL, share-format, or storage change. Non-major Dependabot fold-in: @tanstack/react-query 5.108.9 → 5.108.10 only; the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 338,470 → 338,926 B (+0.13%, Rotate button/key handling); format chunk 36,599 → 38,168 B (+4.29%, rotateBin helper); exportFiles chunk 34,734 → 34,739 B (+0.01%); CSS and vendor chunks unchanged.
