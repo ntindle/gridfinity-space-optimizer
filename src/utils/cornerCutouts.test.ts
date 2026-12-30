@@ -9,7 +9,7 @@ import {
   sanitizeCornerCutouts,
   validateCornerCutout,
 } from "@/utils/cornerCutouts";
-import { binIssues, canPlace, findFreeSpot, gridCells, indexCells } from "@/utils/bins";
+import { binIssues, canPlace, findFreeSpot, gridCells, indexCells, rotateBin } from "@/utils/bins";
 import { collectPrintParts } from "@/utils/printParts";
 import type { Bin, CornerCutout } from "@/types";
 
@@ -382,5 +382,19 @@ describe("print parts against corner cutouts", () => {
     expect(
       clear.parts.some((part) => part.gridGeometry?.connectors?.right === "tab")
     ).toBe(true);
+  });
+});
+
+describe("rotating against corner cutouts", () => {
+  it("refuses to rotate into cut cells", () => {
+    const result = applyCornerCutouts(
+      baseResult(),
+      [cutout({ corner: "bottom-left", width: 84, depth: 84 })],
+      DRAWER_MM
+    );
+    const index = indexCells(gridCells(result.layout));
+    const placed: Bin = { id: "b1", x: 0, y: 168, width: 84, depth: 42, height: 3, label: "" };
+    const blocker: Bin = { id: "b2", x: 0, y: 126, width: 42, depth: 42, height: 3, label: "" };
+    expect(rotateBin(placed, index, [placed, blocker])).toBeNull();
   });
 });

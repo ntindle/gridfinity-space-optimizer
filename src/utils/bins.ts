@@ -568,6 +568,85 @@ export const placeBin = (
     ? { ...bin, ...rect }
     : null;
 
+const rotatedDividerPositions = (bin: Bin): number[] | undefined => {
+  if (!bin.dividerPositions || bin.dividerPositions.length === 0) {
+    return bin.dividerPositions;
+  }
+  const mapped = bin.dividerPositions
+    .map((position) => unitMath.round(unitMath.subtract(1, position), 2))
+    .sort((a, b) => a - b);
+  return sanitizeDividerPositions(mapped, mapped.length) ?? mapped;
+};
+
+export const rotateBin = (
+  bin: Bin,
+  index: CellIndex,
+  bins: Bin[],
+  limits?: BinLimits
+): Bin | null => {
+  if (bin.width === bin.depth) return bin;
+  const step = binStep(bin, index);
+  const columns = unitMath.round(unitMath.divide(bin.width, step), 0);
+  const rows = unitMath.round(unitMath.divide(bin.depth, step), 0);
+  const reach = unitMath.max(
+    columns > rows ? unitMath.subtract(columns, rows) : unitMath.subtract(rows, columns),
+    1
+  );
+  const magnitude = (value: number): number =>
+    unitMath.max(value, unitMath.subtract(0, value));
+  const distance = (offset: { dx: number; dy: number }): number =>
+    unitMath.add(magnitude(offset.dx), magnitude(offset.dy));
+  const offsets: { dx: number; dy: number }[] = [];
+  for (let dy = unitMath.subtract(0, reach); dy <= reach; dy += 1) {
+    for (let dx = unitMath.subtract(0, reach); dx <= reach; dx += 1) {
+      if (distance({ dx, dy }) <= reach) offsets.push({ dx, dy });
+    }
+  }
+  offsets.sort((a, b) => {
+    const distanceA = distance(a);
+    const distanceB = distance(b);
+    if (distanceA !== distanceB) return distanceA < distanceB ? -1 : 1;
+    const diagonalA = a.dx !== 0 && a.dy !== 0 ? 1 : 0;
+    const diagonalB = b.dx !== 0 && b.dy !== 0 ? 1 : 0;
+    if (diagonalA !== diagonalB) return diagonalA < diagonalB ? -1 : 1;
+    if (a.dy !== b.dy) return a.dy < b.dy ? -1 : 1;
+    if (a.dx !== b.dx) return a.dx < b.dx ? -1 : 1;
+    return 0;
+  });
+  for (const { dx, dy } of offsets) {
+    const rect = {
+      x: unitMath.add(bin.x, unitMath.multiply(dx, step)),
+      y: unitMath.add(bin.y, unitMath.multiply(dy, step)),
+      width: bin.depth,
+      depth: bin.width,
+    };
+    if (canPlace(rect, index, bins, bin.id) && (!limits || fitsBed(rect, limits))) {
+      return {
+        ...bin,
+        ...rect,
+        dividerPositions: rotatedDividerPositions(bin),
+        stackedColumns: bin.stackedRows,
+        stackedRows: bin.stackedColumns,
+        stackedOffsetX: bin.stackedOffsetY,
+        stackedOffsetY: bin.stackedOffsetX,
+        stackedThirdColumns: bin.stackedThirdRows,
+        stackedThirdRows: bin.stackedThirdColumns,
+        stackedThirdOffsetX: bin.stackedThirdOffsetY,
+        stackedThirdOffsetY: bin.stackedThirdOffsetX,
+        stackedFourthColumns: bin.stackedFourthRows,
+        stackedFourthRows: bin.stackedFourthColumns,
+        stackedFourthOffsetX: bin.stackedFourthOffsetY,
+        stackedFourthOffsetY: bin.stackedFourthOffsetX,
+        stackedFifthColumns: bin.stackedFifthRows,
+        stackedFifthRows: bin.stackedFifthColumns,
+        stackedFifthOffsetX: bin.stackedFifthOffsetY,
+        stackedFifthOffsetY: bin.stackedFifthOffsetX,
+      };
+    }
+  }
+  return null;
+};
+
 export const fillEmpty = (
   cells: GridCell[],
   index: CellIndex,

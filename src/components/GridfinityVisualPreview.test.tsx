@@ -4,9 +4,14 @@
 import { describe, it, expect, vi } from "vitest";
 import { useState } from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { toast } from "sonner";
 import GridfinityVisualPreview from "./GridfinityVisualPreview";
 import BinContentsInput from "./BinContentsInput";
 import type { Bin, LayoutItem, PrinterSize } from "@/types";
+
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+}));
 
 const layout: LayoutItem[] = [
   {
@@ -585,6 +590,55 @@ describe("GridfinityVisualPreview bin editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done with this bin" }));
     expect(screen.queryByRole("heading", { name: /^Bin 1 × 1/ })).not.toBeInTheDocument();
     await waitFor(() => expect(binButtons()[0]).toHaveFocus());
+  });
+
+  it("rotates the selected bin from the Rotate button and undoes it", () => {
+    const onBins = vi.fn();
+    render(<Harness initial={[bin({ width: 84 })]} onBins={onBins} />);
+    fireEvent.click(binButtons()[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Rotate" }));
+    expect(onBins).toHaveBeenLastCalledWith([bin({ width: 42, depth: 84 })]);
+    expect(screen.getByRole("heading", { name: "Bin 1 × 2 · 3u" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("heading", { name: "Bin 2 × 1 · 3u" })).toBeInTheDocument();
+  });
+
+  it("rotates the focused bin with the r and R keys", () => {
+    const onBins = vi.fn();
+    render(<Harness initial={[bin({ width: 84 })]} onBins={onBins} />);
+
+    fireEvent.keyDown(binButtons()[0], { key: "r" });
+    expect(onBins).toHaveBeenLastCalledWith([bin({ width: 42, depth: 84 })]);
+
+    fireEvent.keyDown(binButtons()[0], { key: "R" });
+    expect(onBins).toHaveBeenLastCalledWith([bin({ width: 84, depth: 42 })]);
+  });
+
+  it("toasts and keeps the bin when there is no room to rotate", () => {
+    vi.mocked(toast.error).mockClear();
+    const onBins = vi.fn();
+    render(
+      <Harness
+        initial={[bin({ width: 84 }), bin({ id: "b2", y: 42 }), bin({ id: "b3", x: 42, y: 42 })]}
+        onBins={onBins}
+      />
+    );
+    fireEvent.click(binButtons()[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Rotate" }));
+    expect(toast.error).toHaveBeenCalledWith("No room to rotate this bin");
+    expect(onBins).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Bin 2 × 1 · 3u" })).toBeInTheDocument();
+  });
+
+  it("does nothing when rotating a square bin", () => {
+    vi.mocked(toast.error).mockClear();
+    const onBins = vi.fn();
+    render(<Harness initial={[bin()]} onBins={onBins} />);
+    fireEvent.click(binButtons()[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Rotate" }));
+    expect(onBins).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("duplicates a bin into the next free spot", () => {
