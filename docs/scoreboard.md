@@ -1151,3 +1151,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 74 / 68 ms | 1 click, 78 / 78 ms |
 
 Verdict: no credible regression past noise — Lighthouse and TTI flip sign between pairs, layout and share favor the branch in both pairs, and the input-to-preview offset in pair 1 (+19.7 ms) collapses to +0.8 ms in pair 2 while trunk itself swings 32.4 → 50.1 ms between pairs. Parity unchanged at 93.0% (F6 stays ✅); a placed bin now rotates in one click — the Rotate button in bin details or the R key on a focused bin swaps its width and depth at the top-left anchor, shifting the anchor by whole cells when the rotated bin would leave the tiles and refusing with a "No room to rotate this bin" toast when every nearby spot overlaps another bin or hits an obstacle or corner cutout. Stacked-layer footprints and offsets swap columns/rows and X/Y on all four stacked layers (absent fields stay absent and inherit the rotated footprint), divider positions complement (25% becomes 75%) so compartments rotate with the bin and the print-plan stem follows, square bins are a no-op, and undo/redo covers the rotation. No URL, share-format, or storage change. Non-major Dependabot fold-in: @tanstack/react-query 5.108.9 → 5.108.10 only; the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 338,470 → 338,926 B (+0.13%, Rotate button/key handling); format chunk 36,599 → 38,168 B (+4.29%, rotateBin helper); exportFiles chunk 34,734 → 34,739 B (+0.01%); CSS and vendor chunks unchanged.
+
+## 2026-12-31, custom-pitch advisor (F11)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 94.0% (46 ✅ + 2 🟡 / 50) | 93.0% |
+| Lighthouse perf | 79 / 79 | 81 / 81 |
+| TTI | 3455 / 3694 ms | 3475 / 3647 ms |
+| Input-to-preview (median) | 38.2 / 44.9 ms | 47.2 / 36.4 ms |
+| Layout task | 4 steps, 567 / 580 ms | 4 steps, 537 / 576 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 78 / 69 ms | 1 click, 82 / 73 ms |
+
+Verdict: no credible regression past noise — the Lighthouse offset (−2 in both pairs) sits inside the 79–83 band this metric has shown all week, TTI and input-to-preview flip sign between pairs, share favors the branch in both pairs, and the layout offset collapses from +30 ms in pair 1 to +4 ms in pair 2. Parity 93.0% → 94.0% (F11 ❌→🟡); a Custom pitch advisor card under the results searches pitches from 39.0 to 45.0 mm in 0.1 mm steps for the entered drawer size, scoring each by waste-area fraction plus half its relative deviation from 42 mm (ties toward 42 mm, then the smaller pitch), and shows the best pitch against the 42 mm baseline — grid columns × rows, leftover mm per axis, and waste % for both (500 × 400 mm advises 44.4 mm, 11 × 9, 11.6 × 0.4 mm leftover, 2.4% waste versus 12.7% at 42 mm; an exact-fit 378 × 294 mm drawer keeps 42.0 mm at 0.0% waste). It is planning only and says so in the UI: generated baseplates, bins, and exports remain on the standard 42 mm grid, parts, stems, and counts are unchanged, and custom-pitch generation remains open. Nothing is persisted or shared, and there is no URL, share-format, or storage change. Non-major Dependabot fold-ins: minimatch 11.0.19 → 11.0.31 (dev, #261) and @tanstack/react-query 5.108.10 → 5.108.11; the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 338,926 → 341,552 B (+0.77%, advisor card and search); all other chunks unchanged.
