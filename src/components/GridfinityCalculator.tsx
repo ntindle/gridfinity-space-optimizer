@@ -13,6 +13,7 @@ import DrawerOptions from "./GridfinityCalculator/DrawerOptions";
 import GridfinityResults from "./GridfinityResults";
 import GridfinityVisualPreview from "./GridfinityVisualPreview";
 import PrintPlanCard from "./PrintPlanCard";
+import PitchAdvisor from "./PitchAdvisor";
 import BinLabels from "./BinLabels";
 import { formatDrawerSize } from "@/utils/format";
 import { useSettings } from "@/contexts/SettingsContext";
@@ -464,6 +465,7 @@ const GridfinityCalculator: React.FC = () => {
                 />
               </div>
             </Card>
+            <PitchAdvisor drawerSize={settings.drawerSize} />
             <PrintPlanCard
               layout={layout}
               bins={settings.bins}
