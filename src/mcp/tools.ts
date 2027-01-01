@@ -16,6 +16,11 @@ import {
   calculateGrids,
 } from "@/utils/gridfinityUtils";
 import {
+  MIN_ADVISED_PITCH_MM,
+  advisePitch,
+  type PitchOption,
+} from "@/utils/pitchAdvisor";
+import {
   CUSTOM_PRINTER_LABEL,
   buildShareUrl,
   decodeShareSettings,
@@ -227,23 +232,15 @@ const parseBins = (
   return bins;
 };
 
-export const planDrawer = (args: Args): Record<string, unknown> => {
-  assertKnownKeys(
-    args,
-    [
-      "drawer_width",
-      "drawer_depth",
-      "unit",
-      "printer",
-      "custom_printer",
-      "num_drawers",
-      "use_half_size",
-      "prefer_half_size",
-      "prefer_uniform_baseplates",
-      "bins",
-    ],
-    "plan_drawer",
-  );
+interface DrawerSize {
+  unit: string;
+  widthInches: number;
+  depthInches: number;
+  widthMm: number;
+  depthMm: number;
+}
+
+const parseDrawerSize = (args: Args): DrawerSize => {
   const unit = stringArg(args, "unit", { fallback: "in", maxLength: 4 });
   if (unit !== "in" && unit !== "mm") {
     throw new ToolInputError('unit must be "in" or "mm"');
@@ -267,6 +264,33 @@ export const planDrawer = (args: Args): Record<string, unknown> => {
   const depthInches = unit === "mm"
     ? unitMath.convert(drawerDepth, "mm", "inch")
     : drawerDepth;
+  return {
+    unit,
+    widthInches,
+    depthInches,
+    widthMm: unitMath.convert(widthInches, "inch", "mm"),
+    depthMm: unitMath.convert(depthInches, "inch", "mm"),
+  };
+};
+
+export const planDrawer = (args: Args): Record<string, unknown> => {
+  assertKnownKeys(
+    args,
+    [
+      "drawer_width",
+      "drawer_depth",
+      "unit",
+      "printer",
+      "custom_printer",
+      "num_drawers",
+      "use_half_size",
+      "prefer_half_size",
+      "prefer_uniform_baseplates",
+      "bins",
+    ],
+    "plan_drawer",
+  );
+  const { unit, widthInches, depthInches } = parseDrawerSize(args);
   const drawerWidthMm = unitMath.convert(widthInches, "inch", "mm");
   const drawerDepthMm = unitMath.convert(depthInches, "inch", "mm");
   const printer = resolvePrinter(args);
@@ -546,6 +570,43 @@ export const listPrinters = (args: Args = {}): Record<string, unknown> => {
   };
 };
 
+const pitchOptionResult = (option: PitchOption): Record<string, unknown> => ({
+  pitch_mm: round2(option.pitchMm),
+  columns: option.columns,
+  rows: option.rows,
+  leftover_width_mm: round2(option.leftoverWidthMm),
+  leftover_depth_mm: round2(option.leftoverDepthMm),
+  waste_percent: round2(option.wastePercent),
+});
+
+export const advisePitchTool = (args: Args): Record<string, unknown> => {
+  assertKnownKeys(
+    args,
+    ["drawer_width", "drawer_depth", "unit"],
+    "advise_pitch",
+  );
+  const size = parseDrawerSize(args);
+  const advice = advisePitch(size.widthMm, size.depthMm);
+  if (advice === null) {
+    throw new ToolInputError(
+      `drawer is smaller than one ${MIN_ADVISED_PITCH_MM} mm grid cell at any advised pitch`,
+    );
+  }
+  return {
+    drawer: {
+      width_mm: round2(size.widthMm),
+      depth_mm: round2(size.depthMm),
+      width_in: round2(size.widthInches),
+      depth_in: round2(size.depthInches),
+    },
+    best: pitchOptionResult(advice.best),
+    baseline_42mm: pitchOptionResult(advice.baseline),
+    improves: advice.improves,
+    notes:
+      "Planning only: this compares grid pitches for the drawer size, but generated baseplates, bins, and exports remain on the standard 42 mm grid. Custom-pitch generation is not offered; call plan_drawer for a standard-grid plan and share link.",
+  };
+};
+
 export const FEEDBACK_TYPES = [
   "missing_capability",
   "issue",
@@ -585,6 +646,7 @@ const KNOWN_TOOL_NAMES = [
   "bin_dimensions",
   "printer_fit",
   "list_printers",
+  "advise_pitch",
   "send_feedback",
 ];
 
@@ -841,6 +903,32 @@ export const MCP_TOOLS: McpTool[] = [
     },
     annotations: readOnly,
     run: listPrinters,
+  },
+  {
+    name: "advise_pitch",
+    title: "Advise a custom grid pitch",
+    description:
+      "Compare Gridfinity grid pitches from 39.0 to 45.0 mm for a drawer interior size and return the best pitch against the standard 42 mm baseline (grid columns and rows, leftover millimetres per axis, waste percent). Planning only: generated baseplates, bins, and exports remain 42 mm.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        drawer_width: {
+          type: "number",
+          exclusiveMinimum: 0,
+          description: "Drawer interior width, in the chosen unit.",
+        },
+        drawer_depth: {
+          type: "number",
+          exclusiveMinimum: 0,
+          description: "Drawer interior depth, in the chosen unit.",
+        },
+        unit: { type: "string", enum: ["in", "mm"], default: "in" },
+      },
+      required: ["drawer_width", "drawer_depth"],
+      additionalProperties: false,
+    },
+    annotations: readOnly,
+    run: advisePitchTool,
   },
   {
     name: "send_feedback",

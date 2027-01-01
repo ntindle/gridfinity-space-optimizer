@@ -5,6 +5,7 @@ import {
   handleMcpRequest,
   resetRateLimiter,
 } from "@/mcp/handler";
+import { advisePitchTool } from "@/mcp/tools";
 import { decodeShareSettings } from "@/utils/shareLayout";
 
 const post = (payload: unknown, clientIp = "203.0.113.1") =>
@@ -49,7 +50,7 @@ describe("MCP protocol", () => {
     expect(body.result.protocolVersion).toBe("2025-06-18");
   });
 
-  it("answers ping and lists the five tools with schemas", () => {
+  it("answers ping and lists the six tools with schemas", () => {
     expect(JSON.parse(post(rpc("ping")).bodyText).result).toEqual({});
     const body = JSON.parse(post(rpc("tools/list")).bodyText);
     expect(body.result.tools.map((tool: { name: string }) => tool.name)).toEqual(
@@ -58,17 +59,18 @@ describe("MCP protocol", () => {
         "bin_dimensions",
         "printer_fit",
         "list_printers",
+        "advise_pitch",
         "send_feedback",
       ],
     );
     for (const tool of body.result.tools) {
       expect(tool.inputSchema.type).toBe("object");
     }
-    for (const tool of body.result.tools.slice(0, 4)) {
+    for (const tool of body.result.tools.slice(0, 5)) {
       expect(tool.annotations.readOnlyHint).toBe(true);
     }
-    expect(body.result.tools[4].annotations.readOnlyHint).toBe(false);
-    expect(body.result.tools[4].inputSchema.required).toEqual([
+    expect(body.result.tools[5].annotations.readOnlyHint).toBe(false);
+    expect(body.result.tools[5].inputSchema.required).toEqual([
       "feedback_type",
       "summary",
     ]);
@@ -337,6 +339,87 @@ describe("bin_dimensions and printer_fit", () => {
         (printer: { name: string }) => printer.name === "Bambu Lab A1",
       ),
     ).toBe(true);
+  });
+});
+
+describe("advise_pitch", () => {
+  it("advises 44.4 mm for a 500 x 400 mm drawer against the 42 mm baseline", () => {
+    const { body } = callTool("advise_pitch", {
+      drawer_width: 500,
+      drawer_depth: 400,
+      unit: "mm",
+    });
+    const result = body.result.structuredContent;
+    expect(body.result.isError).toBe(false);
+    expect(result.drawer).toMatchObject({ width_mm: 500, depth_mm: 400 });
+    expect(result.best).toEqual({
+      pitch_mm: 44.4,
+      columns: 11,
+      rows: 9,
+      leftover_width_mm: 11.6,
+      leftover_depth_mm: 0.4,
+      waste_percent: 2.42,
+    });
+    expect(result.baseline_42mm.pitch_mm).toBe(42);
+    expect(result.baseline_42mm.columns).toBe(11);
+    expect(result.baseline_42mm.rows).toBe(9);
+    expect(result.baseline_42mm.waste_percent).toBe(12.68);
+    expect(result.improves).toBe(true);
+    expect(result.notes).toContain("Planning only");
+    expect(result.notes).toContain("remain on the standard 42 mm grid");
+  });
+
+  it("keeps 42 mm for an exact-fit drawer", () => {
+    const result = callTool("advise_pitch", {
+      drawer_width: 378,
+      drawer_depth: 294,
+      unit: "mm",
+    }).body.result.structuredContent;
+    expect(result.best.pitch_mm).toBe(42);
+    expect(result.best.columns).toBe(9);
+    expect(result.best.rows).toBe(7);
+    expect(result.best.waste_percent).toBe(0);
+    expect(result.improves).toBe(false);
+  });
+
+  it("accepts inch input by default", () => {
+    const result = callTool("advise_pitch", {
+      drawer_width: 15,
+      drawer_depth: 12,
+    }).body.result.structuredContent;
+    expect(result.drawer).toMatchObject({
+      width_mm: 381,
+      depth_mm: 304.8,
+      width_in: 15,
+      depth_in: 12,
+    });
+    expect(result.best.pitch_mm).toBe(42.3);
+    expect(result.best.columns).toBe(9);
+    expect(result.best.rows).toBe(7);
+    expect(result.improves).toBe(true);
+  });
+
+  it("rejects invalid and non-finite input", () => {
+    for (const args of [
+      { drawer_width: 500, unit: "mm" },
+      { drawer_width: "500", drawer_depth: 400, unit: "mm" },
+      { drawer_width: 500, drawer_depth: 400, unit: "cm" },
+      { drawer_width: -500, drawer_depth: 400, unit: "mm" },
+      { drawer_width: 500, drawer_depth: 400, unit: "mm", printer: "x" },
+      { drawer_width: 30, drawer_depth: 400, unit: "mm" },
+    ]) {
+      expect(callTool("advise_pitch", args).body.result.isError).toBe(true);
+    }
+    expect(() =>
+      advisePitchTool({
+        drawer_width: Number.POSITIVE_INFINITY,
+        drawer_depth: 400,
+        unit: "mm",
+      }),
+    ).toThrow("finite");
+    expect(() =>
+      advisePitchTool({ drawer_width: Number.NaN, drawer_depth: 400 }),
+    ).toThrow("finite");
   });
 });
 

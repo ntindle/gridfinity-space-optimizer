@@ -72,7 +72,12 @@ export const advisePitch = (
   widthMm: number,
   depthMm: number
 ): PitchAdvice | null => {
-  if (!(widthMm > 0) || !(depthMm > 0)) {
+  if (
+    !Number.isFinite(widthMm) ||
+    !Number.isFinite(depthMm) ||
+    !(widthMm > 0) ||
+    !(depthMm > 0)
+  ) {
     return null;
   }
   const width = unitMath.round(widthMm, 3);
