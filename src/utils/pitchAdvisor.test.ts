@@ -59,6 +59,22 @@ describe("advisePitch", () => {
     expect(advisePitch(500, -1)).toBeNull();
   });
 
+  it("penalizes deviation from 42 mm enough to keep the standard pitch", () => {
+    const advice = advisePitch(210, 360);
+    expect(advice?.best.pitchMm).toBe(42);
+    expect(advice?.best.columns).toBe(5);
+    expect(advice?.best.rows).toBe(8);
+    expect(advice?.best.wastePercent).toBeCloseTo(6.667, 3);
+    expect(advice?.improves).toBe(false);
+  });
+
+  it("returns null for non-finite drawer sizes", () => {
+    expect(advisePitch(Number.POSITIVE_INFINITY, 400)).toBeNull();
+    expect(advisePitch(500, Number.POSITIVE_INFINITY)).toBeNull();
+    expect(advisePitch(Number.NaN, 400)).toBeNull();
+    expect(advisePitch(500, Number.NaN)).toBeNull();
+  });
+
   it("never advises outside the 39.0 to 45.0 mm range", () => {
     for (const [width, depth] of [
       [100, 80],

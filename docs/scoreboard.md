@@ -1167,3 +1167,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 78 / 69 ms | 1 click, 82 / 73 ms |
 
 Verdict: no credible regression past noise — the Lighthouse offset (−2 in both pairs) sits inside the 79–83 band this metric has shown all week, TTI and input-to-preview flip sign between pairs, share favors the branch in both pairs, and the layout offset collapses from +30 ms in pair 1 to +4 ms in pair 2. Parity 93.0% → 94.0% (F11 ❌→🟡); a Custom pitch advisor card under the results searches pitches from 39.0 to 45.0 mm in 0.1 mm steps for the entered drawer size, scoring each by waste-area fraction plus half its relative deviation from 42 mm (ties toward 42 mm, then the smaller pitch), and shows the best pitch against the 42 mm baseline — grid columns × rows, leftover mm per axis, and waste % for both (500 × 400 mm advises 44.4 mm, 11 × 9, 11.6 × 0.4 mm leftover, 2.4% waste versus 12.7% at 42 mm; an exact-fit 378 × 294 mm drawer keeps 42.0 mm at 0.0% waste). It is planning only and says so in the UI: generated baseplates, bins, and exports remain on the standard 42 mm grid, parts, stems, and counts are unchanged, and custom-pitch generation remains open. Nothing is persisted or shared, and there is no URL, share-format, or storage change. Non-major Dependabot fold-ins: minimatch 11.0.19 → 11.0.31 (dev, #261) and @tanstack/react-query 5.108.10 → 5.108.11; the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 338,926 → 341,552 B (+0.77%, advisor card and search); all other chunks unchanged.
+
+## 2027-01-01, MCP advise_pitch tool (F11)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 94.0% (46 ✅ + 2 🟡 / 50) | 94.0% |
+| Lighthouse perf | 81 / 79 | 80 / 78 |
+| TTI | 3520 / 3654 ms | 3777 / 3503 ms |
+| Input-to-preview (median) | 47.9 / 39.7 ms | 44.1 / 54.4 ms |
+| Layout task | 4 steps, 598 / 572 ms | 4 steps, 611 / 578 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 72 / 79 ms | 1 click, 84 / 77 ms |
+
+Verdict: no credible regression past noise — Lighthouse and layout favor the branch in both pairs, TTI, input-to-preview, and share flip sign between pairs, and the new tool ships only in the Netlify Function. Parity unchanged at 94.0% (F11 stays 🟡); the MCP server gains a sixth tool, `advise_pitch`, exposing yesterday's custom-pitch advisor to agents: drawer width/depth in inches or mm (validated exactly like `plan_drawer`) returns the best pitch from 39.0 to 45.0 mm in 0.1 mm steps against the standard 42 mm baseline — pitch, grid columns × rows, leftover mm per axis, and waste % for both, plus `improves` and the explicit planning-only note that generated baseplates, bins, and exports remain on the standard 42 mm grid (500 × 400 mm advises 44.4 mm, 11 × 9, 2.42% waste versus 12.68% at 42 mm; an exact-fit 378 × 294 mm drawer keeps 42.0 mm with `improves: false`). The advisor is hardened with a non-finite-input guard and a test pinning the deviation-penalty coefficient (a 210 × 360 mm drawer keeps 42 mm only because the penalty outweighs the lower waste at 40 mm). llms.txt, docs/agent-format.md, and the initialize instructions document the tool; `send_feedback` accepts it as a `tool_name`. No UI, URL, share-format, or storage change, and custom-pitch generation remains open. Non-major Dependabot fold-ins: js-yaml 4.3.2 → 4.3.3 (dev, #263) and @tanstack/react-query 5.108.11 → 5.109.0 (from #259); the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 341,552 → 341,592 B (+0.01%, the advisor non-finite guard and the react-query patch); all other chunks unchanged.

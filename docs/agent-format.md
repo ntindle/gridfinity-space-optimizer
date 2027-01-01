@@ -36,6 +36,16 @@ Tools:
   clearance as the print plan), `fits_height`, and `max_bin_height_units`.
 - `list_printers` — every printer preset name with its bed size in
   millimetres.
+- `advise_pitch` — `drawer_width` and `drawer_depth` (interior size) and
+  `unit` (`"in"` default, or `"mm"`), validated like `plan_drawer`.
+  Returns the drawer size in mm and inches, `best` (the advised pitch from
+  39.0–45.0 mm in 0.1 mm steps, scored by waste-area fraction plus half
+  the relative deviation from 42 mm) and `baseline_42mm`, each with
+  `pitch_mm`, `columns`, `rows`, `leftover_width_mm`,
+  `leftover_depth_mm`, and `waste_percent`, plus `improves` and a
+  planning-only note: generated baseplates, bins, and exports remain on
+  the standard 42 mm grid, and custom-pitch generation is not offered. A
+  drawer smaller than one 39 mm cell on either axis is an error.
 - `send_feedback` — agent feedback for the developers: `feedback_type`
   (`missing_capability`, `issue`, `praise`, or `other`) and `summary` are
   required; optional `details`, `friction_points`,

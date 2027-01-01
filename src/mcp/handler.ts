@@ -112,7 +112,7 @@ const initializeResult = (params: Record<string, unknown>) => {
       version: "1.0.0",
     },
     instructions:
-      "Plan Gridfinity drawer layouts. Call plan_drawer with a drawer interior size (and optionally a printer and placed bins) to get baseplate and spacer counts plus a share link that opens the plan at gridfinitylayout.com for editing and print-file download. list_printers names the printer presets; bin_dimensions and printer_fit answer size questions. If a capability you need is missing, a tool fails or misleads you, or something works notably well, call send_feedback once to tell the developers. Planning tools are read-only and need no account.",
+      "Plan Gridfinity drawer layouts. Call plan_drawer with a drawer interior size (and optionally a printer and placed bins) to get baseplate and spacer counts plus a share link that opens the plan at gridfinitylayout.com for editing and print-file download. list_printers names the printer presets; bin_dimensions and printer_fit answer size questions; advise_pitch compares custom grid pitches against the standard 42 mm grid (planning only — exports remain 42 mm). If a capability you need is missing, a tool fails or misleads you, or something works notably well, call send_feedback once to tell the developers. Planning tools are read-only and need no account.",
   };
 };
 

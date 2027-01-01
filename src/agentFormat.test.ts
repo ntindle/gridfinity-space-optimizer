@@ -132,6 +132,7 @@ describe("llms.txt", () => {
     expect(llmsTxt).toContain("https://github.com/ntindle/gridfinity-space-optimizer");
     expect(llmsTxt).toContain("https://gridfinitylayout.com/mcp");
     expect(llmsTxt).toContain("plan_drawer");
+    expect(llmsTxt).toContain("advise_pitch");
     expect(llmsTxt).not.toContain("no MCP server");
   });
 

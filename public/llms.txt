@@ -58,6 +58,10 @@
 - `printer_fit`: whether a bin fits a printer bed (rotation and diagonal
   placement included) and build height.
 - `list_printers`: the named printer presets and their bed sizes.
+- `advise_pitch`: drawer interior width/depth (inches or mm); returns the
+  best grid pitch from 39.0 to 45.0 mm against the standard 42 mm baseline
+  (grid columns/rows, leftover mm per axis, waste %). Planning only —
+  generated baseplates, bins, and exports remain 42 mm.
 - `send_feedback`: report a missing capability, a tool that failed or
   misled you, or praise, with an optional sentiment. Feedback is recorded
   for the developers; it does not add or change tools. Leave out personal
