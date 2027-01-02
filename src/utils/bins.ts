@@ -568,6 +568,118 @@ export const placeBin = (
     ? { ...bin, ...rect }
     : null;
 
+const clampStackedCells = (value: unknown, base: number): number =>
+  typeof value === "number" && Number.isFinite(value)
+    ? unitMath.min(base, unitMath.max(1, unitMath.round(value, 0)))
+    : base;
+
+const clampStackedOffset = (value: unknown, room: number): number =>
+  typeof value === "number" && Number.isFinite(value)
+    ? unitMath.min(room, unitMath.max(0, unitMath.round(value, 0)))
+    : 0;
+
+interface StackedLayerFields {
+  columns?: number;
+  rows?: number;
+  offsetX?: number;
+  offsetY?: number;
+}
+
+interface RotatedStackedLayer {
+  fields: StackedLayerFields;
+  columns: number;
+  rows: number;
+}
+
+const rotatedStackedLayer = (
+  layer: StackedLayerFields,
+  parentColumns: number,
+  parentRows: number
+): RotatedStackedLayer => {
+  const columns = clampStackedCells(layer.columns, parentColumns);
+  const rows = clampStackedCells(layer.rows, parentRows);
+  const offsetX = clampStackedOffset(
+    layer.offsetX,
+    unitMath.subtract(parentColumns, columns)
+  );
+  const offsetY = clampStackedOffset(layer.offsetY, unitMath.subtract(parentRows, rows));
+  const rotatedOffsetX = unitMath.subtract(unitMath.subtract(parentRows, offsetY), rows);
+  return {
+    columns: rows,
+    rows: columns,
+    fields: {
+      columns: layer.rows === undefined ? undefined : rows,
+      rows: layer.columns === undefined ? undefined : columns,
+      offsetX:
+        layer.offsetY === undefined && rotatedOffsetX === 0 ? undefined : rotatedOffsetX,
+      offsetY: layer.offsetX === undefined ? undefined : offsetX,
+    },
+  };
+};
+
+const rotatedStackedFields = (bin: Bin, step: number): Partial<Bin> => {
+  const baseColumns = unitMath.max(1, unitMath.round(unitMath.divide(bin.width, step), 0));
+  const baseRows = unitMath.max(1, unitMath.round(unitMath.divide(bin.depth, step), 0));
+  const second = rotatedStackedLayer(
+    {
+      columns: bin.stackedColumns,
+      rows: bin.stackedRows,
+      offsetX: bin.stackedOffsetX,
+      offsetY: bin.stackedOffsetY,
+    },
+    baseColumns,
+    baseRows
+  );
+  const third = rotatedStackedLayer(
+    {
+      columns: bin.stackedThirdColumns,
+      rows: bin.stackedThirdRows,
+      offsetX: bin.stackedThirdOffsetX,
+      offsetY: bin.stackedThirdOffsetY,
+    },
+    second.rows,
+    second.columns
+  );
+  const fourth = rotatedStackedLayer(
+    {
+      columns: bin.stackedFourthColumns,
+      rows: bin.stackedFourthRows,
+      offsetX: bin.stackedFourthOffsetX,
+      offsetY: bin.stackedFourthOffsetY,
+    },
+    third.rows,
+    third.columns
+  );
+  const fifth = rotatedStackedLayer(
+    {
+      columns: bin.stackedFifthColumns,
+      rows: bin.stackedFifthRows,
+      offsetX: bin.stackedFifthOffsetX,
+      offsetY: bin.stackedFifthOffsetY,
+    },
+    fourth.rows,
+    fourth.columns
+  );
+  return {
+    stackedColumns: second.fields.columns,
+    stackedRows: second.fields.rows,
+    stackedOffsetX: second.fields.offsetX,
+    stackedOffsetY: second.fields.offsetY,
+    stackedThirdColumns: third.fields.columns,
+    stackedThirdRows: third.fields.rows,
+    stackedThirdOffsetX: third.fields.offsetX,
+    stackedThirdOffsetY: third.fields.offsetY,
+    stackedFourthColumns: fourth.fields.columns,
+    stackedFourthRows: fourth.fields.rows,
+    stackedFourthOffsetX: fourth.fields.offsetX,
+    stackedFourthOffsetY: fourth.fields.offsetY,
+    stackedFifthColumns: fifth.fields.columns,
+    stackedFifthRows: fifth.fields.rows,
+    stackedFifthOffsetX: fifth.fields.offsetX,
+    stackedFifthOffsetY: fifth.fields.offsetY,
+  };
+};
+
 const rotatedDividerPositions = (bin: Bin): number[] | undefined => {
   if (!bin.dividerPositions || bin.dividerPositions.length === 0) {
     return bin.dividerPositions;
@@ -584,8 +696,40 @@ export const rotateBin = (
   bins: Bin[],
   limits?: BinLimits
 ): Bin | null => {
-  if (bin.width === bin.depth) return bin;
   const step = binStep(bin, index);
+  if (bin.width === bin.depth) {
+    const rotated: Bin = {
+      ...bin,
+      dividerPositions: rotatedDividerPositions(bin),
+      ...rotatedStackedFields(bin, step),
+    };
+    const sameDividers =
+      rotated.dividerPositions === bin.dividerPositions ||
+      (rotated.dividerPositions !== undefined &&
+        bin.dividerPositions !== undefined &&
+        rotated.dividerPositions.length === bin.dividerPositions.length &&
+        rotated.dividerPositions.every(
+          (position, positionIndex) => position === bin.dividerPositions?.[positionIndex]
+        ));
+    const sameStacked =
+      rotated.stackedColumns === bin.stackedColumns &&
+      rotated.stackedRows === bin.stackedRows &&
+      rotated.stackedOffsetX === bin.stackedOffsetX &&
+      rotated.stackedOffsetY === bin.stackedOffsetY &&
+      rotated.stackedThirdColumns === bin.stackedThirdColumns &&
+      rotated.stackedThirdRows === bin.stackedThirdRows &&
+      rotated.stackedThirdOffsetX === bin.stackedThirdOffsetX &&
+      rotated.stackedThirdOffsetY === bin.stackedThirdOffsetY &&
+      rotated.stackedFourthColumns === bin.stackedFourthColumns &&
+      rotated.stackedFourthRows === bin.stackedFourthRows &&
+      rotated.stackedFourthOffsetX === bin.stackedFourthOffsetX &&
+      rotated.stackedFourthOffsetY === bin.stackedFourthOffsetY &&
+      rotated.stackedFifthColumns === bin.stackedFifthColumns &&
+      rotated.stackedFifthRows === bin.stackedFifthRows &&
+      rotated.stackedFifthOffsetX === bin.stackedFifthOffsetX &&
+      rotated.stackedFifthOffsetY === bin.stackedFifthOffsetY;
+    return sameDividers && sameStacked ? bin : rotated;
+  }
   const columns = unitMath.round(unitMath.divide(bin.width, step), 0);
   const rows = unitMath.round(unitMath.divide(bin.depth, step), 0);
   const reach = unitMath.max(
@@ -625,22 +769,7 @@ export const rotateBin = (
         ...bin,
         ...rect,
         dividerPositions: rotatedDividerPositions(bin),
-        stackedColumns: bin.stackedRows,
-        stackedRows: bin.stackedColumns,
-        stackedOffsetX: bin.stackedOffsetY,
-        stackedOffsetY: bin.stackedOffsetX,
-        stackedThirdColumns: bin.stackedThirdRows,
-        stackedThirdRows: bin.stackedThirdColumns,
-        stackedThirdOffsetX: bin.stackedThirdOffsetY,
-        stackedThirdOffsetY: bin.stackedThirdOffsetX,
-        stackedFourthColumns: bin.stackedFourthRows,
-        stackedFourthRows: bin.stackedFourthColumns,
-        stackedFourthOffsetX: bin.stackedFourthOffsetY,
-        stackedFourthOffsetY: bin.stackedFourthOffsetX,
-        stackedFifthColumns: bin.stackedFifthRows,
-        stackedFifthRows: bin.stackedFifthColumns,
-        stackedFifthOffsetX: bin.stackedFifthOffsetY,
-        stackedFifthOffsetY: bin.stackedFifthOffsetX,
+        ...rotatedStackedFields(bin, step),
       };
     }
   }
@@ -820,16 +949,6 @@ export interface StackedFootprint {
   offsetXMm: number;
   offsetYMm: number;
 }
-
-const clampStackedCells = (value: unknown, base: number): number =>
-  typeof value === "number" && Number.isFinite(value)
-    ? unitMath.min(base, unitMath.max(1, unitMath.round(value, 0)))
-    : base;
-
-const clampStackedOffset = (value: unknown, room: number): number =>
-  typeof value === "number" && Number.isFinite(value)
-    ? unitMath.min(room, unitMath.max(0, unitMath.round(value, 0)))
-    : 0;
 
 export const stackedFootprintOf = (bin: Bin, cellSize: number): StackedFootprint => {
   const cell =
