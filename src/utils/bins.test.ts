@@ -1783,7 +1783,7 @@ describe('rotateBin', () => {
     expect(rotated).toMatchObject({ x: 0, y: 0, width: 21, depth: 63 });
   });
 
-  it('swaps stacked footprint columns, rows, and offsets on every layer', () => {
+  it('turns stacked footprint columns, rows, and offsets clockwise on every layer', () => {
     const placed = bin({
       width: 126,
       depth: 84,
@@ -1809,17 +1809,17 @@ describe('rotateBin', () => {
       stackedRows: 1,
       stackedOffsetY: 2,
       stackedThirdRows: 1,
-      stackedThirdOffsetX: 1,
+      stackedThirdOffsetX: 0,
       stackedFourthColumns: 1,
-      stackedFourthOffsetY: 1,
-      stackedFifthRows: 2,
-      stackedFifthOffsetX: 2,
+      stackedFourthOffsetX: 1,
+      stackedFourthOffsetY: 0,
+      stackedFifthRows: 1,
+      stackedFifthOffsetX: 0,
     });
     expect(rotated?.stackedOffsetX).toBeUndefined();
     expect(rotated?.stackedThirdColumns).toBeUndefined();
     expect(rotated?.stackedThirdOffsetY).toBeUndefined();
     expect(rotated?.stackedFourthRows).toBeUndefined();
-    expect(rotated?.stackedFourthOffsetX).toBeUndefined();
     expect(rotated?.stackedFifthColumns).toBeUndefined();
     expect(rotated?.stackedFifthOffsetY).toBeUndefined();
   });
@@ -1846,5 +1846,144 @@ describe('rotateBin', () => {
     expect(group.key).toContain(':45-80');
     const back = rotateBin(rotated as Bin, index, [rotated as Bin]);
     expect(back?.dividerPositions).toEqual([0.2, 0.55]);
+  });
+
+  it('moves a corner stacked layer clockwise instead of transposing it', () => {
+    const placed = bin({
+      width: 126,
+      depth: 84,
+      stackedHeight: 2,
+      stackedColumns: 1,
+      stackedRows: 1,
+      stackedOffsetX: 2,
+      stackedOffsetY: 0,
+    });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({
+      width: 84,
+      depth: 126,
+      stackedColumns: 1,
+      stackedRows: 1,
+      stackedOffsetX: 1,
+      stackedOffsetY: 2,
+    });
+  });
+
+  it('materializes the clockwise offset when the source offset was absent', () => {
+    const placed = bin({
+      width: 42,
+      depth: 126,
+      stackedHeight: 2,
+      stackedColumns: 1,
+      stackedRows: 1,
+    });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({
+      width: 126,
+      depth: 42,
+      stackedColumns: 1,
+      stackedRows: 1,
+      stackedOffsetX: 2,
+    });
+    expect(rotated?.stackedOffsetY).toBeUndefined();
+  });
+
+  it('turns a nested third layer clockwise within the smaller second layer', () => {
+    const placed = bin({
+      width: 126,
+      depth: 84,
+      stackedHeight: 2,
+      stackedColumns: 2,
+      stackedRows: 2,
+      stackedOffsetX: 1,
+      stackedOffsetY: 0,
+      stackedThirdHeight: 2,
+      stackedThirdColumns: 1,
+      stackedThirdRows: 1,
+      stackedThirdOffsetX: 1,
+      stackedThirdOffsetY: 0,
+    });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).toMatchObject({
+      width: 84,
+      depth: 126,
+      stackedColumns: 2,
+      stackedRows: 2,
+      stackedOffsetX: 0,
+      stackedOffsetY: 1,
+      stackedThirdColumns: 1,
+      stackedThirdRows: 1,
+      stackedThirdOffsetX: 1,
+      stackedThirdOffsetY: 1,
+    });
+  });
+
+  it('rotates asymmetric internals of a square bin in place', () => {
+    const placed = bin({
+      x: 42,
+      y: 42,
+      width: 84,
+      depth: 84,
+      stackedHeight: 2,
+      stackedColumns: 1,
+      stackedRows: 1,
+      stackedOffsetX: 0,
+      stackedOffsetY: 0,
+    });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).not.toBe(placed);
+    expect(rotated).toMatchObject({
+      x: 42,
+      y: 42,
+      width: 84,
+      depth: 84,
+      stackedOffsetX: 1,
+      stackedOffsetY: 0,
+    });
+    let current = rotated as Bin;
+    for (let turn = 0; turn < 3; turn += 1) {
+      current = rotateBin(current, index, [current]) as Bin;
+    }
+    expect(current).toEqual(placed);
+  });
+
+  it('complements divider positions of a square bin', () => {
+    const placed = bin({ width: 84, depth: 84, dividerPositions: [0.3] });
+    const rotated = rotateBin(placed, index, [placed]);
+    expect(rotated).not.toBe(placed);
+    expect(rotated?.dividerPositions).toEqual([0.7]);
+  });
+
+  it('leaves a symmetric square bin untouched', () => {
+    const placed = bin({
+      width: 84,
+      depth: 84,
+      dividerPositions: [0.5],
+      stackedHeight: 2,
+    });
+    expect(rotateBin(placed, index, [placed])).toBe(placed);
+  });
+
+  it('turns internals 180 degrees on a double rotate and restores them on four', () => {
+    const placed = bin({
+      width: 126,
+      depth: 84,
+      stackedHeight: 2,
+      stackedColumns: 1,
+      stackedRows: 1,
+      stackedOffsetX: 2,
+      stackedOffsetY: 0,
+    });
+    const once = rotateBin(placed, index, [placed]) as Bin;
+    const twice = rotateBin(once, index, [once]);
+    expect(twice).toMatchObject({
+      width: 126,
+      depth: 84,
+      stackedOffsetX: 0,
+      stackedOffsetY: 1,
+    });
+    const thrice = rotateBin(twice as Bin, index, [twice as Bin]) as Bin;
+    const fourTimes = rotateBin(thrice, index, [thrice]);
+    expect(fourTimes).toEqual(placed);
   });
 });

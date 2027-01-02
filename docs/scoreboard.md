@@ -1183,3 +1183,19 @@ Branch vs trunk measured back-to-back on the same box, local preview (`node scri
 | Share task | 1 click, 72 / 79 ms | 1 click, 84 / 77 ms |
 
 Verdict: no credible regression past noise — Lighthouse and layout favor the branch in both pairs, TTI, input-to-preview, and share flip sign between pairs, and the new tool ships only in the Netlify Function. Parity unchanged at 94.0% (F11 stays 🟡); the MCP server gains a sixth tool, `advise_pitch`, exposing yesterday's custom-pitch advisor to agents: drawer width/depth in inches or mm (validated exactly like `plan_drawer`) returns the best pitch from 39.0 to 45.0 mm in 0.1 mm steps against the standard 42 mm baseline — pitch, grid columns × rows, leftover mm per axis, and waste % for both, plus `improves` and the explicit planning-only note that generated baseplates, bins, and exports remain on the standard 42 mm grid (500 × 400 mm advises 44.4 mm, 11 × 9, 2.42% waste versus 12.68% at 42 mm; an exact-fit 378 × 294 mm drawer keeps 42.0 mm with `improves: false`). The advisor is hardened with a non-finite-input guard and a test pinning the deviation-penalty coefficient (a 210 × 360 mm drawer keeps 42 mm only because the penalty outweighs the lower waste at 40 mm). llms.txt, docs/agent-format.md, and the initialize instructions document the tool; `send_feedback` accepts it as a `tool_name`. No UI, URL, share-format, or storage change, and custom-pitch generation remains open. Non-major Dependabot fold-ins: js-yaml 4.3.2 → 4.3.3 (dev, #263) and @tanstack/react-query 5.108.11 → 5.109.0 (from #259); the deferred majors in #255, #258, and #259 remain. Bundle delta: index chunk 341,552 → 341,592 B (+0.01%, the advisor non-finite guard and the react-query patch); all other chunks unchanged.
+
+## 2027-01-02, true-clockwise rotate internals (F6)
+
+Branch vs trunk measured back-to-back on the same box, local preview (`node scripts/measure.mjs --n=15 --lh=3`, two pairs, second reversed).
+
+| Metric | Branch (pair 1 / pair 2) | Trunk (pair 1 / pair 2) |
+| --- | --- | --- |
+| Parity | 94.0% (46 ✅ + 2 🟡 / 50) | 94.0% |
+| Lighthouse perf | 81 / 81 | 80 / 81 |
+| TTI | 3687 / 3537 ms | 3588 / 3547 ms |
+| Input-to-preview (median) | 45.7 / 49.0 ms | 54.6 / 48.0 ms |
+| Layout task | 4 steps, 578 / 557 ms | 4 steps, 566 / 566 ms |
+| Export task | supported | supported |
+| Share task | 1 click, 76 / 75 ms | 1 click, 80 / 76 ms |
+
+Verdict: no regression past noise — Lighthouse matches or favors the branch in both pairs, and TTI, input-to-preview, layout, and share deltas flip sign or sit within run noise; the diff only changes rotate internals, a path the measured tasks do not exercise. Parity unchanged at 94.0% (F6 stays ✅, corrected): rotate now turns each stacked layer's footprint true-clockwise within its parent layer — offset (ox, oy) with size (w, h) in a (W, D) parent becomes (D − oy − h, ox) with size (h, w) — instead of transposing offsets, which mirrored corner-offset stacked layers; absent footprint fields stay absent (inheriting the rotated parent) except a clockwise offset that must materialize to stay correct. Square bins no longer no-op: asymmetric stacked layers and divider positions rotate in place at the same anchor, while a truly symmetric square bin still returns untouched. Divider positions keep the existing complement. No URL, share-format, or storage change. Non-major Dependabot fold-ins: @typescript-eslint/eslint-plugin and @typescript-eslint/parser 8.77.0 → 8.79.0, posthog-js 1.467.13 → 1.467.15, and react-resizable-panels 4.28.1 → 4.28.2 (partial fold-ins from #265/#266; their deferred majors remain, as does #255). Bundle delta: format chunk 38,168 → 40,051 B (+1,883 B, the clockwise layer transform and square-bin comparison); index chunk unchanged at 341,592 B and all other chunks unchanged.
